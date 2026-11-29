@@ -64,7 +64,7 @@ test("the operator can manage access and read a redacted audit trail while candi
     const card = page.getByRole("region", { name, exact: true });
     await expect(card).toContainText("Unverified");
     await expect(card).toContainText("0/6");
-    await card.locator("summary").press("Enter");
+    await card.locator("summary").filter({ hasText: "Manage account" }).press("Enter");
     await card.getByRole("button", { name: "Generate password reset link" }).click();
     const preview = card.getByRole("region", { name: "One-time password reset link" });
     await expect(preview).toBeVisible();
@@ -96,7 +96,7 @@ test("the operator can manage access and read a redacted audit trail while candi
     // Verification removes this learner from the unverified filter, so use the live cohort first.
     await page.getByLabel("Account filter").selectOption("live");
     await page.getByRole("button", { name: "Search accounts" }).click();
-    await card.locator("summary").press("Enter");
+    await card.locator("summary").filter({ hasText: "Manage account" }).press("Enter");
     await card.getByRole("button", { name: "Verify email (alpha override)" }).click();
     await expect(card).toContainText("Email marked verified through the alpha override.");
     await expect(card.getByRole("button", { name: "Verify email (alpha override)" })).toHaveCount(0);
@@ -109,7 +109,7 @@ test("the operator can manage access and read a redacted audit trail while candi
     await page.getByLabel("Account filter").selectOption("deactivated");
     await page.getByRole("button", { name: "Search accounts" }).click();
     await expect(card).toContainText("Deactivated");
-    await card.locator("summary").press("Enter");
+    await card.locator("summary").filter({ hasText: "Manage account" }).press("Enter");
     await card.getByRole("button", { name: "Reactivate account" }).click();
     await expect(card).toHaveCount(0);
     expect((await learner.request.get("/dashboard")).status()).toBe(401);
@@ -119,7 +119,7 @@ test("the operator can manage access and read a redacted audit trail while candi
     const live = page.getByRole("region", { name: "Live Closed Alpha learners" });
     const demo = page.getByRole("region", { name: "Synthetic Demo learners" });
     for (const [cohort, synthetic] of [[live, false], [demo, true]] as const) {
-      const total = await db.user.count({ where: { role: "CANDIDATE", isSyntheticFixture: synthetic } });
+      const total = await db.user.count({ where: { role: "CANDIDATE", isSyntheticFixture: synthetic, deletedAt: null } });
       await expect(cohort.locator("dt").filter({ hasText: /^Registered$/ }).locator("..").locator("dd")).toHaveText(String(total));
       await expect(cohort.getByRole("table", { name: "Competency performance" }).getByRole("row")).toHaveCount(7);
     }

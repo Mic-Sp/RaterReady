@@ -41,7 +41,7 @@ async function lockCredential(tx: Prisma.TransactionClient, code: string) {
   await tx.$queryRaw`SELECT "id" FROM "AssessmentAttempt" WHERE "id" = ${reference.attemptId} FOR UPDATE`;
   await tx.$queryRaw`SELECT "id" FROM "Credential" WHERE "publicSlug" = ${code}::uuid FOR UPDATE`;
   return tx.credential.findUniqueOrThrow({ where: { publicSlug: code }, select: {
-    id: true, status: true, publicShareEnabled: true, attempt: { select: { candidateId: true } },
+    id: true, status: true, publicShareEnabled: true, attempt: { select: { candidateId: true, candidate: { select: { user: { select: { deletedAt: true } } } } } },
   } });
 }
 
@@ -55,7 +55,7 @@ export async function setCredentialSharing(db: PrismaClient, credentialCode: str
   const code = codeSchema.parse(credentialCode); z.boolean().parse(enabled);
   return db.$transaction(async (tx) => {
     const record = await lockCredential(tx, code);
-    if (record.attempt.candidateId !== candidate.id) throw new AuthorizationError(403);
+    if (record.attempt.candidateId !== candidate.id || record.attempt.candidate.user.deletedAt) throw new AuthorizationError(403);
     if (record.publicShareEnabled === enabled) return;
     await tx.credential.update({ where: { id: record.id }, data: { publicShareEnabled: enabled } });
     await tx.auditEvent.create({ data: { eventKey: `credential:consent:${randomUUID()}`, actorUserId: candidate.id,
@@ -83,6 +83,7 @@ export async function changeCredentialStatus(db: PrismaClient, credentialCode: s
   const code = codeSchema.parse(credentialCode); const { status, reason } = lifecycleSchema.parse(input);
   return db.$transaction(async (tx) => {
     const record = await lockCredential(tx, code);
+    if (record.attempt.candidate.user.deletedAt) throw new AuthorizationError(403);
     if (record.status === status) return;
     const now = await capstoneDatabaseNow(tx);
     await tx.credential.update({ where: { id: record.id }, data: { status,
@@ -106,7 +107,7 @@ export async function getPublicCredential(db: PrismaClient, credentialCode: stri
   const record = await db.credential.findFirst({ where: { publicSlug: parsed.data, status: "ACTIVE", publicShareEnabled: true, isDemo: true,
     publicFields: { hasEvery: ["TRACK", "ISSUED_AT", "COMPETENCIES"] },
     competencies: { hasEvery: ["G1", "G2", "G3", "G4", "G5", "G6"] }, track: "GENERALIST",
-    attempt: { mode: "CAPSTONE", track: "GENERALIST", status: "FINALIZED", isSyntheticFixture: true,
+    attempt: { candidate: { user: { deletedAt: null } }, mode: "CAPSTONE", track: "GENERALIST", status: "FINALIZED", isSyntheticFixture: true,
       capstoneBlueprintId: { not: null }, scoringPolicyId: { not: null }, reviewCase: { status: "FINALIZED" } } },
     select: {
       publicSlug: true, issuedAt: true, track: true, competencies: true,

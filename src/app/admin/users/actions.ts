@@ -1,5 +1,7 @@
 "use server";
 
+import { redirect } from "next/navigation";
+import { eraseLearnerAsOwner } from "../../../server/auth/account-erasure";
 import { revalidatePath } from "next/cache";
 import { env } from "../../../lib/env";
 import { prisma } from "../../../lib/prisma";
@@ -21,4 +23,19 @@ export async function updateLearnerAccess(_previous: AccountAccessResult, data: 
     if (error instanceof AuthorizationError) throw error;
     return { success: false, message: "The account change could not be completed. Try again." };
   }
+}
+
+/** Erase a confirmed target after server-side owner authorization and show the refreshed directory. */
+export async function deleteLearnerAccount(_previous: { message: string }, data: FormData) {
+  try {
+    const done = await eraseLearnerAsOwner(prisma, { target: data.get("target"), confirmation: data.get("confirmation") });
+    if (!done) return { message: "This account could not be erased. Check the account and confirmation." };
+  } catch (error) {
+    if (error instanceof AuthorizationError) throw error;
+    return { message: "The account could not be erased. Try again." };
+  }
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/audit");
+  revalidatePath("/admin/telemetry");
+  redirect("/admin/users?notice=account-erased");
 }

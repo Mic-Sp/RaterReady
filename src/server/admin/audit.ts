@@ -7,6 +7,7 @@ export const auditActions = {
   ADMIN_EMAIL_VERIFIED: "Email verified by alpha override",
   ADMIN_ACCOUNT_DEACTIVATED: "Account deactivated",
   ADMIN_ACCOUNT_REACTIVATED: "Account reactivated",
+  ACCOUNT_ERASED: "Account erased",
   AUTH_LINK_ISSUED: "Account link issued",
   AUTH_EMAIL_DISPATCHED: "Account email sent",
   AUTH_EMAIL_DELIVERY_FAILED: "Account email delivery failed",
@@ -37,6 +38,7 @@ const summaries: Partial<Record<Action, string>> = {
   ADMIN_EMAIL_VERIFIED: "Operator override recorded without an email-link confirmation.",
   ADMIN_ACCOUNT_DEACTIVATED: "Sign-in blocked and older sessions invalidated.",
   ADMIN_ACCOUNT_REACTIVATED: "Sign-in restored. A new session is required.",
+  ACCOUNT_ERASED: "Account access and credential sharing ended.",
 };
 const pageSize = 25;
 const referencePattern = /^(?:c[a-z0-9]{24}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;

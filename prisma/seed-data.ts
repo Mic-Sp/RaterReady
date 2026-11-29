@@ -23,6 +23,8 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
         throw new Error("Synthetic seed refuses to overwrite a non-fixture account.");
       }
 
+      if (existing?.deletedAt) continue;
+
       // Provision missing hashes only. Reruns never reset passwords, roles, revocation or disabled status.
       const passwordHash = existing?.passwordHash ?? await hashPassword(passwords[account.accountCode]);
       // Seed-only pre-verification never fabricates a live email or closed-alpha consent.

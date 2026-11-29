@@ -22,7 +22,7 @@ export async function listControlPanelAccounts(db: PrismaClient, query: Record<s
   const search = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const requested = typeof query.page === "string" && /^[1-9][0-9]{0,15}$/.test(query.page) ? Number(query.page) : 1;
   const where: Prisma.UserWhereInput = {
-    ...filters[filter],
+    ...filters[filter], deletedAt: null,
     ...(search && { OR: (["name", "email", "accountCode"] as const).map((field) => ({ [field]: { contains: search, mode: "insensitive" } })) }),
   };
   const [total, now] = await Promise.all([db.user.count({ where }), capstoneDatabaseNow(db)]);
@@ -44,6 +44,7 @@ export async function listControlPanelAccounts(db: PrismaClient, query: Record<s
     return { ...account, createdAt: account.createdAt.toISOString(), emailVerifiedAt: account.emailVerifiedAt?.toISOString() ?? null,
       practiced: learning.practiced.size, examStatus,
       manageable: account.role === "CANDIDATE" && account.accountCode !== "admin-michael" && account.accountStatus !== "REVOKED",
+      erasable: account.role === "CANDIDATE" && account.accountCode !== "admin-michael",
       recoveryAvailable: account.role === "CANDIDATE" && !account.isSyntheticFixture && account.accountStatus === "ACTIVE"
         && Boolean(account.email && closedAlphaConsentAcceptedAt && closedAlphaConsentVersion),
     };

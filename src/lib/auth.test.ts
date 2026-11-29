@@ -55,7 +55,7 @@ beforeAll(async () => {
     id: account.accountCode, accountCode: account.accountCode, name: account.name, role: account.role,
     passwordHash: await hashPassword(testPasswords[account.accountCode]), accountStatus: "ACTIVE" as const,
     email: null, emailVerifiedAt: new Date("2026-11-20T00:00:00.000Z"), closedAlphaConsentAcceptedAt: null, closedAlphaConsentVersion: null,
-    sessionVersion: 0, demoLabel: "DEMO - SYNTHETIC", isSyntheticFixture: true, createdAt: new Date(), updatedAt: new Date(),
+    sessionVersion: 0, deletedAt: null, demoLabel: "DEMO - SYNTHETIC", isSyntheticFixture: true, createdAt: new Date(), updatedAt: new Date(),
   })));
 });
 

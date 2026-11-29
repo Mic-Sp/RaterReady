@@ -19,7 +19,7 @@ export type AuthIdentity = {
 
 const identitySelect = {
   id: true, name: true, accountCode: true, role: true, sessionVersion: true,
-  accountStatus: true, isSyntheticFixture: true, email: true, emailVerifiedAt: true,
+  accountStatus: true, deletedAt: true, isSyntheticFixture: true, email: true, emailVerifiedAt: true,
   closedAlphaConsentAcceptedAt: true, closedAlphaConsentVersion: true,
 } as const;
 
@@ -43,10 +43,10 @@ const approvedAccounts: Readonly<Record<string, Role>> = {
  */
 function activeIdentity(user: {
   id: string; name: string; accountCode: string; role: Role; sessionVersion: number;
-  accountStatus: string; isSyntheticFixture: boolean; email: string | null; emailVerifiedAt: Date | null;
+  accountStatus: string; deletedAt: Date | null; isSyntheticFixture: boolean; email: string | null; emailVerifiedAt: Date | null;
   closedAlphaConsentAcceptedAt: Date | null; closedAlphaConsentVersion: string | null;
 }): AuthIdentity | null {
-  if (user.accountStatus !== "ACTIVE") return null;
+  if (user.deletedAt || user.accountStatus !== "ACTIVE") return null;
   const reserved = Object.hasOwn(approvedAccounts, user.accountCode);
   if (user.isSyntheticFixture) {
     if (!reserved || approvedAccounts[user.accountCode] !== user.role) return null;

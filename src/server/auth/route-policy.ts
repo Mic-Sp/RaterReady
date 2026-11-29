@@ -15,7 +15,7 @@ export function routeAccess(pathname: string): "public" | "authenticated" | "can
   }
   const inTree = (root: string) => path === root || path.startsWith(`${root}/`);
   if (inTree("/admin") || inTree("/api/admin")) return "admin";
-  if (["/dashboard", "/onboarding", "/welcome", "/diagnostic", "/learn", "/practice", "/workflow-lab", "/technical-preview", "/capstone", "/opportunities", "/appeals"].some(inTree)) return "candidate";
+  if (["/dashboard", "/account", "/onboarding", "/welcome", "/diagnostic", "/learn", "/practice", "/workflow-lab", "/technical-preview", "/capstone", "/opportunities", "/appeals"].some(inTree)) return "candidate";
   if (["/", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password"].includes(path) || inTree("/verify") || inTree("/api/auth")) return "public";
   return "authenticated";
 }

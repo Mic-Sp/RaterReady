@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { listControlPanelAccounts } from "./accounts";
 import { listControlPanelAudit } from "./audit";
 import { getSiteTelemetry } from "./telemetry";
+import { eraseLearnerAsOwner } from "../auth/account-erasure";
 import { manageLearnerAccess } from "./account-access";
 import { updateLearnerAccess } from "../../app/admin/users/actions";
 import { AuthorizationError } from "../auth/guards";
@@ -24,6 +25,7 @@ it("denies candidates at every control-panel read and mutation before any databa
   const db = { $transaction: mocks.transaction } as unknown as PrismaClient;
   for (const operation of [
     () => listControlPanelAccounts(db, {}), () => listControlPanelAudit(db, {}), () => getSiteTelemetry(db),
+    () => eraseLearnerAsOwner(db, { target: "candidate", confirmation: "DELETE" }),
     () => manageLearnerAccess(db, { target: "candidate", operation: "disable" }, "test"),
   ]) await expect(operation()).rejects.toMatchObject({ status: 403 });
   const data = new FormData();
@@ -34,8 +36,10 @@ it("denies candidates at every control-panel read and mutation before any databa
   expect(mocks.revalidate).not.toHaveBeenCalled();
 });
 
-it("blocks self-deactivation and invalid action parameters before opening a transaction", async () => {
+it("blocks owner erasure, unconfirmed erasure, self-deactivation and invalid action parameters before opening a transaction", async () => {
   const db = { $transaction: mocks.transaction } as unknown as PrismaClient;
+  expect(await eraseLearnerAsOwner(db, { target: "owner", confirmation: "DELETE" })).toBe(false);
+  expect(await eraseLearnerAsOwner(db, { target: "learner", confirmation: "" })).toBe(false);
   expect(await manageLearnerAccess(db, { target: "owner", operation: "disable" }, "test")).toMatchObject({ success: false });
   expect(await manageLearnerAccess(db, { target: "learner", operation: "makeAdmin" }, "test")).toMatchObject({ success: false });
   expect(mocks.transaction).not.toHaveBeenCalled();
@@ -67,7 +71,7 @@ it.each([
   const user = { count: vi.fn().mockResolvedValue(total), findMany: vi.fn().mockResolvedValue(Array(rows).fill(row)) };
   const db = { user, $queryRaw: vi.fn().mockResolvedValue([{ now: new Date(0) }]) } as unknown as PrismaClient;
   const view = await listControlPanelAccounts(db, { q: " Learner ", filter: "live", page: requested });
-  const where = { role: "CANDIDATE", isSyntheticFixture: false, OR: ["name", "email", "accountCode"].map((field) => ({
+  const where = { role: "CANDIDATE", isSyntheticFixture: false, deletedAt: null, OR: ["name", "email", "accountCode"].map((field) => ({
     [field]: { contains: "Learner", mode: "insensitive" },
   })) };
   expect(user.count).toHaveBeenCalledWith({ where });

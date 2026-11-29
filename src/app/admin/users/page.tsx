@@ -14,10 +14,12 @@ export const metadata: Metadata = { title: "Users & Access | RaterReady" };
 /** Owner-only account directory. Each account mutation rechecks authority and current status. */
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePageRole("ADMIN_REVIEWER");
-  const view = await listControlPanelAccounts(prisma, await searchParams);
+  const query = await searchParams;
+  const view = await listControlPanelAccounts(prisma, query);
   return <article className="page-card learning-page reviewer-layout" aria-labelledby="users-heading">
     <h1 id="users-heading">Users &amp; Access</h1>
-    <p className="page-intro">Find learner accounts and help with sign-in. Account changes keep learning and exam history intact.</p>
+    <p className="page-intro">Find learner accounts, manage access, and erase test accounts.</p>
+    {query.notice === "account-erased" && <p className="success-note" role="status">Account erased.</p>}
     <form action="/admin/users" method="get" className="control-panel-filters user-directory-filters" aria-label="Search and filter accounts">
       <div className="form-field"><label htmlFor="user-search">Search name, handle or email</label>
         <input id="user-search" name="q" type="search" defaultValue={view.search} maxLength={100} /></div>
@@ -45,7 +47,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <div><dt>Exam status</dt><dd>{account.examStatus}</dd></div>
             <div><dt>Joined</dt><dd><time dateTime={account.createdAt}>{reviewTimestamp(account.createdAt)}</time></dd></div>
           </dl>
-          {account.manageable ? <AccountControls target={account.id} label={account.name} active={account.accountStatus === "ACTIVE"}
+          {account.erasable ? <AccountControls manageable={account.manageable} target={account.id} label={account.name} active={account.accountStatus === "ACTIVE"}
             recovery={account.recoveryAvailable} verified={Boolean(account.emailVerifiedAt)} />
             : <p className="field-hint">{account.role === "ADMIN_REVIEWER" ? "Operator account protected." : "This revoked account is locked."}</p>}
         </section>

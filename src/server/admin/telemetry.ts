@@ -29,7 +29,7 @@ export async function getSiteTelemetry(db: PrismaClient) {
   const now = await capstoneDatabaseNow(db);
   const since = new Date(now.getTime() - 7 * day);
   const [learners, items, receiptCounts] = await Promise.all([
-    db.user.findMany({ where: { role: "CANDIDATE" }, select: {
+    db.user.findMany({ where: { role: "CANDIDATE", deletedAt: null }, select: {
       isSyntheticFixture: true, emailVerifiedAt: true, candidateProfile: { select: {
         firstLessonOpenedAt: true, lastActiveAt: true,
         moduleProgress: { orderBy: { completedAt: "desc" }, take: 1, select: { completedAt: true } },
@@ -38,7 +38,7 @@ export async function getSiteTelemetry(db: PrismaClient) {
       } },
     } }),
     db.submissionResponse.findMany({ where: {
-      attempt: { ...completedExam, candidate: { user: { role: "CANDIDATE" } } },
+      attempt: { ...completedExam, candidate: { user: { role: "CANDIDATE", deletedAt: null } } },
       scenario: { bank: "CAPSTONE", track: "GENERALIST", status: "PUBLISHED", isSyntheticFixture: true },
     }, select: {
       position: true, selectionsJson: true,
@@ -58,7 +58,7 @@ export async function getSiteTelemetry(db: PrismaClient) {
       FROM "AiGradingReceipt" r
       JOIN "AssessmentAttempt" a ON a."id" = r."attemptId"
       JOIN "User" u ON u."id" = a."candidateId"
-      WHERE u."role" = 'CANDIDATE' AND a."mode" = 'CAPSTONE' AND a."track" = 'GENERALIST'
+      WHERE u."role" = 'CANDIDATE' AND u."deletedAt" IS NULL AND a."mode" = 'CAPSTONE' AND a."track" = 'GENERALIST'
         AND r."completedAt" >= ${since} AND r."completedAt" <= ${now}
       GROUP BY u."isSyntheticFixture"`,
   ]);

@@ -148,9 +148,11 @@ model User {
   accountCode                  String            @unique
   name                         String
   role                         Role
-  /// Nullable only for migrated/unprovisioned accounts; a missing hash can never authenticate.
+  /// Nullable for migrated, unprovisioned, or erased accounts; a missing hash can never authenticate.
   passwordHash                 String?
   accountStatus                AccountStatus     @default(ACTIVE)
+  /// An erased candidate retains only the account reference needed by historical records.
+  deletedAt                    DateTime?         @db.Timestamptz(3)
   /// Bump to revoke all sessions. A migration trigger also bumps on password/status/role changes.
   sessionVersion               Int               @default(0)
   /// Account identity only; scenario/attempt fixture markers remain independent.

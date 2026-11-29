@@ -37,14 +37,14 @@ beforeEach(() => {
 describe("protected role-routing shell", () => {
   it.each([[candidate, "/dashboard"], [admin, "/admin"]] as const)("routes verified $0.role sessions to %s", async (identity, destination) => {
     mocks.requireSession.mockResolvedValue(identity);
-    await expect(HomePage()).rejects.toThrow(`REDIRECT:${destination}`);
+    await expect(HomePage({ searchParams: Promise.resolve({}) })).rejects.toThrow(`REDIRECT:${destination}`);
     await expect(SignInPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(`REDIRECT:${destination}`);
     await expect(RegistrationPage()).rejects.toThrow(`REDIRECT:${destination}`);
   });
 
   it("offers anonymous visitors the mission and direct entry to both account forms", async () => {
     mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
-    const landing = renderToStaticMarkup(await HomePage());
+    const landing = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
     for (const text of ["Learn to evaluate AI responses", "practical skills for remote AI evaluation work", "justice-impacted and nontraditional", "RLHF",
       "Early access is open to sign-ups", "DEMO - SYNTHETIC", "independent human review", "third-party endorsement", 'href="/register"', 'href="/login"']) {
       expect(landing).toContain(text);

@@ -12,6 +12,7 @@ import { issueCredentialForFinalizedPass } from "../credentials/issuance";
 import { appealSelect, appealOrder, appealView } from "./projection";
 
 const attemptSelect = { id: true, candidateId: true, mode: true, track: true, status: true, isSyntheticFixture: true,
+  candidate: { select: { user: { select: { deletedAt: true } } } },
   deterministicScore: true, writtenScore: true, finalScore: true, finalizedAt: true,
   reviewCase: { select: { id: true, status: true, finalScoresJson: true } },
   appeals: { select: appealSelect, orderBy: [...appealOrder] },
@@ -42,7 +43,7 @@ export async function submitGradingAppeal(db: PrismaClient, attemptId: string, i
   const id = z.string().min(1).max(100).parse(attemptId); const evidence = appealSubmissionSchema.parse(input);
   return db.$transaction(async (tx) => {
     const attempt = await loadFinalized(tx, id);
-    if (attempt.candidateId !== candidate.id) throw new AuthorizationError(403);
+    if (attempt.candidateId !== candidate.id || attempt.candidate.user.deletedAt) throw new AuthorizationError(403);
     const open = attempt.appeals.find((a) => a.status === "OPEN");
     if (open) return appealView(open);
     const result = effectiveResult(attempt);

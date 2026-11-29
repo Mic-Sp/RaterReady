@@ -27,7 +27,7 @@ import { curatedOpportunityFixtures } from "./opportunity-fixtures";
 import { submitGradingAppeal, resolveGradingAppeal, inspectAdminAppeal, listAdminAppeals } from "../src/server/appeals/service";
 import { getCandidateOpportunities, listAdminOpportunities, updateOpportunityListing } from "../src/server/opportunities/service";
 import { testPasswords } from "./test-helpers";
-import { verifyPassword } from "../src/server/auth/passwords";
+import { hashPassword, verifyPassword } from "../src/server/auth/passwords";
 import { authenticateCredentials, findActiveSessionUser } from "../src/server/auth/accounts";
 import { authorizeSession } from "../src/server/auth/guards";
 import { completeLesson, getLearningSnapshot, saveDiagnostic, selectLearningLevel, skipDiagnostic, startDiagnostic } from "../src/server/learning/service";
@@ -43,6 +43,7 @@ import { CLOSED_ALPHA_TERMS_VERSION, REGISTRATION_RECEIVED } from "../src/lib/re
 import { curriculumLessons } from "./curriculum-lessons";
 import { getCurriculumLessons } from "../src/server/learning/service";
 import { seedCurriculum } from "./seed-curriculum";
+import { eraseLearnerAsOwner, eraseOwnAccount } from "../src/server/auth/account-erasure";
 import { manageLearnerAccess } from "../src/server/admin/account-access";
 import { listControlPanelAccounts } from "../src/server/admin/accounts";
 import { listControlPanelAudit } from "../src/server/admin/audit";
@@ -110,6 +111,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
   afterAll(async () => {
     if (!prisma) return;
     for (const id of capstoneCandidateIds) {
+      const account = await prisma.user.findUnique({ where: { id }, select: { deletedAt: true } });
+      if (!account || account.deletedAt) continue;
       await prisma.assessmentAppeal.deleteMany({ where: { attempt: { candidateId: id } } });
       await prisma.credential.deleteMany({ where: { attempt: { candidateId: id } } });
       await prisma.aiGradingJob.deleteMany({ where: { response: { attempt: { candidateId: id } } } });
@@ -1878,6 +1881,84 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     reviewAuth.requireCandidate.mockResolvedValue({ id, role: "CANDIDATE" });
     return { id, attempt, written };
   }
+
+  it("erases a live candidate and revokes shared credentials, tokens and sessions while preserving immutable records", async () => {
+    const { id, attempt } = await finalizedAppealFixture(80);
+    const email = `erase-${randomUUID()}@example.invalid`;
+    const owner = await reviewAuth.requireAdmin();
+    const password = "River9!x";
+    await prisma.user.update({ where: { id }, data: { isSyntheticFixture: false, email,
+      passwordHash: await hashPassword(password), closedAlphaConsentAcceptedAt: new Date(), closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION } });
+    const learner = (await authenticateCredentials(prisma, { accountCode: email, password }))!;
+    expect(learner.id).toBe(id);
+    const token = await prisma.$transaction(tx => issueAuthToken(tx, id, "PASSWORD_RESET"));
+    const credential = await prisma.credential.findUniqueOrThrow({ where: { attemptId: attempt } });
+    await setCredentialSharing(prisma, credential.publicSlug, true);
+    expect(await getPublicCredential(prisma, credential.publicSlug)).not.toBeNull();
+    const receipts = await prisma.aiGradingReceipt.findMany({ where: { attemptId: attempt }, orderBy: { id: "asc" } });
+    const before = await getSiteTelemetry(prisma);
+
+    const erase = (target: string, confirmation = "DELETE") => eraseLearnerAsOwner(prisma, { target, confirmation });
+    expect(await erase(owner.id)).toBe(false);
+    expect(await erase(id, "wrong")).toBe(false);
+    expect(await erase(id)).toBe(true);
+    expect(await erase(id)).toBe(true);
+    expect(await prisma.user.findUnique({ where: { id } })).toMatchObject({
+      name: "Deleted account", email: null, passwordHash: null, accountStatus: "REVOKED",
+      sessionVersion: learner.sessionVersion + 1, deletedAt: expect.any(Date),
+    });
+    expect(await findActiveSessionUser(prisma, learner)).toBeNull();
+    expect(await lookupAuthLink(prisma, token.rawToken, "PASSWORD_RESET")).toBeNull();
+    expect(await prisma.authToken.count({ where: { userId: id, consumedAt: null } })).toBe(0);
+    expect(await getPublicCredential(prisma, credential.publicSlug)).toBeNull();
+    expect(await prisma.credential.findUnique({ where: { attemptId: attempt } })).toMatchObject({
+      status: "REVOKED", publicShareEnabled: false, revokedAt: expect.any(Date),
+    });
+    await expect(changeCredentialStatus(prisma, credential.publicSlug, { status: "ACTIVE", reason: "test" })).rejects.toMatchObject({ status: 403 });
+    expect(await prisma.aiGradingReceipt.findMany({ where: { attemptId: attempt }, orderBy: { id: "asc" } })).toEqual(receipts);
+    expect((await listControlPanelAccounts(prisma, { q: learner.accountCode })).accounts).toHaveLength(0);
+    expect((await getSiteTelemetry(prisma)).live.registered).toBe(before.live.registered - 1);
+    const event = await prisma.auditEvent.findUniqueOrThrow({ where: { eventKey: `account-erased:${id}` } });
+    expect(event).toMatchObject({ actorUserId: owner.id, action: "ACCOUNT_ERASED",
+      metadataJson: { reason: "OWNER_REQUEST", method: "ANONYMIZED_ERASURE" } });
+    await expect(prisma.auditEvent.update({ where: { id: event.id }, data: { metadataJson: {} } })).rejects.toThrow(/append-only/);
+
+    expect((await registerCandidate(prisma, { email, password, consent: "accepted",
+      consentVersion: CLOSED_ALPHA_TERMS_VERSION }, randomUUID())).status).toBe("received");
+    expect((await prisma.user.findUniqueOrThrow({ where: { email } })).id).not.toBe(id);
+  });
+
+  it("removes a synthetic learner without immutable references and retains audited or graded synthetic learners", async () => {
+    const clean = await capstoneCandidate();
+    const audited = await capstoneCandidate(false);
+    await prisma.auditEvent.create({ data: { eventKey: `demo-erasure:${audited}`, actorUserId: audited, action: "TEST_SEED", targetType: "User", targetId: audited } });
+    const graded = await finalizedAppealFixture(80);
+    const erase = (target: string) => eraseLearnerAsOwner(prisma, { target, confirmation: "DELETE" });
+    expect(await erase(clean)).toBe(true);
+    expect(await prisma.user.findUnique({ where: { id: clean } })).toBeNull();
+    expect(await prisma.assessmentAttempt.count({ where: { candidateId: clean } })).toBe(0);
+    expect(await erase(audited)).toBe(true);
+    expect(await erase(graded.id)).toBe(true);
+    for (const id of [audited, graded.id]) expect(await prisma.user.findUnique({ where: { id } })).toMatchObject({
+      name: "Deleted account", deletedAt: expect.any(Date),
+    });
+    expect(await prisma.aiGradingReceipt.count({ where: { attemptId: graded.attempt } })).toBe(6);
+  });
+
+  it("binds self-erasure to the live learner's current session and blocks shared demos", async () => {
+    const id = await capstoneCandidate(false, 1, false);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id } });
+    reviewAuth.requireCandidate.mockResolvedValue({ id, sessionVersion: user.sessionVersion - 1, isSyntheticFixture: false });
+    expect(await eraseOwnAccount(prisma, "DELETE")).toBe(false);
+    reviewAuth.requireCandidate.mockResolvedValue({ id, sessionVersion: user.sessionVersion, isSyntheticFixture: false });
+    expect(await eraseOwnAccount(prisma, "DELETE")).toBe(true);
+    expect(await prisma.auditEvent.findUnique({ where: { eventKey: `account-erased:${id}` } })).toMatchObject({
+      actorUserId: id, metadataJson: { reason: "LEARNER_REQUEST", method: "ANONYMIZED_ERASURE" },
+    });
+    const demo = await capstoneCandidate(false);
+    reviewAuth.requireCandidate.mockResolvedValue({ id: demo, isSyntheticFixture: true });
+    expect(await eraseOwnAccount(prisma, "DELETE")).toBe(false);
+  });
 
   it("prevents duplicate open appeals, upholds a grade, then audits an 85-point revision without replacing original grading", async () => {
     const { id, attempt, written } = await finalizedAppealFixture();

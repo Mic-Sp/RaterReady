@@ -16,10 +16,12 @@ import { effectiveResult } from "../domain/effective-result";
 export async function issueCredentialForFinalizedPass(tx: Prisma.TransactionClient, attemptId: string, actorUserId: string) {
   await tx.$queryRaw`SELECT "id" FROM "AssessmentAttempt" WHERE "id" = ${attemptId} FOR UPDATE`;
   const attempt = await tx.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId }, select: {
+    candidate: { select: { user: { select: { deletedAt: true } } } },
     mode: true, track: true, status: true, passed: true, finalScore: true, finalizedAt: true, isSyntheticFixture: true,
     deterministicScore: true, writtenScore: true, appeals: { select: appealSelect, orderBy: [...appealOrder] },
     capstoneBlueprint: { select: { version: true } }, scoringPolicy: { select: { version: true } }, reviewCase: { select: { status: true } },
   } });
+  if (attempt.candidate.user.deletedAt) return null;
   const current = effectiveResult(attempt);
   if (!canIssueGeneralistCredential({ ...attempt, finalScore: current.finalScore, passed: current.passed,
     blueprintVersion: attempt.capstoneBlueprint?.version ?? null, scoringPolicyVersion: attempt.scoringPolicy?.version ?? null,

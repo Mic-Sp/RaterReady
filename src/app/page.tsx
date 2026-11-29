@@ -12,13 +12,15 @@ export const metadata: Metadata = {
 };
 
 /** Public introduction for visitors. Existing sessions go to their server-verified candidate or reviewer destination. */
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const user = await optionalPageIdentity();
   if (user) redirect(roleLandingPath(user.role));
 
+  const notice = (await searchParams)?.notice;
   return <article className="page-card learning-page public-landing-page" aria-labelledby="landing-heading">
     <h1 id="landing-heading">Learn to evaluate AI responses</h1>
     <p className="page-intro landing-promise">Build practical skills for remote AI evaluation work at your own pace.</p>
+    {notice === "account-erased" && <p className="success-note" role="status">Your account was erased. You have been signed out.</p>}
     <PublicEntryLinks />
     <p>RaterReady is built for justice-impacted and nontraditional talent. It’s free for learners and for reentry and workforce development partners.</p>
     <section className="learning-section" aria-labelledby="landing-training-heading">

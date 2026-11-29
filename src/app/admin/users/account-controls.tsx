@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { updateLearnerAccess } from "./actions";
+import { AccountErasureForm } from "../../components/account-erasure-form";
+import { deleteLearnerAccount, updateLearnerAccess } from "./actions";
 import type { AccountAccessResult } from "../../../server/admin/account-access";
 
 const initial: AccountAccessResult = { message: "", success: false };
@@ -33,8 +34,8 @@ function ResetPreview({ preview }: { preview: NonNullable<AccountAccessResult["p
 }
 
 /** Report operator outcomes inline. The reset capability stays in transient client action state. */
-export function AccountControls({ target, label, active, recovery, verified }: {
-  target: string; label: string; active: boolean; recovery: boolean; verified: boolean;
+export function AccountControls({ target, label, active, recovery, verified, manageable }: {
+  target: string; label: string; active: boolean; manageable: boolean; recovery: boolean; verified: boolean;
 }) {
   const [state, action, pending] = useActionState(updateLearnerAccess, initial);
   const panel = useRef<HTMLDetailsElement>(null);
@@ -46,7 +47,7 @@ export function AccountControls({ target, label, active, recovery, verified }: {
   }, [state]);
   return <details ref={panel} className="reference-panel account-controls-panel">
     <summary>Manage account <span className="sr-only">{label}</span></summary>
-    <form action={action} aria-label={`Manage access for ${label}`} aria-busy={pending}>
+    {manageable && <form action={action} aria-label={`Manage access for ${label}`} aria-busy={pending}>
       <input type="hidden" name="target" value={target} />
       <div className="control-panel-actions">
         {recovery && <button className="secondary-button" type="submit" name="operation" value="reset" disabled={pending}>Generate password reset link</button>}
@@ -57,7 +58,8 @@ export function AccountControls({ target, label, active, recovery, verified }: {
           }}>{active ? "Deactivate account" : "Reactivate account"}</button>
       </div>
       <p ref={status} role="status" tabIndex={-1} className={state.message && !state.success ? "form-error" : undefined}>{pending ? "Updating account…" : state.message}</p>
-    </form>
+    </form>}
+    <AccountErasureForm action={deleteLearnerAccount} target={target} />
     {!pending && state.preview && <ResetPreview key={state.preview.expiresAt} preview={state.preview} />}
   </details>;
 }
