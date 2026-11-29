@@ -7,6 +7,8 @@ import { optionalPageIdentity } from "../server/auth/page-access";
 import { AuthenticatedNavigation } from "./components/authenticated-navigation";
 import { LearningActivity } from "./components/learning-activity";
 import { FeedbackWidget } from "./components/feedback-widget";
+import { themeBootstrap } from "./components/theme-preference";
+import { ThemeSwitcher } from "./components/theme-switcher";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "RaterReady", description: "Independent AI evaluation training in early access, with labeled synthetic demonstrations.", robots: { index: false, follow: false } };
@@ -23,7 +25,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   });
   const operator = user?.role === "ADMIN_REVIEWER";
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body>
         <a href="#main-content" className="skip-link">Skip to main content</a>
         <div className={`app-shell${user ? " authenticated-shell max-w-6xl" : ""}${operator ? " operator-shell" : ""}`}>
@@ -36,6 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 </Link>
                 {!user && <span className="role-badge">Closed Alpha</span>}
                 {operator && <span className="operator-mode">Operator Console</span>}
+                <ThemeSwitcher />
               </div>
               {user && <AuthenticatedNavigation user={user} />}
             </div>

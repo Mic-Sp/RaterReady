@@ -15,7 +15,9 @@ import { REGISTRATION_SIGN_IN_NOTICE } from "./login/form-state";
 const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), requireCandidate: vi.fn(), requireAdmin: vi.fn(), signOut: vi.fn(), redirect: vi.fn(), notFound: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../lib/auth", () => mocks);
-vi.mock("../lib/prisma", () => ({ prisma: { auditEvent: { findFirst: async () => null } } }));
+vi.mock("../lib/prisma", () => ({
+  prisma: { auditEvent: { findFirst: async () => null }, assessmentAttempt: { findFirst: async () => null } },
+}));
 vi.mock("../server/learning/service", () => ({ getLearningSnapshot: async () => ({ onboardingCompletedAt: new Date() }) }));
 vi.mock("../server/capstone/service", () => ({ getCapstoneReadiness: async () => ({ latestFinalized: null }) }));
 vi.mock("../server/credentials/service", () => ({ listCandidateCredentials: async () => [], listAdminCredentials: async () => [] }));
@@ -116,6 +118,9 @@ describe("protected role-routing shell", () => {
   it("marks early access in the compact public header without implying a learner account is synthetic", async () => {
     mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
     const html = renderToStaticMarkup(await RootLayout({ children: <h1>Sign in</h1> }));
+    expect(html).toMatch(/<head><script>[\s\S]*prefers-color-scheme[\s\S]*<\/script><\/head><body>/);
+    expect(html).toContain('aria-label="Color theme"');
+    expect(html).toContain('aria-pressed="true">System</button>');
     expect(html).toContain('<span class="role-badge">Closed Alpha</span>');
     expect(html).not.toContain("account-notice");
     expect(html).not.toContain("DEMO - SYNTHETIC");
