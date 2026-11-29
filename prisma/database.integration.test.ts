@@ -1892,10 +1892,12 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       expect(await saveFeedback(prisma, user, invalid, null)).toHaveProperty("error");
     }
     expect(await saveFeedback(prisma, { id, sessionVersion: user.sessionVersion + 1 }, input, null)).toHaveProperty("error");
-    const results = await Promise.all(Array.from({ length: 7 }, () => saveFeedback(prisma, user, input, "Chrome/123 private")));
-    expect(results.filter(result => "item" in result)).toHaveLength(5);
-    expect(await prisma.testerFeedback.count({ where: { userId: id, browser: "Chrome" } })).toBe(5);
-    await prisma.testerFeedback.updateMany({ where: { userId: id }, data: { createdAt: new Date(Date.now() - 3601000) } });
+    const results = await Promise.all(Array.from({ length: 27 }, () => saveFeedback(prisma, user, input, "Chrome/123 private")));
+    expect(results.filter(result => "item" in result)).toHaveLength(25);
+    expect(results.filter(result => result.error === "You have sent 25 notes in the past hour. Please try again later.")).toHaveLength(2);
+    expect(await prisma.testerFeedback.count({ where: { userId: id, browser: "Chrome" } })).toBe(25);
+    const saved = await prisma.testerFeedback.findFirstOrThrow({ where: { userId: id }, select: { id: true } });
+    await prisma.testerFeedback.update({ where: { id: saved.id }, data: { createdAt: new Date(Date.now() - 3601000) } });
     expect(await saveFeedback(prisma, user, input, null)).toHaveProperty("item");
   });
 
