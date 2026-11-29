@@ -33,11 +33,17 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
   await page.goto("/");
   await expectTheme(page, "dark");
   const options = page.getByRole("group", { name: "Color theme" });
-  const system = options.getByRole("button", { name: "System", exact: true });
   const light = options.getByRole("button", { name: "Light", exact: true });
   const dark = options.getByRole("button", { name: "Dark", exact: true });
-  await expect(system).toHaveAttribute("aria-pressed", "true");
-  for (const control of [system, light, dark]) {
+  await expect(options.getByRole("button")).toHaveText(["Light", "Dark"]);
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectTheme(page, "light");
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("raterready-theme"))).toBeNull();
+  for (const control of [light, dark]) {
     const bounds = (await control.boundingBox())!;
     expect(bounds.width).toBeGreaterThanOrEqual(44);
     expect(bounds.height).toBeGreaterThanOrEqual(44);
@@ -69,24 +75,59 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
   await page.emulateMedia({ colorScheme: "dark" });
   await page.emulateMedia({ colorScheme: "light" });
   await expectTheme(page, "dark");
-  await system.press("Enter");
-  await expect(system).toHaveAttribute("aria-pressed", "true");
-  await expectTheme(page, "light");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await expectTheme(page, "dark");
+  expect(await page.evaluate(() => localStorage.getItem("raterready-theme"))).toBe("dark");
+
+  // A stored System choice from the previous UI still follows the OS.
+  await page.evaluate(() => localStorage.setItem("raterready-theme", "system"));
   await page.reload();
-  await expect(system).toHaveAttribute("aria-pressed", "true");
-  await expectTheme(page, "dark");
+  await expectTheme(page, "light");
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await light.press("Enter");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectTheme(page, "light");
+  expect(await page.evaluate(() => localStorage.getItem("raterready-theme"))).toBe("light");
   expect(hydrationErrors).toEqual([]);
 });
 
-test("dark theme passes axe on learner pages, feedback modal, and operator views", async ({ page, browser }) => {
+test("light and dark surfaces stay distinct and dark mode passes axe across learner and admin views", async ({ page, browser }) => {
   test.setTimeout(120000);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/login");
   await expectTheme(page, "dark");
   await checkAccessibility(page, "/login");
   await signIn(page, "demo-marcus");
+
+  const shell = page.locator(".page-card");
+  const card = shell.locator(".learning-card").first();
+  const feedback = page.getByRole("button", { name: "Feedback", exact: true });
+  for (const [label, theme] of [["Light", "light"], ["Dark", "dark"]] as const) {
+    await page.goto("/practice");
+    await page.getByRole("group", { name: "Color theme" }).getByRole("button", { name: label }).click();
+    await expectTheme(page, theme);
+    const shellFill = await shell.evaluate(node => getComputedStyle(node).backgroundColor);
+    const cardFill = await card.evaluate(node => getComputedStyle(node).backgroundColor);
+    expect(new Set([canvas[theme], shellFill, cardFill]).size).toBe(3);
+    await expect(page.locator(".navigation-chrome")).toHaveCSS("background-color", shellFill);
+    await expect(card).toHaveCSS("border-top-width", "1px");
+    await expect(card).toHaveCSS("transform", "none");
+    const rest = await card.evaluate(node => {
+      const style = getComputedStyle(node);
+      return { border: style.borderTopColor, shadow: style.boxShadow };
+    });
+    expect(rest.shadow).toContain("inset");
+    await expect(feedback).toHaveCSS("background-color", cardFill);
+    await expect(feedback).toHaveCSS("border-top-width", "1px");
+    await expect(feedback).not.toHaveCSS("box-shadow", "none");
+    await card.hover();
+    await expect(card).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -2)");
+    await expect(card).not.toHaveCSS("border-top-color", rest.border);
+    await expect(card).not.toHaveCSS("box-shadow", rest.shadow);
+    await checkAccessibility(page, `/practice (${theme})`);
+    await page.goto("/dashboard");
+    const curriculum = page.getByRole("region", { name: "Six-module curriculum" });
+    await expect(curriculum).toHaveCSS("background-color", shellFill);
+    await expect(curriculum.getByRole("article").first()).toHaveCSS("background-color", cardFill);
+  }
 
   const paths = ["/dashboard", "/learn/G1", "/practice", "/technical-preview", "/capstone"];
   for (const path of paths) {
@@ -100,7 +141,6 @@ test("dark theme passes axe on learner pages, feedback modal, and operator views
   await checkAccessibility(page, "Technical preview workspace");
   await page.goto("/learn");
   await page.setViewportSize({ width: 320, height: 740 });
-  const feedback = page.getByRole("button", { name: "Feedback", exact: true });
   await feedback.click();
   await expect(page.getByRole("dialog", { name: "Send feedback" })).toBeVisible();
   await checkAccessibility(page, "Feedback dialog at 320px");

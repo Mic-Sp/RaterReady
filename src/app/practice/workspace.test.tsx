@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PracticeWorkspace } from "./workspace";
@@ -55,7 +55,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     render(<PracticeWorkspace {...workspace(0, track)} />);
     await user.click(screen.getByRole("button", { name: "Submit for evaluation" }));
     const results = await screen.findByRole("region", { name: "Results & Feedback" });
-    expect(document.activeElement).toBe(within(results).getByRole("heading", { name: "Results & Feedback" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(results).getByRole("heading", { name: "Results & Feedback" })));
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Submit for evaluation" })).toBeNull();
@@ -66,7 +66,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.getAllByRole("radio").every((control) => !(control as HTMLInputElement).checked)).toBe(true);
     expect(screen.getAllByRole("checkbox").every((control) => !(control as HTMLInputElement).checked)).toBe(true);
     expect((screen.getByRole("textbox", { name: "Written justification" }) as HTMLTextAreaElement).value).toBe("");
-    expect(document.activeElement).toBe(screen.getAllByRole("radio")[0]);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole("radio")[0]));
     expect(screen.queryByRole("region", { name: "Results & Feedback" })).toBeNull();
     expect((action.mock.calls[1][1] as FormData).get("intent")).toBe("reset");
     expect((action.mock.calls[1][1] as FormData).get("revision")).toBe("1");

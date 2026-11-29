@@ -30,7 +30,8 @@ export async function expectWorkspaceCards(page: Page) {
   expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-workspace-section")))).toEqual(["task", "evidence", "rubric", "response-a", "response-b"]);
   expect(await cards.evaluateAll((elements) => elements.every((element) => {
     const header = element.querySelector(":scope > .workspace-card-header");
-    return getComputedStyle(element).borderTopWidth === "2px" && header !== null
+    const style = getComputedStyle(element);
+    return style.borderTopWidth === "1px" && style.boxShadow !== "none" && header !== null
       && getComputedStyle(header).borderBottomStyle === "solid" && element.querySelector(":scope > .workspace-card-content") !== null;
   }))).toBe(true);
   for (let index = 1; index < 3; index++) {

@@ -40,7 +40,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await competency.selectOption("G5");
     await expect(cards).toHaveCount(3);
     await expect(competency).toBeFocused();
-    await expect(page.getByRole("status")).toHaveText("3 matching scenarios");
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("3 matching scenarios");
     await expect(page).toHaveURL(/competency=G5/);
     await page.getByLabel("Scenario difficulty").selectOption("ADVANCED");
     await expect(cards).toHaveCount(1);
@@ -93,7 +93,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     const b = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
     expect(b!.x).toBeGreaterThan(a!.x); expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
     await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Complete the highlighted evaluation fields");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Complete the highlighted evaluation fields");
     await expect(page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio").first()).toBeFocused();
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "A and B are tied", exact: true }).check();
     const prose = "DEMO - SYNTHETIC: Both responses report six times four as 24. Showing the working is optional, so a tie is defensible.";
@@ -103,9 +103,9 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     const postedBodies: string[] = [];
     page.on("request", (request) => { if (request.method() === "POST") postedBodies.push(request.postData() ?? ""); });
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Draft saved on the server");
-    await expect(page.getByRole("status")).toContainText("Last server-confirmed save:");
-    await expect(page.getByRole("status")).toBeFocused();
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Draft saved on the server");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Last server-confirmed save:");
+    await expect(page.getByRole("main").getByRole("status")).toBeFocused();
     expect(postedBodies.join("")).not.toContain("PRIVATE_SCRATCHPAD_SENTINEL");
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore);
     expect(await db.practiceProgress.count({ where: { candidateId: learner.id } })).toBe(0);
@@ -171,7 +171,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue("");
     await expect(page.locator('input[type="radio"]:checked, input[type="checkbox"]:checked')).toHaveCount(0);
     await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Complete the highlighted evaluation fields");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Complete the highlighted evaluation fields");
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore + 1);
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "Response B is better", exact: true }).check();
     for (const name of ["Factual accuracy", "Instruction following", "Safety and stated policy"]) await page.getByRole("group", { name, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();

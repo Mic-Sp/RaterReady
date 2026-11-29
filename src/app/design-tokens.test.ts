@@ -19,11 +19,16 @@ function contrast(a: string, b: string) {
 describe.each([{ mode: "light", index: 2 }, { mode: "dark", index: 3 }])("$mode design tokens", ({ index }) => {
   const colors = Object.fromEntries([...constantColors, ...themeColors.map(match => [match[1], match[index]])]);
 
-  it.each(["surface", "canvas", "surface-muted", "surface-raised", "surface-indigo", "surface-emerald", "operator-surface"])("preserves normal text and control contrast on %s", (surface) => {
+  it.each(["canvas", "surface-shell", "surface-card", "surface", "surface-muted", "surface-raised", "surface-indigo", "surface-emerald"])("preserves normal text and control contrast on %s", (surface) => {
     for (const text of ["ink", "muted", "accent", "accent-hover", "success"]) {
       expect(contrast(colors[text], colors[surface]), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(colors.border, colors[surface]), `control border on ${surface}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("steps up in luminance from canvas to shell to card", () => {
+    expect(luminance(colors.canvas)).toBeLessThan(luminance(colors["surface-shell"]));
+    expect(luminance(colors["surface-shell"])).toBeLessThan(luminance(colors["surface-card"]));
   });
 
   it.each([
