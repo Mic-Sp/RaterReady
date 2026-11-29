@@ -7,6 +7,7 @@ const sections = [
   { href: "/admin", name: "Review & Grading" },
   { href: "/admin/users", name: "Users & Access" },
   { href: "/admin/telemetry", name: "Site Telemetry" },
+  { href: "/admin/feedback", name: "Tester Feedback" },
   { href: "/admin/audit", name: "Audit Log" },
 ];
 

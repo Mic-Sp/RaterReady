@@ -6,6 +6,10 @@ globalThis.fetch = (input, init) => {
     if (url.pathname !== "/emails" || (init?.method ?? input.method) !== "POST") {
       throw new Error("Unexpected email provider request.");
     }
+    // Exercise best-effort feedback delivery without sending mail or capturing the note.
+    if (new Headers(init?.headers ?? input.headers).get("Idempotency-Key")?.startsWith("raterready-feedback-")) {
+      return Promise.resolve(new Response(null, { status: 503 }));
+    }
     return Promise.resolve(Response.json({ id: crypto.randomUUID() }));
   }
   return originalFetch(input, init);

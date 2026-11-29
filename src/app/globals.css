@@ -712,3 +712,17 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
   .control-panel-table td, .control-panel-table tbody th { padding: .35rem .5rem; }
   .control-panel-table .mobile-cell-label { display: block; color: var(--muted); font-weight: 700; font-size: .875rem; }
 }
+
+.feedback-corner { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; gap: .5rem; }
+.feedback-corner [role="status"]:not(:empty) { padding: .4rem .7rem; background: var(--surface); color: var(--success); border-radius: .5rem; box-shadow: var(--shadow-sm); }
+.app-shell:has(.feedback-corner) { padding-bottom: 5rem; }
+.feedback-corner button, .feedback-dialog :is(button, select, textarea) { min-height: 44px; min-width: 44px; }
+.feedback-corner button, .feedback-actions button { width: auto; }
+.feedback-corner button { background: var(--surface); box-shadow: var(--shadow-sm); }
+.feedback-dialog { margin: auto; width: min(30rem, calc(100% - 2rem)); max-height: 88dvh; overflow-y: auto; background: var(--surface); color: var(--ink); padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-md); }
+.feedback-dialog::backdrop { background: rgb(23 32 51 / .55); }
+.feedback-dialog form { display: grid; gap: 1rem; }
+.feedback-dialog h2 { font-size: 1.35rem; font-weight: 700; }
+.feedback-dialog textarea { width: 100%; resize: vertical; }
+.feedback-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.feedback-note { white-space: pre-wrap; overflow-wrap: anywhere; }

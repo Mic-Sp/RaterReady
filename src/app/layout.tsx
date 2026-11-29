@@ -6,6 +6,7 @@ import Link from "next/link";
 import { optionalPageIdentity } from "../server/auth/page-access";
 import { AuthenticatedNavigation } from "./components/authenticated-navigation";
 import { LearningActivity } from "./components/learning-activity";
+import { FeedbackWidget } from "./components/feedback-widget";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "RaterReady", description: "Independent AI evaluation training in early access, with labeled synthetic demonstrations.", robots: { index: false, follow: false } };
@@ -17,6 +18,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     ? await prisma.auditEvent.findFirst({ where: { targetType: "User", targetId: user.id,
         action: { in: ["AUTH_EMAIL_DISPATCHED", "AUTH_EMAIL_DELIVERY_FAILED"] }, metadataJson: { path: ["purpose"], equals: "EMAIL_VERIFICATION" } },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { action: true } }) : null;
+  const activeExam = user?.role === "CANDIDATE" && await prisma.assessmentAttempt.findFirst({
+    where: { candidateId: user.id, mode: "CAPSTONE", status: "IN_PROGRESS", expiresAt: { gt: new Date() } }, select: { id: true },
+  });
   const operator = user?.role === "ADMIN_REVIEWER";
   return (
     <html lang="en">
@@ -39,6 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </header>
           <main id="main-content" tabIndex={-1}>{children}</main>
           {user?.role === "CANDIDATE" && <LearningActivity />}
+          {user?.role === "CANDIDATE" && !activeExam && <FeedbackWidget />}
           <footer className="site-footer">{operator ? "RaterReady · Reviewer operations" : "RaterReady · Free, independent AI evaluation training"}</footer>
         </div>
       </body>

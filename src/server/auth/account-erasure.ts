@@ -41,6 +41,9 @@ async function eraseAccount(tx: Prisma.TransactionClient, target: string, actor:
   if (reason === "LEARNER_REQUEST" && (user.isSyntheticFixture || user.accountStatus !== "ACTIVE" || user.sessionVersion !== actor.sessionVersion)) return false;
   if (user.deletedAt) return true;
 
+  if (user.isSyntheticFixture) await tx.testerFeedback.deleteMany({ where: { userId: target } });
+  else await tx.testerFeedback.updateMany({ where: { userId: target }, data: { userId: null, browser: null } });
+
   const removed = user.isSyntheticFixture && await canRemoveDemo(tx, target);
   if (removed) {
     await removeDemo(tx, target);

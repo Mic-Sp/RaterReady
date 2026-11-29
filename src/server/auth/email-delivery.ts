@@ -22,8 +22,9 @@ export function authAppOrigin(source: Readonly<Record<string, string | undefined
   } catch { return ""; }
 }
 
-/** Trusted configuration only: never construct auth links from request Host/Origin or client input. */
-export function createAuthDeliveryRuntime(defer: AuthDeliveryRuntime["defer"], source: Readonly<Record<string, string | undefined>> = process.env, transport: typeof fetch = fetch): AuthDeliveryRuntime {
+type EmailSource = Readonly<Record<string, string | undefined>>;
+
+function emailTransport(source: EmailSource, transport: typeof fetch) {
   const origin = authAppOrigin(source);
   const key = source.RESEND_API_KEY?.trim();
   const from = source.AUTH_EMAIL_FROM?.trim();
@@ -35,17 +36,41 @@ export function createAuthDeliveryRuntime(defer: AuthDeliveryRuntime["defer"], s
     else if (complete) mode = "email";
   }
   return {
-    mode, origin, defer,
-    // Raw bearer links and recipients NEVER enter logs, including preview mode and provider errors.
-    logPreview: ({ purpose, path, reference }) => console.info(`[RaterReady Closed-Alpha ${purpose} preview] ${origin}${path}#token=[REDACTED] reference=${reference}`),
-    async send({ email, url, purpose, reference }) {
-      if (mode !== "email" || !key || !from) throw new Error("Email delivery unavailable.");
-      const verification = purpose === "EMAIL_VERIFICATION";
+    mode, origin,
+    async deliver(to: string, subject: string, text: string, reference: string) {
+      if (mode !== "email") throw new Error("Email delivery unavailable.");
       const response = await transport("https://api.resend.com/emails", { method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `raterready-auth-${reference}` },
-        body: JSON.stringify({ from, to: [email], subject: verification ? "Verify your RaterReady email" : "Reset your RaterReady password",
-          text: `${verification ? "Verify your email within 24 hours" : "Reset your password within one hour"} using this single-use link:\n${url}\n\nIf you did not request this, ignore this message. RaterReady is independent and free for individual learners.` }) });
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": reference },
+        body: JSON.stringify({ from, to: [to], subject, text }) });
       if (!response.ok || !z.object({ id: z.string().min(1) }).safeParse(await response.json()).success) throw new Error("Email delivery unavailable.");
     },
   };
+}
+
+/** Trusted configuration only: never construct auth links from request Host/Origin or client input. */
+export function createAuthDeliveryRuntime(defer: AuthDeliveryRuntime["defer"], source: EmailSource = process.env, transport: typeof fetch = fetch): AuthDeliveryRuntime {
+  const { mode, origin, deliver } = emailTransport(source, transport);
+  return {
+    mode, origin, defer,
+    logPreview: ({ purpose, path, reference }) => console.info(`[RaterReady Closed-Alpha ${purpose} preview] ${origin}${path}#token=[REDACTED] reference=${reference}`),
+    async send({ email, url, purpose, reference }) {
+      const verification = purpose === "EMAIL_VERIFICATION";
+      await deliver(email, verification ? "Verify your RaterReady email" : "Reset your RaterReady password",
+        `${verification ? "Verify your email within 24 hours" : "Reset your password within one hour"} using this single-use link:\n${url}\n\nIf you did not request this, ignore this message. RaterReady is independent and free for individual learners.`, `raterready-auth-${reference}`);
+    },
+  };
+}
+
+/** Best-effort operator notification after commit. Provider failures and message contents stay private. */
+export async function notifyFeedback(item: { id: string; category: string; message: string; path: string }, source: EmailSource = process.env, transport: typeof fetch = fetch) {
+  const { mode, origin, deliver } = emailTransport(source, transport);
+  if (mode !== "email") return;
+  const recipient = z.email().safeParse(source.FEEDBACK_NOTIFICATION_EMAIL?.trim() ?? "contact@michaelsprague.dev");
+  if (!recipient.success) return;
+  try {
+    await deliver(recipient.data, `RaterReady feedback · ${item.category}`,
+      `${item.category} on ${item.path}\n\n${item.message}\n\nTriage: ${origin}/admin/feedback?item=${encodeURIComponent(item.id)}`, `raterready-feedback-${item.id}`);
+  } catch {
+    console.warn("Feedback notification delivery failed.");
+  }
 }

@@ -168,6 +168,7 @@ model User {
   updatedAt                    DateTime          @updatedAt @db.Timestamptz(3)
   candidateProfile             CandidateProfile?
   ownedReviews                 ReviewCase[]      @relation("ReviewOwner")
+  feedback                     TesterFeedback[]
   auditEvents                  AuditEvent[]
   authTokens                   AuthToken[]
 }
@@ -686,4 +687,33 @@ model AuditEvent {
 
   @@index([actorUserId, createdAt])
   @@index([targetType, targetId])
+}
+
+enum FeedbackCategory {
+  BUG
+  UX
+  AI_GRADING
+  IDEA
+}
+
+enum FeedbackStatus {
+  OPEN
+  REVIEWED
+  RESOLVED
+}
+
+/// Product feedback survives live erasure without a user link or browser metadata.
+model TesterFeedback {
+  id        String           @id @default(cuid())
+  userId    String?
+  user      User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category  FeedbackCategory
+  message   String           @db.VarChar(2000)
+  path      String           @db.VarChar(200)
+  browser   String?          @db.VarChar(32)
+  status    FeedbackStatus   @default(OPEN)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }

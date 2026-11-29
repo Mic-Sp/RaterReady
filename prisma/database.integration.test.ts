@@ -43,6 +43,7 @@ import { CLOSED_ALPHA_TERMS_VERSION, REGISTRATION_RECEIVED } from "../src/lib/re
 import { curriculumLessons } from "./curriculum-lessons";
 import { getCurriculumLessons } from "../src/server/learning/service";
 import { seedCurriculum } from "./seed-curriculum";
+import { saveFeedback } from "../src/server/feedback/submission";
 import { eraseLearnerAsOwner, eraseOwnAccount } from "../src/server/auth/account-erasure";
 import { manageLearnerAccess } from "../src/server/admin/account-access";
 import { listControlPanelAccounts } from "../src/server/admin/accounts";
@@ -1882,6 +1883,22 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     return { id, attempt, written };
   }
 
+  it("serializes concurrent feedback against a rolling learner budget and rejects unsafe input", async () => {
+    const id = await capstoneCandidate(false);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id } });
+    const input = { category: "UX", message: "DEMO - SYNTHETIC product note", path: "/learn/G1" };
+    for (const invalid of [{ ...input, userId: id }, { ...input, path: "/reset-password?token=private" },
+      { ...input, message: " " }, { ...input, category: "invalid" }, { ...input, path: "/capstone/attempt" }]) {
+      expect(await saveFeedback(prisma, user, invalid, null)).toHaveProperty("error");
+    }
+    expect(await saveFeedback(prisma, { id, sessionVersion: user.sessionVersion + 1 }, input, null)).toHaveProperty("error");
+    const results = await Promise.all(Array.from({ length: 7 }, () => saveFeedback(prisma, user, input, "Chrome/123 private")));
+    expect(results.filter(result => "item" in result)).toHaveLength(5);
+    expect(await prisma.testerFeedback.count({ where: { userId: id, browser: "Chrome" } })).toBe(5);
+    await prisma.testerFeedback.updateMany({ where: { userId: id }, data: { createdAt: new Date(Date.now() - 3601000) } });
+    expect(await saveFeedback(prisma, user, input, null)).toHaveProperty("item");
+  });
+
   it("erases a live candidate and revokes shared credentials, tokens and sessions while preserving immutable records", async () => {
     const { id, attempt } = await finalizedAppealFixture(80);
     const email = `erase-${randomUUID()}@example.invalid`;
@@ -1896,6 +1913,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await setCredentialSharing(prisma, credential.publicSlug, true);
     expect(await getPublicCredential(prisma, credential.publicSlug)).not.toBeNull();
     const receipts = await prisma.aiGradingReceipt.findMany({ where: { attemptId: attempt }, orderBy: { id: "asc" } });
+    const feedback = await prisma.testerFeedback.create({ data: { userId: id, category: "IDEA", message: "Add examples", path: "/learn", browser: "Firefox" } });
     const before = await getSiteTelemetry(prisma);
 
     const erase = (target: string, confirmation = "DELETE") => eraseLearnerAsOwner(prisma, { target, confirmation });
@@ -1907,6 +1925,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       name: "Deleted account", email: null, passwordHash: null, accountStatus: "REVOKED",
       sessionVersion: learner.sessionVersion + 1, deletedAt: expect.any(Date),
     });
+    expect(await prisma.testerFeedback.findUniqueOrThrow({ where: { id: feedback.id } })).toMatchObject({ userId: null, browser: null, message: "Add examples" });
     expect(await findActiveSessionUser(prisma, learner)).toBeNull();
     expect(await lookupAuthLink(prisma, token.rawToken, "PASSWORD_RESET")).toBeNull();
     expect(await prisma.authToken.count({ where: { userId: id, consumedAt: null } })).toBe(0);
@@ -1933,11 +1952,14 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     const audited = await capstoneCandidate(false);
     await prisma.auditEvent.create({ data: { eventKey: `demo-erasure:${audited}`, actorUserId: audited, action: "TEST_SEED", targetType: "User", targetId: audited } });
     const graded = await finalizedAppealFixture(80);
+    const notes = await prisma.testerFeedback.createManyAndReturn({ data: [clean, audited].map(userId =>
+      ({ userId, category: "BUG" as const, message: "DEMO - SYNTHETIC feedback", path: "/dashboard" })) });
     const erase = (target: string) => eraseLearnerAsOwner(prisma, { target, confirmation: "DELETE" });
     expect(await erase(clean)).toBe(true);
     expect(await prisma.user.findUnique({ where: { id: clean } })).toBeNull();
     expect(await prisma.assessmentAttempt.count({ where: { candidateId: clean } })).toBe(0);
     expect(await erase(audited)).toBe(true);
+    expect(await prisma.testerFeedback.count({ where: { id: { in: notes.map(note => note.id) } } })).toBe(0);
     expect(await erase(graded.id)).toBe(true);
     for (const id of [audited, graded.id]) expect(await prisma.user.findUnique({ where: { id } })).toMatchObject({
       name: "Deleted account", deletedAt: expect.any(Date),
