@@ -73,16 +73,11 @@ test("eight-character password registration, versioned consent and unverified le
     await page.keyboard.press("Space");
     await page.getByRole("button", { name: "Create learner account" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL("/login?notice=registration-sign-in");
-    expect(await (await page.request.get("/api/auth/session")).json()).toBeNull();
-    await page.getByLabel("Email address or account identifier").fill(email);
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL("/onboarding");
-    await page.goto("/welcome");
+    await expect(page).toHaveURL("/welcome");
+    await expect(page.getByLabel("Closed alpha account access")).toContainText("We sent a verification link to your inbox");
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user).toMatchObject({ role: "CANDIDATE", isSyntheticFixture: false, emailVerifiedAt: null, closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION });
-    expect(await db.auditEvent.count({ where: { actorUserId: user.id } })).toBe(2);
+    expect(await db.auditEvent.count({ where: { targetId: user.id, action: "AUTH_EMAIL_DISPATCHED" } })).toBe(1);
     const session = await (await page.request.get("/api/auth/session")).json();
     expect(session.user).toMatchObject({ id: user.id, role: "CANDIDATE", isSyntheticFixture: false, emailVerifiedAt: null });
     expect(await page.context().cookies()).toEqual(expect.arrayContaining([expect.objectContaining({ name: "authjs.session-token", httpOnly: true })]));
@@ -108,11 +103,11 @@ test("eight-character password registration, versioned consent and unverified le
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL("/login");
-    // Repeating with the correct password still requires a separate sign-in.
+    // A matching password can establish a session without sending another email.
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page).toHaveURL("/login?notice=registration-sign-in");
-    expect(await db.auditEvent.count({ where: { actorUserId: user.id } })).toBe(2);
+    await expect(page).toHaveURL("/welcome");
+    expect(await db.auditEvent.count({ where: { targetId: user.id, action: "AUTH_EMAIL_DISPATCHED" } })).toBe(1);
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).onboardingCompletedAt).not.toBeNull();
   } finally { await disableFixture(db, email); await db.$disconnect(); }
 });
@@ -188,7 +183,9 @@ test("duplicate emails with the wrong password get a generic sign-in fallback an
   try {
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page).toHaveURL("/login?notice=registration-sign-in");
+    await expect(page).toHaveURL("/welcome");
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page).toHaveURL("/login");
     const original = await db.user.findUniqueOrThrow({ where: { email } });
     for (let count = 2; count <= 5; count += 1) {
       await fillRegistration(page, email.toUpperCase(), "Birch7!y");
@@ -196,8 +193,10 @@ test("duplicate emails with the wrong password get a generic sign-in fallback an
       await expect(page).toHaveURL("/login?notice=registration-sign-in");
       await expect(page.getByRole("status", { name: "Registration sign-in notice" })).toHaveText(REGISTRATION_SIGN_IN_NOTICE);
     }
+    expect(await (await page.request.get("/api/auth/session")).json()).toBeNull();
+    expect(await db.authToken.count({ where: { userId: original.id } })).toBe(1);
     expect(await db.user.findUniqueOrThrow({ where: { email } })).toEqual(original);
-    expect(await db.auditEvent.count({ where: { actorUserId: original.id } })).toBe(2);
+    expect(await db.auditEvent.count({ where: { targetId: original.id, action: "AUTH_EMAIL_DISPATCHED" } })).toBe(1);
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
     const feedback = page.getByRole("status", { name: "Registration feedback" });
@@ -214,8 +213,8 @@ test("registration works as a native form before JavaScript hydration", async ({
   try {
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page).toHaveURL("/login?notice=registration-sign-in");
-    expect(await (await page.request.get("/api/auth/session")).json()).toBeNull();
+    await expect(page).toHaveURL("/welcome");
+    expect((await (await page.request.get("/api/auth/session")).json()).user.role).toBe("CANDIDATE");
     expect(await db.user.findUnique({ where: { email } })).not.toBeNull();
   } finally { await disableFixture(db, email); await db.$disconnect(); await context.close(); }
 });

@@ -4,6 +4,9 @@ import { prisma } from "../../lib/prisma";
 import { env } from "../../lib/env";
 import { registerCandidate } from "../../server/auth/registration";
 import type { RegistrationState } from "../../lib/registration";
+import { signInAfterRegistration } from "../../server/auth/registration-handoff";
+import { createAuthDeliveryRuntime } from "../../server/auth/email-delivery";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 
 /**
@@ -20,8 +23,11 @@ export async function submitRegistration(previous: RegistrationState, form: Form
     if (Object.hasOwn(payload, key)) payload.invalidRepeatedField = true;
     payload[key] = value;
   }
-  const result = await registerCandidate(prisma, payload, env.AUTH_SECRET);
-  if (result.status === "received") redirect("/login?notice=registration-sign-in");
+  const result = await registerCandidate(prisma, payload, env.AUTH_SECRET, createAuthDeliveryRuntime(after));
+  if (result.status === "received") {
+    const signedIn = await signInAfterRegistration(payload);
+    redirect(signedIn ? "/welcome" : "/login?notice=registration-sign-in");
+  }
   const attempt = Number.isSafeInteger(previous?.attempt) && previous.attempt >= 0 && previous.attempt < 1_000_000 ? previous.attempt + 1 : 1;
   return { ...result, attempt };
 }

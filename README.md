@@ -2,9 +2,9 @@
 
 ## Step 20 external alpha settings
 
-Set `ALLOW_PUBLIC_REGISTRATION=true` to open self-service enrollment or `false` to close it (including Demo Day). An unset flag opens development/test enrollment and closes production enrollment. Accepted registrations direct everyone to sign in separately.
+Set `ALLOW_PUBLIC_REGISTRATION=true` to open self-service enrollment or `false` to close it (including Demo Day). An unset flag opens development/test enrollment and closes production enrollment. New registrations send an initial inbox verification link when email delivery is configured and sign the learner in through Auth.js. Repeated registrations do not send another link.
 
-Live learner verification and recovery require inbox delivery. Configure the trusted HTTPS app origin, sender and email provider credentials. Without delivery, Michael can verify a learner or generate an audited reset link in **Admin → Users**. Explicit preview mode is restricted to synthetic candidate records. These settings supersede historical walkthroughs below that describe automatic sign-in or live learner link previews.
+Live learner verification and recovery require inbox delivery. Configure the trusted HTTPS app origin, sender and email provider credentials. Without delivery, Michael can verify a learner or generate an audited reset link in **Admin → Users**. Explicit preview mode is restricted to synthetic candidate records. These settings supersede historical walkthroughs below that describe live learner link previews.
 
 
 Stage B account foundation, with the Stage A `DEMO - SYNTHETIC` demo preserved.

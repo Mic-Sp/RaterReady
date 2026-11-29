@@ -24,6 +24,7 @@ const identitySelect = {
 } as const;
 
 const credentialsSchema = z.object({
+  registrationHandoff: z.literal("true").optional(),
   accountCode: z.string().trim().min(1).max(254),
   password: z.string().min(8).max(128),
 });
@@ -99,6 +100,8 @@ async function verifyAdmitted(db: Prisma.TransactionClient, parsed: ReturnType<t
   }
   const valid = await verifyPassword(parsed.success ? parsed.data.password : "", user?.passwordHash ?? null);
   if (!parsed.success || !valid || !user) return null;
+  // This optional restriction only narrows eligibility; it cannot grant a role or skip password verification.
+  if (parsed.data.registrationHandoff && (user.role !== "CANDIDATE" || user.isSyntheticFixture)) return null;
   return activeIdentity(user);
 }
 

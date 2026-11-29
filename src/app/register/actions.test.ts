@@ -9,6 +9,7 @@ vi.mock("../../lib/prisma", () => ({ prisma: mocks.db }));
 vi.mock("../../lib/env", () => ({ env: { AUTH_SECRET: "test registration secret at least 32 chars" } }));
 vi.mock("../../server/auth/registration", () => ({ registerCandidate: mocks.register }));
 vi.mock("../../lib/auth", () => ({ signIn: mocks.signIn }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [{ name: "authjs.session-token", value: "fixture" }] }) }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 import { submitRegistration } from "./actions";
 
@@ -26,10 +27,16 @@ function form() {
 }
 
 describe("public registration action boundary", () => {
-  it("acknowledges every accepted registration without a lookup or session", async () => {
+  it("hands valid credentials to Auth.js after registration and redirects to welcome", async () => {
+    mocks.signIn.mockResolvedValue("https://example.invalid/welcome");
+    await expect(submitRegistration(initial, form())).rejects.toThrow("REDIRECT:/welcome");
+    expect(mocks.signIn).toHaveBeenCalledWith("credentials", expect.objectContaining({ accountCode: "test@example.invalid",
+      registrationHandoff: "true", redirect: false }));
+  });
+
+  it("uses the generic fallback if authentication fails", async () => {
+    mocks.signIn.mockRejectedValue(new Error("CredentialsSignin"));
     await expect(submitRegistration(initial, form())).rejects.toThrow("REDIRECT:/login?notice=registration-sign-in");
-    expect(mocks.findUnique).not.toHaveBeenCalled();
-    expect(mocks.signIn).not.toHaveBeenCalled();
   });
 
   it.each(["invalid", "limited", "unavailable"] as const)("does not attempt a session for %s registration", async (status) => {

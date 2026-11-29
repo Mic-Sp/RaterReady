@@ -31,6 +31,27 @@ export async function lookupAuthLink(db: Prisma.TransactionClient, raw: string, 
   return row ?? null;
 }
 
+/** Atomically issue a single-use token and its immutable, secret-free issuance receipt. */
+export async function issueAuditedLink(tx: Prisma.TransactionClient, userId: string, actorUserId: string | null,
+  purpose: AuthTokenPurpose, channel: AuthDeliveryRuntime["mode"]) {
+  const token = await issueAuthToken(tx, userId, purpose);
+  await tx.auditEvent.create({ data: { eventKey: `auth-link:${token.id}:issued`, actorUserId,
+    action: "AUTH_LINK_ISSUED", targetType: "User", targetId: userId,
+    metadataJson: { purpose, channel, tokenReference: token.id } } });
+  return { ...token, reference: token.id };
+}
+
+/** Dispatch after issuance commits. Record provider acceptance or failure without persisting recipient or bearer. */
+export async function deliverAuditedEmail(db: PrismaClient, delivery: AuthDeliveryRuntime, userId: string, email: string,
+  purpose: AuthTokenPurpose, reference: string, url: string) {
+  let action = "AUTH_EMAIL_DISPATCHED";
+  try { await delivery.send({ email, url, purpose, reference }); }
+  catch { action = "AUTH_EMAIL_DELIVERY_FAILED"; }
+  try { await db.auditEvent.create({ data: { eventKey: `auth-link:${reference}:delivery`, action, targetType: "User", targetId: userId,
+    metadataJson: { purpose, tokenReference: reference } } }); }
+  catch { console.error("Account email delivery receipt unavailable."); }
+}
+
 /**
  * Public resets use a generic acknowledgment. Only synthetic targets can receive a preview,
  * and only their current session or the sole owner may see it.
@@ -70,11 +91,7 @@ export async function requestAccountLink(db: PrismaClient, viewer: Viewer, purpo
       // Do not bind a new-version token to a stale recipient address or a revoked preview session.
       if (current.isSyntheticFixture !== user.isSyntheticFixture || current.email !== user.email || current.sessionVersion !== user.sessionVersion
         || (viewer?.id === user.id && viewer.sessionVersion !== current.sessionVersion)) throw new Error("Request unavailable.");
-      const token = await issueAuthToken(tx, user.id, purpose);
-      await tx.auditEvent.create({ data: { eventKey: `auth-link:${token.id}:issued`, actorUserId: viewer?.id ?? null,
-        action: "AUTH_LINK_ISSUED", targetType: "User", targetId: user.id,
-        metadataJson: { purpose, channel: delivery.mode, tokenReference: token.id } } });
-      return { ...token, reference: token.id };
+      return issueAuditedLink(tx, user.id, viewer?.id ?? null, purpose, delivery.mode);
     });
     const path = reset ? "/reset-password" : "/verify-email";
     // Fragments are not sent in HTTP requests/referrers. The client moves this code into POST state and clears the fragment.
@@ -83,14 +100,7 @@ export async function requestAccountLink(db: PrismaClient, viewer: Viewer, purpo
       delivery.logPreview({ purpose, path, reference: issued.reference });
       return { ...received, preview: { url, purpose, expiresAt: issued.expiresAt.toISOString() } };
     }
-    delivery.defer(async () => {
-      let action = "AUTH_EMAIL_DISPATCHED";
-      try { await delivery.send({ email: user.email!, url, purpose, reference: issued.reference }); }
-      catch { action = "AUTH_EMAIL_DELIVERY_FAILED"; }
-      try { await db.auditEvent.create({ data: { eventKey: `auth-link:${issued.reference}:delivery`, action, targetType: "User", targetId: user.id,
-        metadataJson: { purpose, tokenReference: issued.reference } } }); }
-      catch { /* No provider bodies, recipients, or secrets are logged if audit storage is unavailable. */ }
-    });
+    delivery.defer(() => deliverAuditedEmail(db, delivery, user.id, user.email!, purpose, issued.reference, url));
     return received;
   } catch {
     // Public reset failures reveal no more than unknown accounts. Authenticated verification can offer a safe retry.

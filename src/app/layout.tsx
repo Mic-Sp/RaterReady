@@ -1,3 +1,4 @@
+import { prisma } from "../lib/prisma";
 import { AccountBanner } from "./components/account-banner";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -12,6 +13,10 @@ export const metadata: Metadata = { title: "RaterReady", description: "Independe
 /** Render the shared shell using verified identity; every protected page keeps its own authorization guard. */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await optionalPageIdentity();
+  const delivery = user?.role === "CANDIDATE" && !user.isSyntheticFixture && !user.emailVerifiedAt
+    ? await prisma.auditEvent.findFirst({ where: { targetType: "User", targetId: user.id,
+        action: { in: ["AUTH_EMAIL_DISPATCHED", "AUTH_EMAIL_DELIVERY_FAILED"] }, metadataJson: { path: ["purpose"], equals: "EMAIL_VERIFICATION" } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { action: true } }) : null;
   const operator = user?.role === "ADMIN_REVIEWER";
   return (
     <html lang="en">
@@ -30,7 +35,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </div>
               {user && <AuthenticatedNavigation user={user} />}
             </div>
-            <AccountBanner user={user} />
+            <AccountBanner user={user} delivery={delivery?.action} />
           </header>
           <main id="main-content" tabIndex={-1}>{children}</main>
           {user?.role === "CANDIDATE" && <LearningActivity />}

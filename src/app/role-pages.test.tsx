@@ -15,7 +15,7 @@ import { REGISTRATION_SIGN_IN_NOTICE } from "./login/form-state";
 const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), requireCandidate: vi.fn(), requireAdmin: vi.fn(), signOut: vi.fn(), redirect: vi.fn(), notFound: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../lib/auth", () => mocks);
-vi.mock("../lib/prisma", () => ({ prisma: {} }));
+vi.mock("../lib/prisma", () => ({ prisma: { auditEvent: { findFirst: async () => null } } }));
 vi.mock("../server/learning/service", () => ({ getLearningSnapshot: async () => ({ onboardingCompletedAt: new Date() }) }));
 vi.mock("../server/capstone/service", () => ({ getCapstoneReadiness: async () => ({ latestFinalized: null }) }));
 vi.mock("../server/credentials/service", () => ({ listCandidateCredentials: async () => [], listAdminCredentials: async () => [] }));

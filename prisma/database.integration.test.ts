@@ -328,6 +328,37 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       consent: "accepted", consentVersion: CLOSED_ALPHA_TERMS_VERSION });
     const secret = () => `local-registration-only-secret-${randomUUID()}`;
 
+    it.each([true, false])("issues and dispatches once across racing registrations (provider acceptance %s)", async accepted => {
+      const input = payload();
+      const namespace = secret();
+      let verificationCode = "";
+      const send = vi.fn(async (message: Parameters<AuthDeliveryRuntime["send"]>[0]) => {
+        if (message.email === input.email && message.purpose === "EMAIL_VERIFICATION") {
+          const link = new URL(message.url);
+          if (link.origin === "https://example.invalid" && link.pathname === "/verify-email") {
+            verificationCode = new URLSearchParams(link.hash.slice(1)).get("token") ?? "";
+          }
+        }
+        if (!accepted) throw new Error("simulated provider failure");
+      });
+      const delivery: AuthDeliveryRuntime = { mode: "email", origin: "https://example.invalid", send,
+        defer: vi.fn(), logPreview: vi.fn() };
+      const results = await Promise.all([1, 2].map(() => registerCandidate(prisma, input, namespace, delivery)));
+      expect(results.map(r => r.status)).toEqual(["received", "received"]);
+      expect(send).toHaveBeenCalledTimes(1);
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: input.email } });
+      expect(await prisma.authToken.count({ where: { userId: user.id, purpose: "EMAIL_VERIFICATION" } })).toBe(1);
+      const events = await prisma.auditEvent.findMany({ where: { targetId: user.id }, select: { action: true } });
+      expect(events.map(e => e.action).sort()).toEqual(["AUTH_LINK_ISSUED", accepted ? "AUTH_EMAIL_DISPATCHED" : "AUTH_EMAIL_DELIVERY_FAILED",
+        "CLOSED_ALPHA_CONSENT_ACCEPTED", "LIVE_CANDIDATE_REGISTERED"].sort());
+      expect(user.emailVerifiedAt).toBeNull();
+      expect(Boolean(verificationCode)).toBe(true);
+      if (accepted) {
+        expect((await completeAccountLink(prisma, "EMAIL_VERIFICATION", verificationCode, null, namespace)).ok).toBe(true);
+        expect((await completeAccountLink(prisma, "EMAIL_VERIFICATION", verificationCode, null, namespace)).ok).toBe(false);
+      }
+    });
+
     it("registers and authenticates an eight-character composed password with immutable versioned consent evidence", async () => {
       const input = payload();
       const result = await registerCandidate(prisma, { ...input, email: ` ${input.email.toUpperCase()} ` }, secret());

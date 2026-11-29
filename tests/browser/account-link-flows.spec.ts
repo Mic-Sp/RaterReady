@@ -14,10 +14,8 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create learner account", exact: true }).click();
-  await expect(page).toHaveURL("/login?notice=registration-sign-in");
-  await login(page, email, password);
-  await expect(page).toHaveURL("/onboarding");
-  await page.goto("/welcome");
+  await expect(page).toHaveURL("/welcome");
+  await expect(page.getByLabel("Closed alpha account access")).toContainText("We sent a verification link to your inbox");
   await page.getByRole("button", { name: "Choose Foundations", exact: true }).click();
   await expect(page).toHaveURL("/dashboard?notice=level-saved");
 }
@@ -52,7 +50,7 @@ test("all five public auth cards balance desktop width and reflow at 320px with 
   }
 });
 
-test("live candidates cannot self-verify in preview mode and remain gated from the exam", async ({ page }) => {
+test("the initial inbox link and manual resend keep the exam gated until verification", async ({ page }) => {
   test.setTimeout(150000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   const email = `verify-${randomUUID()}@example.invalid`;
@@ -66,9 +64,9 @@ test("live candidates cannot self-verify in preview mode and remain gated from t
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
     await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeDisabled();
     await gate.getByRole("button", { name: "Send / resend verification link", exact: true }).click();
-    await expect(gate.getByRole("status", { name: "Verification link request" })).toContainText("Email delivery is unavailable");
+    await expect(gate.getByRole("status", { name: "Verification link request" })).toContainText("Check your email");
     await expect(gate.getByRole("link", { name: "Open one-time verification link" })).toHaveCount(0);
-    expect(await db.authToken.count({ where: { userId: user.id } })).toBe(0);
+    expect(await db.authToken.count({ where: { userId: user.id, purpose: "EMAIL_VERIFICATION" } })).toBe(2);
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt).toBeNull();
   } finally {
     await db.user.updateMany({ where: { email }, data: { accountStatus: "DISABLED" } });
@@ -92,7 +90,7 @@ test("public reset is generic, owner-authorized preview recovers a signed-out te
       await expect(page.getByRole("status", { name: "Password reset request" })).toHaveText(RESET_REQUEST_RECEIVED);
       await expect(page.getByRole("region", { name: "Closed-Alpha Reset Link Preview" })).toHaveCount(0);
     }
-    expect(await db.authToken.count({ where: { userId: user.id, purpose: "PASSWORD_RESET" } })).toBe(0);
+    expect(await db.authToken.count({ where: { userId: user.id, purpose: "PASSWORD_RESET" } })).toBe(1);
     await login(page, "admin-michael", testPasswords["admin-michael"]);
     await expect(page).toHaveURL("/admin");
     await page.goto(`/admin/users?q=${encodeURIComponent(email)}`);
