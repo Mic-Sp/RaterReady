@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 /** Version pins the exact terms displayed and recorded; changing their meaning requires a new version. */
-export const CLOSED_ALPHA_TERMS_VERSION = "closed-alpha-privacy-non-endorsement-v2";
+export const CLOSED_ALPHA_TERMS_VERSION = "closed-alpha-privacy-non-endorsement-v3";
 export const CLOSED_ALPHA_TERMS = [
   "RaterReady is free for individual learners and reentry/workforce development partners. This is an early Closed Alpha; features may change.",
   "We store your email, password hash, optional display name, consent record, and learning and assessment activity to operate your account. Your email is not shown in public credentials; credential sharing starts off and requires your choice.",
   "Do not enter sensitive personal disclosures, justice-involvement history, criminal records, medical or disability diagnoses, government IDs, or third-party credentials in your display name, practice work, or other submissions. A nickname is welcome; a legal name is not required.",
   "RaterReady is independent. It is not affiliated with or endorsed by any outside employer. G1–G6 are RaterReady’s internal Generalist competency identifiers, not an external industry standard. Learning and pilot credentials do not certify you for outside employers or guarantee hiring, work, or compensation.",
-  "Synthetic scenarios and simulated outputs are labeled DEMO - SYNTHETIC. You can learn and practice before verifying your email. Verify your email before starting the timed Generalist Qualification Exam. Verification and password recovery use single-use links. If email delivery is unavailable during Closed Alpha, link previews are available only to you when signed in or to an authorized reviewer. A preview does not prove access to an email inbox.",
+  "Synthetic scenarios and simulated outputs are labeled DEMO - SYNTHETIC. You can learn and practice before verifying your email. Verify your email before starting the timed Generalist Qualification Exam. Verification and password recovery use single-use links. If email delivery is unavailable, contact the project owner for assistance.",
 ] as const;
 
 export const REGISTRATION_RECEIVED = "Registration request received. Continue to sign in with your email and password. If you already have an account, use your existing password or request a password-reset link.";

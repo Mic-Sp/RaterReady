@@ -16,7 +16,7 @@ export function createAuthConfig(db: PrismaClient, secret: string): NextAuthConf
         accountCode: { label: "Account identifier", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      authorize: (credentials) => authenticateCredentials(db, credentials),
+      authorize: (credentials, request) => authenticateCredentials(db, credentials, request.headers, secret),
     })],
     callbacks: {
       async jwt({ token, user }) {

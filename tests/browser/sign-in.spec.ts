@@ -20,6 +20,15 @@ async function checkAccessibility(page: Page) {
   if (await page.locator('[data-synthetic-badge="true"]').count()) await expectSyntheticBadges(page);
 }
 
+test("public auth pages send baseline browser security headers", async ({ request }) => {
+  const response = await request.get("/login");
+  expect(response.headers()).toMatchObject({
+    "content-security-policy": "frame-ancestors 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+  });
+});
+
 test("public sign-in semantics, keyboard controls, mobile reflow and WCAG checks", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back." })).toBeVisible();

@@ -4,10 +4,10 @@ import { createAuthDeliveryRuntime } from "./email-delivery";
 afterEach(() => vi.restoreAllMocks());
 
 describe("auth email delivery and preview boundary", () => {
-  it("defaults to domain-free preview with a trusted local origin and no outbound calls", () => {
+  it("defaults to unavailable with a trusted local origin and no outbound calls", () => {
     const transport = vi.fn();
     const runtime = createAuthDeliveryRuntime(vi.fn(), {}, transport);
-    expect(runtime.mode).toBe("preview");
+    expect(runtime.mode).toBe("unavailable");
     expect(runtime.origin).toBe("http://127.0.0.1:3000");
     expect(transport).not.toHaveBeenCalled();
   });

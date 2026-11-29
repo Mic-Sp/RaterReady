@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { judgeInstructions } from "./written-contract";
 import type { JudgeConfig } from "./judge-config";
 
 // Common provider schema subset. Zod enforces the tighter bounds after decoding either response.
@@ -84,7 +85,7 @@ export const judgeProviders: Record<JudgeConfig["provider"], ProviderAdapter> = 
     const response = geminiResponse.safeParse(await post(fetcher,
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent`,
       { "x-goog-api-key": config.apiKey },
-      { contents: [{ role: "user", parts: [{ text: payload }] }],
+      { systemInstruction: { parts: [{ text: judgeInstructions }] }, contents: [{ role: "user", parts: [{ text: payload }] }],
         generationConfig: { responseMimeType: "application/json", responseJsonSchema: responseSchema, maxOutputTokens: 2048 } }, signal));
     if (!response.success) throw new JudgeProviderError("INVALID_PROVIDER_RESPONSE");
     const { candidates, modelVersion, usageMetadata } = response.data;
@@ -95,7 +96,7 @@ export const judgeProviders: Record<JudgeConfig["provider"], ProviderAdapter> = 
   async openai(fetcher, config, payload, signal) {
     const response = openaiResponse.safeParse(await post(fetcher, "https://api.openai.com/v1/chat/completions",
       { Authorization: `Bearer ${config.apiKey}` },
-      { model: config.model, store: false, messages: [{ role: "user", content: payload }], max_completion_tokens: 2048,
+      { model: config.model, store: false, messages: [{ role: "system", content: judgeInstructions }, { role: "user", content: payload }], max_completion_tokens: 2048,
         response_format: { type: "json_schema", json_schema: { name: "written_vote", strict: true, schema: responseSchema } } }, signal));
     if (!response.success) throw new JudgeProviderError("INVALID_PROVIDER_RESPONSE");
     const { choices, model, usage } = response.data;

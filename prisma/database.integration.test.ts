@@ -1,11 +1,11 @@
 import { readGradingTelemetry } from "../src/server/ai/grading-telemetry";
-import { consumeJudgeHealthCheckBudget } from "../src/server/auth/registration-rate-limit";
+import { consumeJudgeHealthCheckBudget, consumeLoginBudget } from "../src/server/auth/registration-rate-limit";
 import * as capstoneClock from "../src/server/capstone/clock";
 import { practiceBank } from "./practice-bank";
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { PrismaClient, type Prisma } from "@prisma/client";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { demoAccounts, practiceScenarios } from "./fixtures";
 import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
@@ -35,7 +35,7 @@ import { diagnosticScorecardItems } from "../src/lib/diagnostic-scorecard";
 import { recommendWelcomeStartingLevel } from "../src/lib/welcome-check-in";
 import { consumeAuthToken, hashAuthToken, issueAuthToken } from "../src/server/auth/tokens";
 import { registerCandidate } from "../src/server/auth/registration";
-import { completeRegistrationHandoff } from "../src/server/auth/registration-handoff";
+
 import { completeAccountLink, lookupAuthLink, requestAccountLink } from "../src/server/auth/account-lifecycle";
 import type { AuthDeliveryRuntime } from "../src/server/auth/email-delivery";
 import { consumeLifecycleBudget, consumeRegistrationBudget, REGISTRATION_EMAIL_LIMIT, REGISTRATION_GLOBAL_LIMIT } from "../src/server/auth/registration-rate-limit";
@@ -57,6 +57,7 @@ const testUrl = process.env.TEST_DATABASE_URL;
 const databaseTests = testUrl ? describe : describe.skip;
 
 databaseTests("PostgreSQL schema and repeatable seed", () => {
+  beforeEach(() => { vi.stubEnv("AUTH_SECRET", randomUUID()); vi.stubEnv("ALLOW_PUBLIC_REGISTRATION", "true"); });
   afterEach(() => { vi.unstubAllEnvs(); });
   let prisma: PrismaClient;
   let candidateId: string;
@@ -293,6 +294,34 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     }
   });
 
+  it("refuses sign-in when all distributed KDF slots are occupied, and releases them after commit", async () => {
+    const credentials = { accountCode: "demo-marcus", password: testPasswords["demo-marcus"] };
+    await prisma.$transaction(async tx => {
+      for (let slot = 0; slot < 4; slot++) {
+        const [row] = await tx.$queryRaw<{ acquired: boolean }[]>`SELECT pg_try_advisory_xact_lock(20261128, ${slot}::int) AS acquired`;
+        expect(row.acquired).toBe(true);
+      }
+      expect(await authenticateCredentials(prisma, credentials)).toBeNull();
+    });
+    expect(await authenticateCredentials(prisma, credentials)).toMatchObject({ accountCode: "demo-marcus" });
+  });
+
+  it("enforces independent identifier and ingress budgets across clients", async () => {
+    const secret = randomUUID();
+    for (let i = 0; i < 10; i++) expect(await consumeLoginBudget(prisma, "one", String(i), secret)).toBe(true);
+    expect(await consumeLoginBudget(prisma, "one", "fresh-ingress", secret)).toBe(false);
+    for (let i = 0; i < 30; i++) expect(await consumeLoginBudget(prisma, String(i), "shared", secret)).toBe(true);
+    expect(await consumeLoginBudget(prisma, "fresh-account", "shared", secret)).toBe(false);
+  });
+
+  it("closes registration at provisioning before storage and hashing", async () => {
+    vi.stubEnv("ALLOW_PUBLIC_REGISTRATION", "false");
+    const email = `closed-${randomUUID()}@example.invalid`;
+    expect((await registerCandidate(prisma, { email, password: "River9!x", consent: "accepted",
+      consentVersion: CLOSED_ALPHA_TERMS_VERSION }, randomUUID())).status).toBe("unavailable");
+    expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
+  });
+
   describe("self-serve candidate registration", () => {
     const password = "River9!x";
     const payload = () => ({ email: `register-${randomUUID()}@example.invalid`, password, displayName: "", website: "",
@@ -319,11 +348,6 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       expect(await prisma.authToken.count({ where: { userId: user.id } })).toBe(0);
       const identity = await authenticateCredentials(prisma, { accountCode: ` ${input.email.toUpperCase()} `, password });
       expect(identity).toMatchObject({ id: user.id, emailVerifiedAt: null, isSyntheticFixture: false, role: "CANDIDATE" });
-      const handoff = await completeRegistrationHandoff(prisma, input, result, async (credentials) => {
-        expect(await authenticateCredentials(prisma, credentials)).toMatchObject({ id: user.id, role: "CANDIDATE", isSyntheticFixture: false, emailVerifiedAt: null });
-        return "http://localhost/welcome";
-      });
-      expect(handoff).toBe("welcome");
       await expect(authorizeSession(prisma, { user: identity, expires: new Date(Date.now() + 60000).toISOString() }, "ADMIN_REVIEWER")).rejects.toMatchObject({ status: 403 });
       const beforeSeed = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
       await seedSyntheticData(prisma, testPasswords);
@@ -336,7 +360,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const input = payload();
       const result = await registerCandidate(prisma, input, secret());
       const user = await prisma.user.findUniqueOrThrow({ where: { email: input.email } });
-      expect(await completeRegistrationHandoff(prisma, input, result, async () => { throw new Error("Simulated cookie creation failure"); })).toBe("sign-in");
+      expect(result.status).toBe("received");
       expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toEqual(user);
       expect(await prisma.auditEvent.count({ where: { actorUserId: user.id } })).toBe(2);
       expect(await authenticateCredentials(prisma, { accountCode: input.email, password: input.password })).toMatchObject({ id: user.id, isSyntheticFixture: false });
@@ -442,14 +466,45 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       if (!viewer) throw new Error("Local lifecycle fixture could not sign in.");
       return { email, user, viewer };
     }
-    const code = (result: Awaited<ReturnType<typeof requestAccountLink>>) => new URL(result.preview!.url).hash.slice(7);
+    async function deliver(viewer: Awaited<ReturnType<typeof authenticateCredentials>>, purpose: "EMAIL_VERIFICATION" | "PASSWORD_RESET", email: string | null) {
+      let url = "";
+      const tasks: Array<() => Promise<void>> = [];
+      const result = await requestAccountLink(prisma, viewer, purpose, email, secret(), {
+        ...preview(), mode: "email", defer: task => tasks.push(task), send: async message => { url = message.url; },
+      });
+      expect(result.preview).toBeUndefined();
+      for (const task of tasks) await task();
+      return new URL(url).hash.slice(7);
+    }
 
-    it("issues an own-account preview, stores only a hash, verifies once and revokes stale sessions", async () => {
+    it("restricts explicit preview recovery to an authorized synthetic target", async () => {
+      const email = `demo-recovery-${randomUUID()}@example.invalid`;
+      await prisma.user.create({ data: { email, name: "DEMO - SYNTHETIC", accountCode: randomUUID(),
+        role: "CANDIDATE", isSyntheticFixture: true, demoLabel: "DEMO - SYNTHETIC" } });
+      const owner = await prisma.user.findUniqueOrThrow({ where: { accountCode: "admin-michael" } });
+      const viewer = await findActiveSessionUser(prisma, owner);
+      expect((await requestAccountLink(prisma, null, "PASSWORD_RESET", email, secret(), preview())).preview).toBeUndefined();
+      const result = await requestAccountLink(prisma, viewer, "PASSWORD_RESET", email, secret(), preview());
+      expect(result.preview?.purpose).toBe("PASSWORD_RESET");
+    });
+
+    it("rejects unexpired live-account tokens previously issued through browser preview", async () => {
+      const { user } = await liveCandidate();
+      const token = await prisma.$transaction(async tx => {
+        const issued = await issueAuthToken(tx, user.id, "EMAIL_VERIFICATION");
+        await tx.auditEvent.create({ data: { eventKey: `auth-link:${issued.id}:issued`, action: "AUTH_LINK_ISSUED",
+          targetType: "User", targetId: user.id, metadataJson: { channel: "preview" } } });
+        return issued;
+      });
+      expect(await completeAccountLink(prisma, "EMAIL_VERIFICATION", token.rawToken, null, secret())).toMatchObject({ ok: false });
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt).toBeNull();
+    });
+
+    it("delivers verification to the inbox, stores only a hash, verifies once and revokes stale sessions", async () => {
       const { user, viewer } = await liveCandidate();
-      const runtime = preview();
-      const result = await requestAccountLink(prisma, viewer, "EMAIL_VERIFICATION", null, secret(), runtime);
-      expect(result.preview?.purpose).toBe("EMAIL_VERIFICATION");
-      const raw = code(result);
+      expect((await requestAccountLink(prisma, viewer, "EMAIL_VERIFICATION", null, secret(), preview())).status).toBe("unavailable");
+      expect(await prisma.authToken.count({ where: { userId: user.id } })).toBe(0);
+      const raw = await deliver(viewer, "EMAIL_VERIFICATION", null);
       const row = await prisma.authToken.findUniqueOrThrow({ where: { tokenHash: hashAuthToken(raw) } });
       expect(JSON.stringify(row)).not.toContain(raw);
       expect(await lookupAuthLink(prisma, raw, "EMAIL_VERIFICATION")).toMatchObject({ userId: user.id });
@@ -461,12 +516,12 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       expect(await findActiveSessionUser(prisma, viewer)).toBeNull();
       expect(await completeAccountLink(prisma, "EMAIL_VERIFICATION", raw, null, secret())).toMatchObject({ ok: false });
       const audit = await prisma.auditEvent.findUniqueOrThrow({ where: { eventKey: `auth-link:${row.id}:consumed` } });
-      expect(audit.metadataJson).toMatchObject({ channel: "preview", purpose: "EMAIL_VERIFICATION" });
+      expect(audit.metadataJson).toMatchObject({ channel: "email", purpose: "EMAIL_VERIFICATION" });
       expect(JSON.stringify(audit)).not.toContain(raw);
       await expect(prisma.auditEvent.update({ where: { id: audit.id }, data: { action: "changed" } })).rejects.toThrow(/append-only/);
     });
 
-    it("does not expose reset links/existence publicly or to another candidate; the fresh sole owner can preview", async () => {
+    it("does not expose reset links/existence publicly or to another candidate; even for the owner outside dedicated admin recovery", async () => {
       const { email, user } = await liveCandidate();
       const other = await liveCandidate();
       const runtime = preview();
@@ -478,31 +533,29 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const owner = await prisma.user.findUniqueOrThrow({ where: { accountCode: "admin-michael" } });
       const identity = (await findActiveSessionUser(prisma, owner))!;
       const authorized = await requestAccountLink(prisma, identity, "PASSWORD_RESET", email, secret(), runtime);
-      expect(authorized.preview?.purpose).toBe("PASSWORD_RESET");
+      expect(authorized).toEqual(known);
       const stale = await requestAccountLink(prisma, { ...identity, sessionVersion: identity.sessionVersion + 999 }, "PASSWORD_RESET", email, secret(), runtime);
       expect(stale).toEqual(known);
     });
 
     it("resets once under the 8-character composition policy, revokes old links/cookies and never implicitly verifies email", async () => {
       const { email, user, viewer } = await liveCandidate();
-      const runtime = preview();
-      const verification = await requestAccountLink(prisma, viewer, "EMAIL_VERIFICATION", null, secret(), runtime);
-      const reset = await requestAccountLink(prisma, viewer, "PASSWORD_RESET", email, secret(), runtime);
-      const raw = code(reset);
+      const verification = await deliver(viewer, "EMAIL_VERIFICATION", null);
+      const raw = await deliver(viewer, "PASSWORD_RESET", email);
       expect(await completeAccountLink(prisma, "PASSWORD_RESET", raw, "lowercase9!", secret())).toMatchObject({ ok: false, fieldError: "Include at least one uppercase letter." });
       expect((await prisma.authToken.findUniqueOrThrow({ where: { tokenHash: hashAuthToken(raw) } })).consumedAt).toBeNull();
       expect(await completeAccountLink(prisma, "PASSWORD_RESET", raw, "Birch7!y", secret())).toMatchObject({ ok: true });
       expect(await authenticateCredentials(prisma, { accountCode: email, password: "River9!x" })).toBeNull();
       expect(await authenticateCredentials(prisma, { accountCode: email, password: "Birch7!y" })).toMatchObject({ id: user.id, emailVerifiedAt: null });
       expect(await findActiveSessionUser(prisma, viewer)).toBeNull();
-      expect(await lookupAuthLink(prisma, code(verification), "EMAIL_VERIFICATION")).toBeNull();
+      expect(await lookupAuthLink(prisma, verification, "EMAIL_VERIFICATION")).toBeNull();
       expect(await completeAccountLink(prisma, "PASSWORD_RESET", raw, "Other8!z", secret())).toMatchObject({ ok: false });
     });
 
     it("allows exactly one concurrent verification consumption and rejects expiration", async () => {
       const { user, viewer } = await liveCandidate();
-      const result = await requestAccountLink(prisma, viewer, "EMAIL_VERIFICATION", null, secret(), preview());
-      const outcomes = await Promise.all([1, 2].map(() => completeAccountLink(prisma, "EMAIL_VERIFICATION", code(result), null, secret())));
+      const rawVerification = await deliver(viewer, "EMAIL_VERIFICATION", null);
+      const outcomes = await Promise.all([1, 2].map(() => completeAccountLink(prisma, "EMAIL_VERIFICATION", rawVerification, null, secret())));
       expect(outcomes.filter(({ ok }) => ok)).toHaveLength(1);
       const current = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
       const raw = randomBytes(32).toString("base64url");
@@ -555,7 +608,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
 
     it("rolls back token consumption and account mutation when the immutable completion audit fails", async () => {
       const { email, user, viewer } = await liveCandidate();
-      const reset = await requestAccountLink(prisma, viewer, "PASSWORD_RESET", email, secret(), preview());
+      const reset = await deliver(viewer, "PASSWORD_RESET", email);
       const failing = new Proxy(prisma, { get(target, key) {
         if (key !== "$transaction") return Reflect.get(target, key);
         return (callback: (tx: Prisma.TransactionClient) => Promise<unknown>) => prisma.$transaction((tx) => callback(new Proxy(tx, { get(client, field) {
@@ -566,8 +619,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
           return Reflect.get(client, field);
         } })));
       } });
-      expect(await completeAccountLink(failing, "PASSWORD_RESET", code(reset), "Birch7!y", secret())).toMatchObject({ ok: false });
-      expect((await prisma.authToken.findUniqueOrThrow({ where: { tokenHash: hashAuthToken(code(reset)) } })).consumedAt).toBeNull();
+      expect(await completeAccountLink(failing, "PASSWORD_RESET", reset, "Birch7!y", secret())).toMatchObject({ ok: false });
+      expect((await prisma.authToken.findUniqueOrThrow({ where: { tokenHash: hashAuthToken(reset) } })).consumedAt).toBeNull();
       expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toEqual(user);
     });
 
@@ -1273,6 +1326,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     const started = await startCapstoneAttempt(prisma, id, startInput());
     const attempt = started.attempt!.id;
     const before = await loadCapstoneWorkspace(prisma, id, attempt);
+    for (const slot of before.slots) expect(slot.rubric).not.toHaveProperty("written");
     const partial = before.slots.map((s) => s.draft);
     partial[0] = { ...partial[0], judgment: "TIE", writtenJustification: "DEMO - SYNTHETIC: unfinished thought in slot one." };
     partial[2] = { ...partial[2], writtenJustification: "DEMO - SYNTHETIC: source details for slot three." };

@@ -95,7 +95,7 @@ async function loadPublicSlots(tx: Prisma.TransactionClient, a: Meta) {
     const draft = capstoneDraftResponseSchema.parse({ position: row.position, ...selections, writtenJustification: row.writtenJustification ?? "" });
     return { position: row.position, competency: slot.competency, writtenPrompt: slot.writtenPrompt,
       title: s.title, scenarioVersion: s.version, prompt: s.prompt, responseA: s.responseA, responseB: s.responseB, evidence,
-      rubric: { code: s.rubric.code, version: s.rubric.version, criteria: rubric.practice.criteria, written: rubric.written }, draft };
+      rubric: { code: s.rubric.code, version: s.rubric.version, criteria: rubric.practice.criteria }, draft };
   });
 }
 

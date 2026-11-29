@@ -14,7 +14,7 @@ function LinkPreview({ preview }: { preview: AccountLinkState["preview"] }) {
   const label = `Closed-Alpha ${verification ? "Verification" : "Reset"} Link Preview`;
   return <section className="auth-link-preview" aria-label={label}>
     <h2>{label}</h2>
-    <p>No email was sent. This private, single-use link is for your account or the intended tester when provided by Michael Sprague.</p>
+    <p>DEMO - SYNTHETIC. No email was sent. This single-use link is for the selected demonstration account.</p>
     {verification && <p>Preview verification exercises the alpha workflow; it does not prove access to an email inbox.</p>}
     <p>Expires: <time dateTime={preview.expiresAt}>{new Date(preview.expiresAt).toUTCString()}</time>. Keep this link private.</p>
     <a href={preview.url} rel="noreferrer">{verification ? "Open one-time verification link" : "Open one-time reset link"}</a>

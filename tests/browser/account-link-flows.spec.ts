@@ -14,7 +14,10 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create learner account", exact: true }).click();
-  await expect(page).toHaveURL("/welcome");
+  await expect(page).toHaveURL("/login?notice=registration-sign-in");
+  await login(page, email, password);
+  await expect(page).toHaveURL("/onboarding");
+  await page.goto("/welcome");
   await page.getByRole("button", { name: "Choose Foundations", exact: true }).click();
   await expect(page).toHaveURL("/dashboard?notice=level-saved");
 }
@@ -49,7 +52,7 @@ test("all five public auth cards balance desktop width and reflow at 320px with 
   }
 });
 
-test("authorized alpha verification preview is inert on GET, consumes once, revokes sessions and opens exam readiness", async ({ page }) => {
+test("live candidates cannot self-verify in preview mode and remain gated from the exam", async ({ page }) => {
   test.setTimeout(150000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   const email = `verify-${randomUUID()}@example.invalid`;
@@ -63,37 +66,10 @@ test("authorized alpha verification preview is inert on GET, consumes once, revo
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
     await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeDisabled();
     await gate.getByRole("button", { name: "Send / resend verification link", exact: true }).click();
-    const preview = gate.getByRole("region", { name: "Closed-Alpha Verification Link Preview" });
-    await expect(preview).toBeVisible();
-    const href = (await preview.getByRole("link", { name: "Open one-time verification link" }).getAttribute("href"))!;
-    expect(href).toMatch(/^http:\/\/127\.0\.0\.1:3100\/verify-email#token=[A-Za-z0-9_-]{43}$/);
-    await page.setViewportSize({ width: 320, height: 900 });
-    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-    await accessible(page);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(href);
-    await expect(page.getByLabel("One-time code", { exact: true })).toHaveValue(href.split("#token=")[1]);
-    await expect(page).toHaveURL("/verify-email");
+    await expect(gate.getByRole("status", { name: "Verification link request" })).toContainText("Email delivery is unavailable");
+    await expect(gate.getByRole("link", { name: "Open one-time verification link" })).toHaveCount(0);
+    expect(await db.authToken.count({ where: { userId: user.id } })).toBe(0);
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt).toBeNull();
-    await page.getByRole("button", { name: "Verify my email", exact: true }).click();
-    await expect(page).toHaveURL("/verify-email?notice=verified");
-    await expect(page.getByRole("status")).toContainText("Email verification complete");
-    expect(await (await page.request.get("/api/auth/session")).json()).toBeNull();
-    expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt).not.toBeNull();
-    await page.goto(href);
-    await expect(page.getByLabel("One-time code", { exact: true })).not.toHaveValue("");
-    await page.getByRole("button", { name: "Verify my email", exact: true }).click();
-    await expect(page.getByRole("status", { name: "Account link result" })).toHaveText(AUTH_LINK_UNAVAILABLE);
-    await login(page, email, password);
-    await expect(page).toHaveURL("/dashboard");
-    await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
-    await expect(page.locator("header [data-synthetic-badge]")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Send / resend verification link", exact: true })).toHaveCount(0);
-    await page.goto("/capstone");
-    await expect(page.getByRole("region", { name: "Generalist Qualification Exam email verification" })).toHaveCount(0);
-    await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
-    expect(await db.auditEvent.count({ where: { targetId: user.id, action: "EMAIL_VERIFIED" } })).toBe(1);
   } finally {
     await db.user.updateMany({ where: { email }, data: { accountStatus: "DISABLED" } });
     await db.$disconnect();
@@ -119,12 +95,10 @@ test("public reset is generic, owner-authorized preview recovers a signed-out te
     expect(await db.authToken.count({ where: { userId: user.id, purpose: "PASSWORD_RESET" } })).toBe(0);
     await login(page, "admin-michael", testPasswords["admin-michael"]);
     await expect(page).toHaveURL("/admin");
-    await page.goto("/forgot-password");
-    await page.getByLabel("Email address", { exact: true }).fill(email);
-    await page.getByRole("button", { name: "Request password reset link", exact: true }).click();
-    const preview = page.getByRole("region", { name: "Closed-Alpha Reset Link Preview" });
-    await expect(preview).toBeVisible();
-    const href = (await preview.getByRole("link", { name: "Open one-time reset link" }).getAttribute("href"))!;
+    await page.goto(`/admin/users?q=${encodeURIComponent(email)}`);
+    await page.locator("summary").filter({ hasText: "Manage account" }).first().click();
+    await page.getByRole("button", { name: "Generate password reset link" }).first().click();
+    const href = await page.getByLabel("Password reset URL").first().inputValue();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await page.goto(href);
     await expect(page.getByLabel("One-time code", { exact: true })).not.toHaveValue("");

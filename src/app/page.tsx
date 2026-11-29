@@ -1,3 +1,4 @@
+import { publicRegistrationAllowed } from "../server/auth/registration-policy";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { roleLandingPath } from "../lib/role-routing";
@@ -28,7 +29,7 @@ export default async function HomePage() {
         <li><strong>Qualify.</strong> The Generalist Qualification Exam is a timed assessment where you compare AI responses and explain your choices. A passing result earns a pilot credential after independent human review and owner sign-off. You decide whether to share it publicly.</li>
       </ol>
     </section>
-    <p className="learning-section">Early access is open to sign-ups. You can start lessons and untimed practice before verifying your email. Fictional scenarios and demonstration accounts are marked <DemoBadge />.</p>
+    <p className="learning-section">{publicRegistrationAllowed() ? "Early access is open to sign-ups." : "Public registration is currently closed."} You can start lessons and untimed practice before verifying your email. Fictional scenarios and demonstration accounts are marked <DemoBadge />.</p>
     <p>RaterReady is independent and has no third-party endorsement. Its six Generalist skill areas (G1–G6) are specific to RaterReady. A pilot credential does not guarantee employment.</p>
   </article>;
 }

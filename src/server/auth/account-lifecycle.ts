@@ -18,24 +18,28 @@ const owner = (viewer: Viewer) => viewer?.role === "ADMIN_REVIEWER" && viewer.ac
 /** Purpose-bound, database-clock lookup; this closed server projection never exposes account details to a public token form. */
 export async function lookupAuthLink(db: Prisma.TransactionClient, raw: string, purpose: AuthTokenPurpose) {
   if (!tokenSchema.safeParse(raw).success) return null;
+  // Previously issued browser-preview tokens cannot establish live inbox ownership after upgrade.
   const [row] = await db.$queryRaw<{ id: string; userId: string }[]>`
     SELECT t."id", t."userId" FROM "AuthToken" t JOIN "User" u ON u."id" = t."userId"
     WHERE t."tokenHash" = ${hashAuthToken(raw)} AND t."purpose" = ${purpose}::"AuthTokenPurpose"
       AND t."consumedAt" IS NULL AND t."expiresAt" > clock_timestamp()
       AND t."sessionVersion" = u."sessionVersion" AND u."accountStatus" = 'ACTIVE'
-      AND u."role" = 'CANDIDATE' AND u."isSyntheticFixture" = false`;
+      AND u."role" = 'CANDIDATE'
+      AND (u."isSyntheticFixture" OR NOT EXISTS (
+        SELECT 1 FROM "AuditEvent" a WHERE a."eventKey" = 'auth-link:' || t."id" || ':issued'
+          AND a."metadataJson"->>'channel' = 'preview'))`;
   return row ?? null;
 }
 
 /**
- * Public reset responses stay identical for known/unknown/disabled/synthetic accounts. Preview
- * links are account recovery capabilities: only the signed-in target or sole owner may see one.
+ * Public resets use a generic acknowledgment. Only synthetic targets can receive a preview,
+ * and only their current session or the sole owner may see it.
  * Provider work runs AFTER the response; delivery failures never fall back to a public preview.
  * Verification requests require a fresh candidate identity and always target that account.
  */
 export async function requestAccountLink(db: PrismaClient, viewer: Viewer, purpose: AuthTokenPurpose, emailInput: unknown, secret: string, delivery: AuthDeliveryRuntime): Promise<Result> {
   const reset = purpose === "PASSWORD_RESET";
-  const received: Result = { status: "received", message: reset ? RESET_REQUEST_RECEIVED : "Verification link requested. Check your email or the authorized Closed-Alpha preview below." };
+  const received: Result = { status: "received", message: reset ? RESET_REQUEST_RECEIVED : "Verification link requested. Check your email." };
   if (!reset && (!viewer || viewer.role !== "CANDIDATE")) return { status: "unavailable", message: "Sign in to request your verification link." };
   const parsed = reset ? emailSchema.safeParse(emailInput) : null;
   try {
@@ -46,12 +50,14 @@ export async function requestAccountLink(db: PrismaClient, viewer: Viewer, purpo
     const user = reset
       ? await db.user.findUnique({ where: { email: subject }, select })
       : await db.user.findUnique({ where: { id: viewer!.id }, select });
-    if (!user || user.role !== "CANDIDATE" || user.accountStatus !== "ACTIVE" || user.isSyntheticFixture || !user.email) return received;
+    if (!user || user.role !== "CANDIDATE" || user.accountStatus !== "ACTIVE" || (user.isSyntheticFixture && delivery.mode !== "preview") || !user.email) return received;
     if (!reset && user.emailVerifiedAt) return { status: "received", message: "Your email is already verified." };
     const canPreview = Boolean(viewer && (viewer.id === user.id || owner(viewer)));
     // Signed-out preview-mode requests cannot reveal a reset bearer secret or even account existence.
     if (delivery.mode === "unavailable") return reset ? received : { status: "unavailable", message: "Verification delivery is unavailable. Contact the project owner." };
-    if (delivery.mode === "preview" && !canPreview) return received;
+    if (delivery.mode === "preview" && (!user.isSyntheticFixture || !canPreview)) {
+      return reset ? received : { status: "unavailable", message: "Email delivery is unavailable. Contact the project owner." };
+    }
     const issued = await db.$transaction(async (tx) => {
       if (canPreview && owner(viewer) && viewer!.id !== user.id) {
         const authorized = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "User" WHERE "id" = ${viewer!.id}
@@ -62,7 +68,7 @@ export async function requestAccountLink(db: PrismaClient, viewer: Viewer, purpo
       await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`;
       const current = await tx.user.findUniqueOrThrow({ where: { id: user.id }, select });
       // Do not bind a new-version token to a stale recipient address or a revoked preview session.
-      if (current.email !== user.email || current.sessionVersion !== user.sessionVersion
+      if (current.isSyntheticFixture !== user.isSyntheticFixture || current.email !== user.email || current.sessionVersion !== user.sessionVersion
         || (viewer?.id === user.id && viewer.sessionVersion !== current.sessionVersion)) throw new Error("Request unavailable.");
       const token = await issueAuthToken(tx, user.id, purpose);
       await tx.auditEvent.create({ data: { eventKey: `auth-link:${token.id}:issued`, actorUserId: viewer?.id ?? null,

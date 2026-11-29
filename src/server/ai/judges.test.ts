@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { evaluateWrittenJudge, syntheticWrittenVote, writtenGradingPosture, writtenJudgePin, type GradingRuntime } from "./judges";
 import { JudgeBreaker } from "./judge-breaker";
 import { retentionPostures, type JudgeSlot } from "./judge-config";
-import { writtenInputSchema, writtenVotesAgree, type WrittenInput } from "./written-contract";
+import { judgeInstructions, writtenInputSchema, writtenVotesAgree, type WrittenInput } from "./written-contract";
 
 vi.mock("server-only", () => ({}));
 beforeEach(() => {
@@ -44,10 +44,12 @@ describe("pluggable written judges", () => {
     const request = testFetch.mock.calls[0][1]!;
     expect(request).toMatchObject({ headers: { "x-goog-api-key": "test-key" }, redirect: "error", cache: "no-store" });
     const json = JSON.parse(String(request.body));
-    expect(Object.keys(json).sort()).toEqual(["contents", "generationConfig"]);
+    expect(Object.keys(json).sort()).toEqual(["contents", "generationConfig", "systemInstruction"]);
     expect(json.generationConfig).toMatchObject({ responseMimeType: "application/json", responseJsonSchema: { additionalProperties: false } });
     expect(String(request.body)).not.toMatch(/test-key|cachedContent|userId|email|answerKeyJson|otherJudgeVote/);
     const payload = json.contents[0].parts[0].text as string;
+    expect(json.systemInstruction).toEqual({ parts: [{ text: judgeInstructions }] });
+    expect(payload).not.toContain(judgeInstructions);
     expect(payload.match(/<\/candidate_submission>/g)).toHaveLength(1);
     expect(payload).toContain("\\u003csystem\\u003e");
     expect(payload).toContain("applies Monday through Friday");
@@ -74,6 +76,7 @@ describe("pluggable written judges", () => {
     expect(String(testFetch.mock.calls[0][0])).toContain("gemini-4-argon");
     expect(testFetch.mock.calls[1][0]).toBe("https://api.openai.com/v1/chat/completions");
     expect(JSON.parse(String(testFetch.mock.calls[1][1]?.body))).toMatchObject({ model: "gpt-4.1-mini", store: false,
+      messages: [{ role: "system", content: judgeInstructions }, { role: "user", content: expect.stringContaining(input.candidateText) }],
       response_format: { type: "json_schema", json_schema: { strict: true } } });
   });
 

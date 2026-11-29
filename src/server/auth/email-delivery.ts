@@ -31,7 +31,7 @@ export function createAuthDeliveryRuntime(defer: AuthDeliveryRuntime["defer"], s
   const complete = Boolean(key && from && z.email().safeParse(from).success);
   let mode: AuthDeliveryRuntime["mode"] = "unavailable";
   if (origin && ["auto", "preview", "email"].includes(setting)) {
-    if (setting === "preview" || (setting === "auto" && !key && !from)) mode = "preview";
+    if (setting === "preview") mode = "preview";
     else if (complete) mode = "email";
   }
   return {

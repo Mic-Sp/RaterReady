@@ -59,9 +59,40 @@ async function consumeBudget(db: PrismaClient, subject: string, secret: string, 
     if (!await spend(tx, globalKey, REGISTRATION_GLOBAL_LIMIT)) return false;
     // Other lifecycle namespaces lock different global rows. Skip locks during cleanup so
     // an expired row being refreshed cannot block/deadlock this flow or be deleted after refresh.
-    await tx.$executeRaw`DELETE FROM "RegistrationRateLimit" WHERE "keyHash" IN (
-      SELECT "keyHash" FROM "RegistrationRateLimit" WHERE "expiresAt" <= clock_timestamp()
-        AND "keyHash" <> ${globalKey} ORDER BY "expiresAt" LIMIT 100 FOR UPDATE SKIP LOCKED)`;
+    await pruneExpired(tx, globalKey);
     return spend(tx, subjectKey, REGISTRATION_EMAIL_LIMIT);
+  });
+}
+
+async function pruneExpired(tx: Prisma.TransactionClient, currentKey: string) {
+  await tx.$executeRaw`DELETE FROM "RegistrationRateLimit" WHERE "keyHash" IN (
+      SELECT "keyHash" FROM "RegistrationRateLimit" WHERE "expiresAt" <= clock_timestamp()
+        AND "keyHash" <> ${currentKey} ORDER BY "expiresAt" LIMIT 100 FOR UPDATE SKIP LOCKED)`;
+}
+
+/** Trust the platform-overwritten client address only on Vercel. Other ingress shares one budget. */
+export function ingressKey(headers?: Pick<Headers, "get">): string {
+  return process.env.VERCEL === "1" ? headers?.get("x-vercel-forwarded-for")?.slice(0, 128) || "shared" : "shared";
+}
+
+/** Admit the client and identifier separately before lookup. Rejected identifiers still spend ingress quota. */
+export async function consumeLoginBudget(db: PrismaClient, identifier: string, ingress: string, secret: string) {
+  if (secret.length < 32) return false;
+  const digest = (kind: string, value: string) => createHmac("sha256", secret).update(`login:${kind}:${value}`).digest("hex");
+  const client = digest("ingress", ingress);
+  return db.$transaction(async (tx) => {
+    if (!await spend(tx, client, 30)) return false;
+    await pruneExpired(tx, client);
+    return spend(tx, digest("identifier", identifier), 10);
+  });
+}
+
+/** Limit admitted activity requests per learner without a shared quota between learners. */
+export async function consumeActivityBudget(db: PrismaClient, userId: string, secret: string) {
+  const key = createHmac("sha256", secret).update(`activity:${userId}`).digest("hex");
+  return db.$transaction(async (tx) => {
+    if (!await spend(tx, key, 30)) return false;
+    await pruneExpired(tx, key);
+    return true;
   });
 }

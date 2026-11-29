@@ -1,3 +1,6 @@
+import { publicRegistrationAllowed } from "../../../server/auth/registration-policy";
+import { headers } from "next/headers";
+import { admitVerification } from "../../../server/credentials/verification-budget";
 import { SyntheticText } from "../../components/demo-badge";
 import type { Metadata } from "next";
 import { prisma } from "../../../lib/prisma";
@@ -17,7 +20,7 @@ export const revalidate = 0;
  */
 export default async function CredentialVerificationPage({ params }: { params: Promise<{ credentialCode: string }> }) {
   const { credentialCode } = await params;
-  const credential = await getPublicCredential(prisma, credentialCode);
+  const credential = admitVerification(await headers()) ? await getPublicCredential(prisma, credentialCode) : null;
   return <article className={`page-card learning-page verification-certificate${credential ? " certificate-available" : ""}`} aria-labelledby="verification-heading">
     <p className="eyebrow">RaterReady · Public verification</p><h1 id="verification-heading"><SyntheticText>{credential ? "RaterReady Generalist credential" : "Credential unavailable"}</SyntheticText></h1>
     <CredentialDisclosures />
@@ -37,7 +40,7 @@ export default async function CredentialVerificationPage({ params }: { params: P
     </section> : <p>This credential is unavailable for public verification. A code may be unknown, sharing may have been withdrawn, or a credential may be suspended or revoked.</p>}
     <section className="learning-section" aria-labelledby="verification-learn-heading">
       <h2 id="verification-learn-heading">Learn with RaterReady</h2>
-      <p>Free AI evaluation training for justice-impacted and nontraditional talent. Register for a live Closed Alpha account or sign in with an existing learner or demonstration account.</p>
+      <p>Free AI evaluation training for justice-impacted and nontraditional talent. {publicRegistrationAllowed() ? "Register for a live Closed Alpha account or sign in with an existing learner or demonstration account." : "Sign in with an existing learner or demonstration account."}</p>
       <PublicEntryLinks />
     </section>
   </article>;

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import VerificationPage from "./page";
 
 const mocks = vi.hoisted(() => ({ publicCredential: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../../lib/prisma", () => ({ prisma: "TEST_DB" }));
 vi.mock("../../../server/credentials/service", () => ({ getPublicCredential: mocks.publicCredential }));
@@ -33,4 +34,14 @@ describe("public certificate presentation", () => {
     expect(views[0]).not.toContain("certificate-metadata");
     expect(views[0]).toContain('href="/register"');
   });
+});
+
+it("withholds DB lookups after the verification budget is exhausted", async () => {
+  const budget = await import("../../../server/credentials/verification-budget");
+  const admission = vi.spyOn(budget, "admitVerification").mockReturnValue(false);
+  try {
+    const html = renderToStaticMarkup(await VerificationPage({ params: Promise.resolve({ credentialCode: "limited" }) }));
+    expect(html).toContain("Credential unavailable");
+    expect(mocks.publicCredential).not.toHaveBeenCalled();
+  } finally { admission.mockRestore(); }
 });

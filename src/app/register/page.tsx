@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { optionalPageIdentity } from "../../server/auth/page-access";
 import { roleLandingPath } from "../../lib/role-routing";
+import { publicRegistrationAllowed } from "../../server/auth/registration-policy";
 import { RegistrationForm } from "./registration-form";
 
 export const metadata: Metadata = { title: "Create a learner account | RaterReady" };
@@ -13,8 +14,10 @@ export default async function RegistrationPage() {
   if (user) redirect(roleLandingPath(user.role));
   return <section className="page-card registration-page public-auth-page" aria-labelledby="registration-heading">
     <h1 id="registration-heading">Create your learner account</h1>
-    <p className="page-intro">Start learning and practicing for free. You can get started before verifying your email.</p>
-    <RegistrationForm />
+    {publicRegistrationAllowed() ? <>
+      <p className="page-intro">Start learning and practicing for free. You can get started before verifying your email.</p>
+      <RegistrationForm />
+    </> : <p>Public registration is currently closed.</p>}
     <div className="auth-secondary-links"><Link href="/login" className="inline-link">Already have an account? Sign in</Link></div>
   </section>;
 }

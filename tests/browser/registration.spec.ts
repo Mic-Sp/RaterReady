@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { CLOSED_ALPHA_TERMS_VERSION, REGISTRATION_LIMITED, REGISTRATION_RECEIVED } from "../../src/lib/registration";
+import { CLOSED_ALPHA_TERMS_VERSION, REGISTRATION_LIMITED } from "../../src/lib/registration";
 import { expectSyntheticBadges } from "./presentation";
 import { REGISTRATION_SIGN_IN_NOTICE } from "../../src/app/login/form-state";
 
@@ -73,7 +73,13 @@ test("eight-character password registration, versioned consent and unverified le
     await page.keyboard.press("Space");
     await page.getByRole("button", { name: "Create learner account" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL("/welcome");
+    await expect(page).toHaveURL("/login?notice=registration-sign-in");
+    expect(await (await page.request.get("/api/auth/session")).json()).toBeNull();
+    await page.getByLabel("Email address or account identifier").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL("/onboarding");
+    await page.goto("/welcome");
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user).toMatchObject({ role: "CANDIDATE", isSyntheticFixture: false, emailVerifiedAt: null, closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION });
     expect(await db.auditEvent.count({ where: { actorUserId: user.id } })).toBe(2);
@@ -102,11 +108,10 @@ test("eight-character password registration, versioned consent and unverified le
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL("/login");
-    // A repeat with the existing password follows the same authenticated handoff without
-    // creating another account, replacing credentials, or resetting completed onboarding.
+    // Repeating with the correct password still requires a separate sign-in.
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page).toHaveURL("/welcome");
+    await expect(page).toHaveURL("/login?notice=registration-sign-in");
     expect(await db.auditEvent.count({ where: { actorUserId: user.id } })).toBe(2);
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).onboardingCompletedAt).not.toBeNull();
   } finally { await disableFixture(db, email); await db.$disconnect(); }
@@ -170,7 +175,7 @@ test("server validation, required consent, authority tampering and the honeypot 
     await fillRegistration(page, email);
     await page.locator('[name="website"]').evaluate((input) => { (input as HTMLInputElement).value = "bot.example.invalid"; });
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page.getByRole("region", { name: "Registration request received" }).getByRole("status")).toHaveText(REGISTRATION_RECEIVED);
+    await expect(page).toHaveURL("/login?notice=registration-sign-in");
     expect(await db.user.findUnique({ where: { email } })).toBeNull();
     expect(await (await page.request.get("/api/auth/session")).json()).toBeNull();
   } finally { await db.$disconnect(); }
@@ -183,10 +188,8 @@ test("duplicate emails with the wrong password get a generic sign-in fallback an
   try {
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page).toHaveURL("/welcome");
+    await expect(page).toHaveURL("/login?notice=registration-sign-in");
     const original = await db.user.findUniqueOrThrow({ where: { email } });
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page).toHaveURL("/login");
     for (let count = 2; count <= 5; count += 1) {
       await fillRegistration(page, email.toUpperCase(), "Birch7!y");
       await page.getByRole("button", { name: "Create learner account" }).click();
@@ -211,10 +214,8 @@ test("registration works as a native form before JavaScript hydration", async ({
   try {
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page).toHaveURL("/welcome");
-    await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
-    await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
-    const user = await db.user.findUniqueOrThrow({ where: { email } });
-    expect((await (await page.request.get("/api/auth/session")).json()).user.id).toBe(user.id);
+    await expect(page).toHaveURL("/login?notice=registration-sign-in");
+    expect(await (await page.request.get("/api/auth/session")).json()).toBeNull();
+    expect(await db.user.findUnique({ where: { email } })).not.toBeNull();
   } finally { await disableFixture(db, email); await db.$disconnect(); await context.close(); }
 });

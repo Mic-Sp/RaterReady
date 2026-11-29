@@ -1,6 +1,7 @@
 import "server-only";
-import type { PrismaClient, Role } from "@prisma/client";
+import type { Prisma, PrismaClient, Role } from "@prisma/client";
 import { z } from "zod";
+import { consumeLoginBudget, ingressKey } from "./registration-rate-limit";
 import { verifyPassword } from "./passwords";
 import { normalizeEmail } from "../../lib/registration";
 
@@ -56,12 +57,34 @@ function activeIdentity(user: {
     demoLabel: user.isSyntheticFixture ? "DEMO - SYNTHETIC" : null };
 }
 
-/**
- * Credentials provider verifier: every attempt does one KDF, including unknown,
- * disabled, revoked and malformed accounts. Every failure returns the same null.
- */
-export async function authenticateCredentials(db: PrismaClient, credentials: unknown): Promise<AuthIdentity | null> {
-  const parsed = credentialsSchema.safeParse(credentials);
+const concurrentLogins = 4;
+let pendingLogins = 0;
+
+/** Bound local DB admissions and deployment-wide KDF work before querying an identity. */
+export async function authenticateCredentials(db: PrismaClient, credentials: unknown, headers?: Headers, secret = process.env.AUTH_SECRET ?? ""): Promise<AuthIdentity | null> {
+  if (pendingLogins >= concurrentLogins) return null;
+  pendingLogins++;
+  try {
+    const parsed = credentialsSchema.safeParse(credentials);
+    const identifier = parsed.success ? normalizeEmail(parsed.data.accountCode) : "invalid";
+    if (!await consumeLoginBudget(db, identifier, ingressKey(headers), secret)) return null;
+    return await db.$transaction(async (tx) => {
+      // Transaction-scoped slots are released automatically on success, rollback or disconnect.
+      for (let slot = 0; slot < concurrentLogins; slot++) {
+        const [lock] = await tx.$queryRaw<{ acquired: boolean }[]>`SELECT pg_try_advisory_xact_lock(20261128, ${slot}::int) AS acquired`;
+        if (lock.acquired) return verifyAdmitted(tx, parsed);
+      }
+      return null;
+    });
+  } catch {
+    return null;
+  } finally {
+    pendingLogins--;
+  }
+}
+
+/** Admitted unknown and invalid identifiers receive the same dummy hash check as other failures. */
+async function verifyAdmitted(db: Prisma.TransactionClient, parsed: ReturnType<typeof credentialsSchema.safeParse>) {
   let user = null;
   try {
     user = await db.user.findUnique({

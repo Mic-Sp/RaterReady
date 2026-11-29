@@ -6,7 +6,7 @@ import { writtenInputSchema, liveVoteSchema, isolatedJudgePayload, type WrittenI
 
 export const FIXTURE_MODEL_VERSION = "DEMO - SYNTHETIC written-judge-v1";
 export const WRITTEN_PROMPT_VERSION = "written-rubric-isolation-v1";
-const LIVE_PROMPT_VERSION = "written-rubric-isolation-v2";
+const LIVE_PROMPT_VERSION = "written-rubric-isolation-v3";
 const processBreaker = new JudgeBreaker();
 export type JudgeOutcome = {
   status: "SUCCEEDED" | "FAILED" | "TIMED_OUT" | "INVALID_OUTPUT";

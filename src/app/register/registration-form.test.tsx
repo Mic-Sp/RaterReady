@@ -44,7 +44,7 @@ describe("accessible candidate registration", () => {
     const disclosure = screen.getByText("Read full terms");
     await user.click(disclosure);
     expect(disclosure.closest("details")?.open).toBe(true);
-    expect(screen.getByText(/link previews are available only to you/).textContent).not.toContain("admin session");
+    expect(screen.getByText(/contact the project owner for assistance/).textContent).not.toContain("admin session");
   });
 
   it("focuses and associates the first server validation error while preserving local input", async () => {

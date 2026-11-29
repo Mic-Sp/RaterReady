@@ -5,12 +5,15 @@ import { registrationSchema, CLOSED_ALPHA_TERMS_VERSION, REGISTRATION_RECEIVED, 
 import { consumeRegistrationBudget } from "./registration-rate-limit";
 import { hashPassword } from "./passwords";
 
+import { publicRegistrationAllowed } from "./registration-policy";
+
 /**
  * Public candidate-only provisioning boundary. Every account authority field is assigned here;
  * strict validation rejects role/fixture/verification overrides even if the UI is bypassed.
  * Account, profile and both immutable audit events commit together. No outbound calls or tokens.
  */
 export async function registerCandidate(db: PrismaClient, input: unknown, rateLimitSecret: string): Promise<RegistrationResult> {
+  if (!publicRegistrationAllowed()) return { status: "unavailable", message: "Public registration is currently closed." };
   const received: RegistrationResult = { status: "received", message: REGISTRATION_RECEIVED };
   const payload = input && typeof input === "object" ? input as Record<string, unknown> : {};
   // A filled trap silently receives the SAME acknowledgment as valid/duplicate registration.
@@ -27,7 +30,7 @@ export async function registerCandidate(db: PrismaClient, input: unknown, rateLi
       } };
     }
     // Exactly one fixed-cost password hash for new AND duplicate emails. This storage boundary
-    // returns the same acknowledgment; the separate handoff authenticates credentials for both.
+    // returns the same acknowledgment; the action never authenticates either account.
     const passwordHash = await hashPassword(parsed.data.password);
     try {
       await db.$transaction(async (tx) => {

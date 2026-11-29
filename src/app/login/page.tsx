@@ -1,3 +1,4 @@
+import { publicRegistrationAllowed } from "../../server/auth/registration-policy";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { roleLandingPath } from "../../lib/role-routing";
@@ -21,7 +22,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <SignInForm hasError={Boolean(error)} />
       <div className="auth-secondary-links">
         <Link href="/forgot-password" className="inline-link">Forgot your password?</Link>
-        <Link href="/register" className="inline-link">New here? Create a free learner account</Link>
+        {publicRegistrationAllowed() && <Link href="/register" className="inline-link">New here? Create a free learner account</Link>}
       </div>
     </section>
   );
