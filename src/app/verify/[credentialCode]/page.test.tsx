@@ -15,13 +15,13 @@ describe("public certificate presentation", () => {
     const html = renderToStaticMarkup(await VerificationPage({ params: Promise.resolve({ credentialCode: "public-code" }) }));
     expect(html).toContain("Public Alias");
     expect(html).toContain("Factual Verification");
-    expect(html).toContain("certificate-available");
+    expect(html).toContain("Verified Credential");
     expect(html).toContain('<dl class="certificate-metadata">');
     expect(html).toContain("public-code");
     expect(html).toContain("PRELIMINARY PILOT CREDENTIAL");
     expect(html).toContain("not an external industry standard");
     expect(html).toContain("does not imply third-party AI lab or platform endorsement");
-    expect(html).toContain("owner reviewed and finalized a passing result");
+    expect(html).toContain("Owner-reviewed and finalized passing result");
     expect(html).toContain("justice-impacted and nontraditional talent");
     expect(html).toContain('href="/register"');
     expect(html).toContain('href="/login"');

@@ -8,8 +8,9 @@ import { SyntheticText } from "../../components/demo-badge";
 import type { Metadata } from "next";
 import { prisma } from "../../../lib/prisma";
 import { getPublicCredential } from "../../../server/credentials/service";
-import { CredentialDisclosures } from "../../components/credential-disclosures";
-import { reviewTimestamp } from "../../../lib/review-presentation";
+import { BrandMark } from "../../components/brand-mark";
+import { credentialDisclosure } from "../../../lib/credential-content";
+import { VerificationCode } from "./verification-code";
 
 const publicOrigin = authAppOrigin();
 export const metadata: Metadata = { metadataBase: publicOrigin ? new URL(publicOrigin) : undefined, title: "Credential verification | RaterReady", robots: { index: false, follow: false } };
@@ -25,23 +26,56 @@ export default async function CredentialVerificationPage({ params }: { params: P
   const { credentialCode } = await params;
   const credential = admitVerification(await headers()) ? await getPublicCredential(prisma, credentialCode) : null;
   if (!credential) notFound();
-  return <article className="page-card learning-page verification-certificate certificate-available" aria-labelledby="verification-heading">
-    <p className="eyebrow">RaterReady · Public verification</p><h1 id="verification-heading">RaterReady Generalist credential</h1>
-    <CredentialDisclosures isDemo={credential.isDemo} />
-    <section className="learning-section" aria-labelledby="verified-evidence-heading"><h2 id="verified-evidence-heading">Verified Generalist Qualification Exam evidence</h2>
-      <p className="success-note">Verified · Active</p>
-      <p>The owner reviewed and finalized a passing result on RaterReady’s internal competency assessment.</p>
-      {/* Only the consent-filtered public DTO enters these metadata rows; no identity, score or review fallback is introduced. */}
-      <dl className="certificate-metadata">
-        <div><dt>Candidate</dt><dd>{credential.displayName ?? "RaterReady learner"}</dd></div>
-        <div><dt>Credential code</dt><dd><SyntheticText>{credential.credentialCode}</SyntheticText></dd></div>
-        <div><dt>Track</dt><dd>RaterReady Generalist</dd></div>
-        <div><dt>Covered competencies</dt><dd><ul>{credential.competencies.map((code) => <li key={code}>{code} · {generalistPracticeCompetencies[code]}</li>)}</ul></dd></div>
-        <div><dt>Blueprint version</dt><dd>{credential.blueprintVersion}</dd></div>
-        <div><dt>Scoring policy version</dt><dd>{credential.scoringPolicyVersion}</dd></div>
-        <div><dt>Issued</dt><dd><time dateTime={credential.issuedAt}><SyntheticText>{reviewTimestamp(credential.issuedAt)}</SyntheticText></time></dd></div>
-      </dl>
-    </section>
+  const issueDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(credential.issuedAt));
+
+  return <article className="verification-page" aria-labelledby="verification-heading">
+    <header className="verification-certificate">
+      <div className="certificate-masthead">
+        <div className="certificate-brand"><BrandMark /> RaterReady</div>
+        <p className="certificate-status"><span aria-hidden="true">✓</span> Verified · Active</p>
+      </div>
+      <div className="certificate-recipient">
+        <p className="eyebrow">Verified Credential</p>
+        <h1 id="verification-heading">{credential.displayName ?? "RaterReady learner"}</h1>
+        <p className="certificate-title">RaterReady Generalist Credential</p>
+      </div>
+      <div className="certificate-facts">
+        <div>
+          <p className="certificate-label">Issued</p>
+          <time dateTime={credential.issuedAt}>{issueDate}</time>
+        </div>
+        <VerificationCode code={credential.credentialCode} />
+      </div>
+    </header>
+
+    <div className="certificate-details">
+      <section className="certificate-panel" aria-labelledby="competencies-heading">
+        <h2 id="competencies-heading">Verified competencies</h2>
+        <ul className="certificate-competencies" role="list">
+          {credential.competencies.map((code) => <li key={code}>
+            <strong>{code}</strong><span>{generalistPracticeCompetencies[code]}</span>
+          </li>)}
+        </ul>
+      </section>
+      <section className="certificate-panel" aria-labelledby="provenance-heading">
+        <h2 id="provenance-heading">Verification &amp; provenance</h2>
+        <p>Owner-reviewed and finalized passing result on RaterReady’s Generalist Qualification Exam.</p>
+        <dl className="certificate-metadata">
+          <div><dt>Track</dt><dd>RaterReady Generalist</dd></div>
+          <div><dt>Blueprint version</dt><dd>{credential.blueprintVersion}</dd></div>
+          <div><dt>Scoring policy version</dt><dd>{credential.scoringPolicyVersion}</dd></div>
+          {/* The immutable issuance receipt binds this public reference to the exam evidence. */}
+          <div><dt>Immutable issuance receipt reference</dt><dd><code>{credential.credentialCode}</code></dd></div>
+        </dl>
+      </section>
+    </div>
+
     <LearnMore />
+    <aside className="certificate-scope" aria-labelledby="scope-heading">
+      <h2 id="scope-heading">Credential scope</h2>
+      {credential.isDemo && <p><SyntheticText>{credentialDisclosure.label}</SyntheticText></p>}
+      <p>{credentialDisclosure.competencies}</p>
+      <p>{credentialDisclosure.evidence}</p>
+    </aside>
   </article>;
 }

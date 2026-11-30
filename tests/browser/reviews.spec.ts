@@ -193,9 +193,20 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
             await expect(verification.locator("html")).toHaveAttribute("data-theme", colorScheme);
             await accessible(verification);
           }
-          await expect(verification.getByRole("heading", { name: "Verified Generalist Qualification Exam evidence", exact: true })).toBeVisible();
+          await expect(verification.getByRole("heading", { name: "Verification & provenance", exact: true })).toBeVisible();
           await expect(verification.getByText("DEMO - SYNTHETIC / PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
-          await expect(verification.locator(".certificate-metadata > div")).toHaveCount(7);
+          await expect(verification.locator(".certificate-competencies li")).toHaveCount(6);
+          await expect(verification.getByRole("complementary", { name: "Credential scope" })).toContainText("DEMO - SYNTHETIC");
+          expect((await verification.locator(".verification-certificate").boundingBox())!.width).toBeGreaterThan(850);
+          const competencies = verification.getByRole("region", { name: "Verified competencies" });
+          const provenance = verification.getByRole("region", { name: "Verification & provenance" });
+          expect((await competencies.boundingBox())!.y).toBe((await provenance.boundingBox())!.y);
+          await anonymous.grantPermissions(["clipboard-read", "clipboard-write"]);
+          const copyCode = verification.getByRole("button", { name: "Copy code", exact: true });
+          await copyCode.focus();
+          await verification.keyboard.press("Enter");
+          await expect(verification.getByRole("status")).toHaveText("Verification code copied.");
+          expect(await verification.evaluate(() => navigator.clipboard.readText())).toBe(credential.publicSlug);
           await expect(verification.locator(".verification-certificate")).toHaveCSS("border-top-width", "5px");
           await expect(verification.getByText(/not an external industry standard/)).toBeVisible();
           await expect(verification.getByText(/unproctored browser-based assessment/)).toBeVisible();
@@ -212,6 +223,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
           await verification.locator(".verification-certificate").screenshot({ path: test.info().outputPath("public-pilot-certificate.png") });
           await verification.setViewportSize({ width: 320, height: 740 }); await verification.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
           expect(await verification.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); await accessible(verification);
+          expect((await provenance.boundingBox())!.y).toBeGreaterThan((await competencies.boundingBox())!.y);
           await candidate.getByRole("button", { name: "Disable public verification", exact: true }).click();
           await expect(candidate.getByRole("button", { name: "Enable public verification", exact: true })).toBeVisible();
           await verification.reload(); expect(await verification.locator("main").innerHTML()).toBe(unavailable);
@@ -230,7 +242,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
             await expect.poll(async () => (await db.credential.findUniqueOrThrow({ where: { id: credential.id } })).status).toBe(next);
             expect((await verification.reload())?.status()).toBe(next === "ACTIVE" ? 200 : 404);
             if (next === "REVOKED") expect((await verification.request.get(imageUrl)).status()).toBe(404);
-            if (next === "ACTIVE") await expect(verification.getByRole("heading", { name: "Verified Generalist Qualification Exam evidence", exact: true })).toBeVisible();
+            if (next === "ACTIVE") await expect(verification.getByRole("heading", { name: "Verification & provenance", exact: true })).toBeVisible();
             else expect(await verification.locator("main").innerHTML()).toBe(unavailable);
           }
           await accessible(page);
