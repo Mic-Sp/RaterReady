@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { ResearchEntry } from "../../server/research/search";
+import type { ReaderBlock } from "../../server/research/reader";
 import { DemoBadge } from "./demo-badge";
 
 const operators = {
@@ -15,7 +16,38 @@ const operators = {
 function badge(domain: string) {
   if (domain.endsWith(".gov")) return ".gov";
   if (domain.endsWith(".edu")) return ".edu";
-  return domain === "ap.org" ? "News" : "General web";
+  if (domain.endsWith(".org")) return ".org";
+  return "Web";
+}
+
+function Reader({ entry, back }: { entry: ResearchEntry; back: () => void }) {
+  const control = useRef<HTMLButtonElement>(null);
+  const [article, setArticle] = useState<{ blocks: ReaderBlock[]; truncated: boolean } | null>(null);
+  const [message, setMessage] = useState("Loading source…");
+  useEffect(() => {
+    control.current?.focus();
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch("/api/research/reader", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ link: entry.link }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) });
+        if (res.status === 429) { setMessage("Research limit reached. Try again in 15 minutes."); return; }
+        if (!res.ok) throw new Error();
+        setArticle(await res.json());
+        setMessage("");
+      } catch {
+        if (!controller.signal.aborted) setMessage("Preview unavailable. The publisher may restrict access, respond slowly, or offer this source in another format.");
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [entry.link]);
+  return <section aria-label="Source preview">
+    <button type="button" className="text-button" ref={control} onClick={back}>← Back to results</button>
+    <h3>{entry.title}</h3><p>{entry.domain}</p><p role="status">{message}</p>
+    {article?.blocks.map((block, index) => block.kind === "heading" ? <h4 key={index}>{block.text}</h4> : <p key={index}>{block.text}</p>)}
+    {article?.truncated && <p>End of preview excerpt.</p>}
+  </section>;
 }
 
 /** In-tab research with native dialog focus management. An exam attempt enables metering and omits practice coaching. */
@@ -23,6 +55,9 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const operatorGuide = useRef<HTMLDetailsElement>(null);
+  const [selected, setSelected] = useState<ResearchEntry | null>(null);
+  const previewButton = useRef<HTMLButtonElement | null>(null);
   const [q, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,6 +100,7 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
   async function search(event: FormEvent) {
     event.preventDefault();
     if (busy || !q.trim()) return;
+    if (operatorGuide.current) operatorGuide.current.open = false;
     setBusy(true);
     setResult(null);
     setError("");
@@ -83,34 +119,46 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
   return <div className="research-tool">
     <button className="secondary-button" type="button" aria-haspopup="dialog" aria-controls={id}
       onClick={() => { dialog.current?.showModal(); input.current?.focus(); }}>Fact-Check &amp; Research</button>
-    <dialog ref={dialog} id={id} className="research-drawer" aria-labelledby={id + "-title"}>
+    <dialog ref={dialog} onClose={() => setSelected(null)} id={id} className="research-drawer" aria-labelledby={id + "-title"}>
       <header><h2 id={id + "-title"}>Fact-Check &amp; Research</h2>
         <button type="button" className="text-button" onClick={() => dialog.current?.close()}>Close drawer</button></header>
+      {selected && <Reader entry={selected} back={() => {
+        setSelected(null);
+        requestAnimationFrame(() => previewButton.current?.focus());
+      }} />}
+      <div hidden={Boolean(selected)}>
       <p className="demo-notice">Verify primary sources directly — never rely on Google AI summaries or answer boxes for factual verification.</p>
       <form onSubmit={search}>
-        <label htmlFor={id + "-query"}>Search publisher records</label>
+        <p id={id + "-scope"} className="field-hint">Search organic web results to verify claims against primary sources. Use public search terms.</p>
+        <label htmlFor={id + "-query"}>Web search terms</label>
         <input ref={input} id={id + "-query"} type="text" maxLength={300} required autoComplete="off"
           value={q} onChange={(event) => setQuery(event.target.value)} aria-describedby={id + "-scope"} />
-        <p id={id + "-scope"} className="field-hint">Search selected collections of releases, datasets, filings and research papers. Enter public search terms only.</p>
-        {!attemptId && <>
-          <div role="group" aria-label="Insert a search operator" className="research-chips">
+        {!attemptId &&
+          <div role="group" aria-label="Insert a search operator" className="flex flex-wrap gap-1.5">
             {(Object.keys(operators) as (keyof typeof operators)[]).map((op) =>
-              <button key={op} type="button" className="secondary-button" onClick={() => insert(op)}>{op}</button>)}
+              <button key={op} type="button" className="secondary-button research-chip" onClick={() => insert(op)}>{op}</button>)}
           </div>
-          <details><summary>How to use search operators</summary>
+        }
+        <button type="submit" className="primary-button" disabled={busy || !q.trim()}>Search</button>
+        {!attemptId &&
+          <details ref={operatorGuide}><summary>How to use search operators</summary>
             <dl>{Object.entries(operators).map(([op, hint]) => <div key={op}><dt><code>{op}</code></dt><dd>{hint}</dd></div>)}</dl>
           </details>
-        </>}
-        <button type="submit" className="primary-button" disabled={busy || !q.trim()}>Search</button>
+        }
       </form>
-      <p role="status">{busy ? "Searching…" : error || (result ? result.entries.length ? `${result.entries.length} results` : "No matching publisher records found." : "")}</p>
+      <p role="status">{busy ? "Searching…" : error || (result ? result.entries.length ? `${result.entries.length} ${result.entries.length === 1 ? "result" : "results"}` : "No organic results found." : "")}</p>
       {result?.offline && <p><DemoBadge /> Offline search examples. Searching a sample of two publisher records.</p>}
       {result && <ol className="research-results">{result.entries.map((entry) => <li key={entry.link}>
         <span className="competency-tag">{badge(entry.domain)}</span> <span>{entry.domain}</span>
         <h3>{entry.title}</h3><p>{entry.date ?? "Date unavailable"}</p><p>{entry.snippet}</p>
-        {attemptId || result.offline ? <small>{entry.link}</small> :
+        <button type="button" className="secondary-button" onClick={event => {
+          previewButton.current = event.currentTarget;
+          setSelected(entry);
+        }}>Preview source</button>
+        {result.offline ? <small>{entry.link}</small> :
           <a className="inline-link" href={entry.link} target="_blank" rel="noopener noreferrer">Open {entry.title} in a new tab</a>}
       </li>)}</ol>}
+      </div>
     </dialog>
   </div>;
 }

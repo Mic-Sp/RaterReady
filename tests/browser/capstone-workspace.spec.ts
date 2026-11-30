@@ -249,9 +249,15 @@ test("active exam protects materials and records advisory signals for independen
     await page.getByRole("button", { name: "Fact-Check & Research" }).click();
     const drawer = page.getByRole("dialog", { name: "Fact-Check & Research" });
     await expect(drawer.getByText("site:.gov")).toHaveCount(0);
-    await drawer.getByLabel("Search publisher records").fill("consumer price index");
+    await drawer.getByLabel("Web search terms").fill("consumer price index");
     await drawer.getByRole("button", { name: "Search", exact: true }).click();
     await expect(drawer.getByRole("heading", { name: "Consumer Price Index release" })).toBeVisible();
+    await drawer.getByRole("button", { name: "Preview source" }).click();
+    await expect(drawer.getByText("Sample source text for the exam reader.")).toBeVisible();
+    await expect(overlay).toBeHidden();
+    expect(await focusLosses()).toBe(beforeBlur);
+    await drawer.getByRole("button", { name: "← Back to results" }).click();
+    await expect(drawer.getByRole("button", { name: "Preview source" })).toBeFocused();
     await expect(overlay).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Fact-Check & Research" })).toBeFocused();

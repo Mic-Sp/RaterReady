@@ -854,10 +854,13 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
   color: var(--ink); border-inline-start: 1px solid var(--border); box-shadow: var(--shadow-md);
 }
 .research-drawer::backdrop { background: var(--overlay); }
-.research-drawer header, .research-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.research-drawer header { justify-content: space-between; }
-.research-drawer h2 { font-size: 1.25rem; font-weight: 700; }
-.research-drawer form, .research-results { display: grid; gap: .75rem; margin-block: 1rem; }
+.research-drawer header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.research-drawer header h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.research-drawer .demo-notice { margin-block: .5rem; padding: .5rem .75rem; }
+.research-drawer form, .research-results { display: grid; gap: .5rem; margin-block: .5rem; }
+.research-drawer .field-hint { margin: 0; }
+.research-drawer .research-chip { width: auto; min-height: 2rem; padding: .25rem .6rem; border-radius: 999px; font-size: .8125rem; }
+.research-drawer form > .primary-button { width: fit-content; min-height: 2.5rem; padding-block: .4rem; }
 .research-drawer input { width: 100%; padding: .5rem; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: .35rem; }
 .research-drawer summary { cursor: pointer; padding-block: .25rem; }
 .research-drawer dt, .research-results h3 { font-weight: 700; }

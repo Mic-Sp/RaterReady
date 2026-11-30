@@ -20,9 +20,9 @@ export default defineConfig({
     url: "http://127.0.0.1:3100/login",
     reuseExistingServer: false,
     timeout: 120000,
-    env: { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require=./tests/browser/resend-transport.cjs`.trim(), DATABASE_URL: testDatabaseUrl, DIRECT_URL: testDatabaseUrl,
+    env: { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require=./tests/browser/resend-transport.cjs --require=./tests/browser/serper-transport.cjs`.trim(), DATABASE_URL: testDatabaseUrl, DIRECT_URL: testDatabaseUrl,
       AUTH_SECRET: "DEMO - SYNTHETIC browser test secret only at least 32 characters",
-      SERPER_API_KEY: "", AUTH_URL: "http://127.0.0.1:3100", AUTH_TRUST_HOST: "true", ENABLE_LIVE_ZDR_GRADING: "false", RATERREADY_BROWSER_TEST: "true",
+      SERPER_API_KEY: "browser-test-only", AUTH_URL: "http://127.0.0.1:3100", AUTH_TRUST_HOST: "true", ENABLE_LIVE_ZDR_GRADING: "false", RATERREADY_BROWSER_TEST: "true",
       ALLOW_PUBLIC_REGISTRATION: "true", AUTH_EMAIL_MODE: "email", RESEND_API_KEY: "browser-test-only", AUTH_EMAIL_FROM: "test@example.invalid", AUTH_APP_ORIGIN: "http://127.0.0.1:3100" },
   },
 });

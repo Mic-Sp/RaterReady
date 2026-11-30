@@ -2,22 +2,6 @@ import "server-only";
 
 export type ResearchEntry = { title: string; link: string; domain: string; snippet: string; date: string | null };
 
-// Organic ranking alone says nothing about provenance. Accept record collections from the issuing
-// publisher, rather than every page on a .gov/.edu domain (which can include commentary and blogs).
-const collections: Record<string, RegExp> = {
-  "bls.gov": /^\/(?:news\.release|opub\/ted)\//,
-  "census.gov": /^\/(?:data\/tables|library\/publications|newsroom\/press-releases)\//,
-  "nasa.gov": /^\/(?:news-release|missions)\//,
-  "usgs.gov": /^\/(?:data|publications)\//,
-  "data.nasa.gov": /^\/dataset\//,
-  "dspace.mit.edu": /^\/handle\/1721\.1\//,
-  "dataverse.harvard.edu": /^\/dataset\.xhtml$/,
-  "sec.gov": /^\/Archives\/edgar\/data\//,
-  "federalregister.gov": /^\/documents\//,
-  "ietf.org": /^\/rfc\/rfc\d+/,
-  "rfc-editor.org": /^\/rfc\/rfc\d+/,
-  "ap.org": /^\/media-center\/press-releases\//,
-};
 const fixture = { organic: [
   { title: "Consumer Price Index release", link: "https://www.bls.gov/news.release/cpi.nr0.htm",
     date: "November 2026", snippet: "Offline example of a Consumer Price Index (CPI) release from the Bureau of Labor Statistics." },
@@ -34,7 +18,7 @@ function plain(value: unknown, limit: number) {
     .replace(/\s+/g, " ").trim().slice(0, limit) : "";
 }
 
-/** Project only public organic record fields. Publisher identity comes from the parsed link, never provider labels. */
+/** Preserve organic ranking and project only sanitized display fields with the hostname derived from the link. */
 export function organicEntries(payload: unknown): ResearchEntry[] {
   const { organic } = record(payload);
   if (!Array.isArray(organic)) throw new Error("Organic results unavailable.");
@@ -45,14 +29,12 @@ export function organicEntries(payload: unknown): ResearchEntry[] {
     if (typeof row.link !== "string" || row.link.length > 2048) continue;
     let url: URL;
     try { url = new URL(row.link); } catch { continue; }
-    const domain = url.hostname.toLowerCase().replace(/^www\./, "");
-    if (url.protocol !== "https:" || url.username || url.password || url.port || !Object.hasOwn(collections, domain)
-      || !collections[domain].test(url.pathname) || seen.has(url.href)) continue;
+    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || seen.has(url.href)) continue;
+    const domain = url.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
     const title = plain(row.title, 250);
     if (!title) continue;
     results.push({ title, link: url.href, domain, snippet: plain(row.snippet, 900), date: plain(row.date, 80) || null });
     seen.add(url.href);
-    if (results.length === 8) break;
   }
   return results;
 }
