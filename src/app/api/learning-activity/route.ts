@@ -1,3 +1,4 @@
+import { readSmallJson } from "../../../server/read-small-json";
 import { z } from "zod";
 import { consumeActivityBudget } from "../../../server/auth/registration-rate-limit";
 import { env } from "../../../lib/env";
@@ -6,33 +7,6 @@ import { prisma } from "../../../lib/prisma";
 import { AuthorizationError } from "../../../server/auth/guards";
 
 const activity = z.strictObject({ lesson: z.boolean() });
-const maxBytes = 1024;
-
-async function readActivity(request: Request) {
-  if (Number(request.headers.get("content-length")) > maxBytes) return 413;
-  const reader = request.body?.getReader();
-  if (!reader) return 400;
-  const bytes = new Uint8Array(maxBytes);
-  let length = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (length + value.byteLength > maxBytes) {
-        await reader.cancel();
-        return 413;
-      }
-      bytes.set(value, length);
-      length += value.byteLength;
-    }
-    const parsed = activity.safeParse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length))));
-    return parsed.success ? parsed.data : 400;
-  } catch {
-    return 400;
-  } finally {
-    reader.releaseLock();
-  }
-}
 
 /** Record privacy-minimal engagement for the current learner only. This signal has no effect on practice coverage or eligibility. */
 export async function POST(request: Request) {
@@ -44,7 +18,7 @@ export async function POST(request: Request) {
   // Require JSON, which cannot be sent by a cross-site form without a CORS preflight.
   if (request.headers.get("content-type") !== "application/json") return new Response(null, { status: 415 });
   if (!await consumeActivityBudget(prisma, learner.id, env.AUTH_SECRET)) return new Response(null, { status: 429 });
-  const input = await readActivity(request);
+  const input = await readSmallJson(request, activity);
   if (typeof input === "number") return new Response(null, { status: input });
   const firstLesson = input.lesson;
   // Database time and a write throttle make repeated mounts harmless. The only client

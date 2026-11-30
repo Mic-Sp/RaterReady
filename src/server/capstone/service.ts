@@ -33,7 +33,7 @@ export type CapstoneReadiness = {
   remainingForms: number; cooldownUntil: string | null;
   blueprint: { id: string; code: string; version: number; title: string; baseDurationSeconds: number; retakeCooldownHours: number;
     requireGeneralistPractice: boolean; questionCount: number; writtenPromptCount: number; independentWorkPolicyVersion: string; rules: string[];
-    scoringPolicy: { code: string; version: number; passingThreshold: number; judgment: number; rubric: number; verification: number; written: number } } | null;
+    scoringPolicy: { code: string; version: number; passingThreshold: number; judgment?: number; rubric?: number; verification?: number; written?: number } } | null;
   attempt: { id: string; status: string; startedAt: string; expiresAt: string; acknowledgedAt: string; appliedTimeMultiplier: number;
     remainingSeconds: number; blueprintVersion: number; scoringPolicyVersion: number } | null;
   lastExpiredAt: string | null;
@@ -64,13 +64,13 @@ function validBlueprint(blueprint: Blueprint): boolean {
 }
 
 /** Closed DTO conversion: pool membership and even unsubmitted question text stay on the server. */
-function publicBlueprint(b: Blueprint): NonNullable<CapstoneReadiness["blueprint"]> {
+function publicBlueprint(b: Blueprint, includeWeights: boolean): NonNullable<CapstoneReadiness["blueprint"]> {
   const p = b.scoringPolicy;
   return { id: b.id, code: b.code, version: b.version, title: b.title, baseDurationSeconds: b.baseDurationSeconds, retakeCooldownHours: b.retakeCooldownHours,
     requireGeneralistPractice: b.requireGeneralistPractice, questionCount: b.slots.length, writtenPromptCount: b.slots.filter((slot) => slot.writtenPrompt).length,
     independentWorkPolicyVersion: b.independentWorkPolicyVersion, rules: z.array(z.string().min(1)).min(1).parse(b.independentWorkRulesJson),
-    scoringPolicy: { code: p.code, version: p.version, passingThreshold: p.passingThreshold.toNumber(), judgment: p.evaluationJudgmentPoints,
-      rubric: p.rubricApplicationPoints, verification: p.factualVerificationPoints, written: p.writtenJustificationPoints } };
+    scoringPolicy: { code: p.code, version: p.version, passingThreshold: p.passingThreshold.toNumber(), ...(includeWeights && { judgment: p.evaluationJudgmentPoints,
+      rubric: p.rubricApplicationPoints, verification: p.factualVerificationPoints, written: p.writtenJustificationPoints }) } };
 }
 
 /** Existing attempts retain their original multiplier and deadline even when profile settings or the current blueprint change. */
@@ -119,7 +119,7 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
       retakeAvailableAfter: finalized.passed ? null : new Date(finalized.finalizedAt!.getTime() + (finalized.capstoneBlueprint?.retakeCooldownHours ?? 48) * 3600000).toISOString() } : null };
   if (blueprint && validBlueprint(blueprint) && (!active || (active.capstoneBlueprintId === blueprint.id && active.scoringPolicyId === blueprint.scoringPolicyId))) {
     try {
-      view.blueprint = publicBlueprint(blueprint);
+      view.blueprint = publicBlueprint(blueprint, !active);
       const multiplier = active?.appliedTimeMultiplier ?? profile.timeMultiplier;
       view.grantedSeconds = (calculateCapstoneDeadline(now, blueprint.baseDurationSeconds, multiplier).getTime() - now.getTime()) / 1000;
       view.kind = decideCapstoneReadiness({ active: Boolean(active), pendingReview: attempts.some((a) => ["SUBMITTED", "GRADING", "PENDING_REVIEW"].includes(a.status)),
@@ -168,7 +168,7 @@ export async function startCapstoneAttempt(db: PrismaClient, candidateId: string
       independentWorkAcknowledgedAt: startedAt, independentWorkPolicyVersion: blueprint.independentWorkPolicyVersion, appliedTimeMultiplier: state.profile.timeMultiplier }, select: attemptSelect });
     await tx.submissionResponse.createMany({ data: assigned.map((item) => ({ attemptId: attempt.id, scenarioId: item.scenario.id, position: item.position })) });
     await tx.scenarioExposure.createMany({ data: assigned.map((item) => ({ candidateId, familyId: item.scenario.familyId, firstSeenAt: startedAt })) });
-    return { view: { ...view, kind: "ACTIVE" as const, serverNow: startedAt.toISOString(), remainingForms: Math.max(0, view.remainingForms - 1), attempt: publicAttempt(attempt, blueprint, startedAt) }, error: null };
+    return { view: { ...view, kind: "ACTIVE" as const, blueprint: publicBlueprint(blueprint, false), serverNow: startedAt.toISOString(), remainingForms: Math.max(0, view.remainingForms - 1), attempt: publicAttempt(attempt, blueprint, startedAt) }, error: null };
   }, { timeout: 15000 });
   // Expected denials happen after the transaction commits, preserving automatic expiry observations.
   if (outcome.error) throw new CapstonePolicyError(outcome.error);

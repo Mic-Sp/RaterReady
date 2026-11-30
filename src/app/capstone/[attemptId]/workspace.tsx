@@ -10,6 +10,7 @@ import { practiceJudgments } from "../../../lib/practice-controls";
 import { ResponseComparison } from "../../components/response-comparison";
 import { submitCapstoneExamAction } from "../workspace-actions";
 import { capstoneSaveMessages, useCapstoneCountdown, useCapstoneSession } from "./use-capstone-session";
+import { useExamIntegrity } from "./use-exam-integrity";
 import { FinalizedResult } from "../finalized-result";
 import { CapstoneSaveStatus } from "./save-status";
 import { WorkspaceSection } from "../../components/workspace-section";
@@ -34,6 +35,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
   const locked = session.current.status !== "IN_PROGRESS";
+  const { exam, notice, integrityCheckpoint } = useExamIntegrity(initial.snapshot.id, !locked);
   const disabled = locked || remaining === 0 || confirming || preparing || submitting || session.blocked === "CONFLICT" || session.blocked === "INVALID";
   const complete = initial.slots.map((slot, index) => capstoneResponseComplete(session.drafts[index], slot.rubric.criteria.map((c) => c.id), Boolean(slot.writtenPrompt)));
   const completed = complete.filter(Boolean).length;
@@ -57,7 +59,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     if (!confirmed) { session.setMessage(capstoneSaveMessages.CONFIRMATION); return; }
     setSubmitting(true);
     try {
-      const result = await submitCapstoneExamAction({ attemptId: session.current.id, revision: session.knownRevision(), confirmed: true });
+      const result = await submitCapstoneExamAction({ attemptId: session.current.id, revision: session.knownRevision(), confirmed: true, integrity: integrityCheckpoint() });
       if (result.snapshot) session.applySnapshot(result.snapshot);
       session.setMessage(result.code === "INCOMPLETE" ? `Complete required fields in slots ${result.incompletePositions?.join(", ")}.` : capstoneSaveMessages[result.code]);
       if (result.incompletePositions?.length) { setConfirming(false); setActive(result.incompletePositions[0] - 1); }
@@ -93,12 +95,14 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     <Link href="/capstone" className="inline-link">Return to Generalist Qualification Exam readiness</Link><Link href="/dashboard" className="inline-link">Return to dashboard</Link>
   </article>;
 
-  return <article className="page-card learning-page capstone-exam" aria-labelledby="exam-heading">
+  return <article ref={exam} className="page-card learning-page capstone-exam" aria-labelledby="exam-heading">
+    <div className="exam-privacy-overlay">Exam materials are hidden while the privacy shield is active.</div>
     <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><span className="competency-tag">Slot {active + 1} of 6 · {slot?.competency}</span><StatusBadge>Coaching disabled</StatusBadge></>}
       status={<><span role="timer" aria-live="off" className="workspace-timer" aria-label="Estimated time remaining, synchronized with server"><SyntheticText>{duration(remaining)}</SyntheticText></span><CapstoneSaveStatus session={session} compact /></>}
-      reference={<><p>Coaching stays disabled in this exam.</p><p>{qualificationRubricLabel(slot.rubric.code)} · version {slot.rubric.version}</p>
+      reference={<div className="exam-material"><p>Coaching stays disabled in this exam.</p><p>{qualificationRubricLabel(slot.rubric.code)} · version {slot.rubric.version}</p>
         <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
-        <p>Use the acknowledged Independent-Work Policy. No external generative AI assistance. Ordinary research notes remain temporary.</p></>} />
+        <p>Use the acknowledged Independent-Work Policy. No external generative AI assistance. Ordinary research notes remain temporary.</p>
+        <p>The owner can review focus changes, time away, blocked pastes and capture shortcuts.</p></div>} />
     <p className="eyebrow">Qualification Exam Mode — Coaching Disabled</p>
     <p className="eyebrow"><DemoBadge /> · Timed Generalist Qualification Exam</p><h1 id="exam-heading">Your Generalist Qualification Exam</h1>
     <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
@@ -112,15 +116,15 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
       <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setActive(index)}>Slot {item.position}: <SyntheticText>{item.competency}</SyntheticText> · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
     </li>)}</ol></nav><progress max={6} value={completed} aria-label="Generalist Qualification Exam slots with all required fields completed" />
     {slot && draft && <section aria-labelledby={`slot-${slot.position}-heading`} className="exam-slot">
-      <h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · <SyntheticText>{slot.competency}</SyntheticText></h2><h3><SyntheticText rebrand>{slot.title}</SyntheticText></h3><p>Scenario version {slot.scenarioVersion}</p>
+      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · <SyntheticText>{slot.competency}</SyntheticText></h2><h3><SyntheticText rebrand>{slot.title}</SyntheticText></h3><p>Scenario version {slot.scenarioVersion}</p>
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
       <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task prompt" kind="task"><p><SyntheticText rebrand>{slot.prompt}</SyntheticText></p></WorkspaceSection>
       <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied source material" kind="evidence"><ul>{slot.evidence.map((source) => <li key={source.id}><strong><SyntheticText>{source.id}</SyntheticText></strong><p><SyntheticText rebrand>{source.text}</SyntheticText></p></li>)}</ul></WorkspaceSection>
       <WorkspaceSection headingId={`slot-${slot.position}-rubric`} title="Pinned evaluation rubric" kind="rubric"><p>{qualificationRubricLabel(slot.rubric.code)} · version {slot.rubric.version}</p>
         <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
-        {slot.writtenPrompt && <p>Written review rubric: alignment 0–2, evidence 0–2, clarity 0–1. Written points are assigned later.</p>}
       </WorkspaceSection>
       <ResponseComparison responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />
+      </div>
       <form className="practice-evaluation-form" noValidate onSubmit={(event) => { event.preventDefault(); void session.retrySave(); }} aria-label={`Slot ${slot.position} evaluation`}>
         <p>Judgment and criterion ratings are required for final submission. You can save a partial draft at any time.</p>
         <fieldset disabled={disabled}><legend>Comparative judgment</legend>{practiceJudgments.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-judgment`} value={choice.id} checked={draft.judgment === choice.id}
@@ -129,9 +133,10 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
           onChange={() => session.edit(slot.position, { rubricSelections: { ...draft.rubricSelections, [criterion.id]: choice.id } })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}</fieldset>)}
         <fieldset disabled={disabled}><legend>Verification source selections</legend>{slot.evidence.map((source) => <label key={source.id} className="radio-choice"><input type="checkbox" checked={draft.verifiedSourceIds.includes(source.id)}
           onChange={(event) => session.edit(slot.position, { verifiedSourceIds: event.target.checked ? [...draft.verifiedSourceIds, source.id] : draft.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: <SyntheticText>{source.id}</SyntheticText></span></label>)}</fieldset>
-        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written justification for slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint"><SyntheticText rebrand>{slot.writtenPrompt}</SyntheticText></p>
-          <textarea id={`slot-${slot.position}-written`} required rows={6} maxLength={12000} value={draft.writtenJustification} disabled={disabled} aria-describedby={`slot-${slot.position}-written-prompt`}
+        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written justification for slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand>{slot.writtenPrompt}</SyntheticText></p>
+          <textarea data-exam-response id={`slot-${slot.position}-written`} required rows={6} maxLength={12000} value={draft.writtenJustification} disabled={disabled} aria-describedby={`slot-${slot.position}-written-prompt`}
             onChange={(event) => session.edit(slot.position, { writtenJustification: event.target.value })} /></div>}
+        <p role="status" aria-live="polite" className="exam-paste-notice">{notice}</p>
         <CapstoneSaveStatus session={session} compact />
         <button className="secondary-button" type="submit" disabled={disabled || session.saving}>Save now</button>
       </form>

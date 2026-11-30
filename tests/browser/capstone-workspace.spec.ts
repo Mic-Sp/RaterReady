@@ -1,3 +1,4 @@
+import { testPasswords } from "../../prisma/test-helpers";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
@@ -192,4 +193,116 @@ test("server expiry locks the workspace and rejects a replayed late autosave whi
     expect(await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({ status: "EXPIRED", submittedAt: null, deterministicScore: null });
     await expect(page.getByRole("radio")).toHaveCount(0); await accessible(page);
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
+});
+
+test("active exam protects materials and records advisory signals for independent owner review", async ({ page, browser }) => {
+  test.setTimeout(120000);
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  const owner = await browser.newContext();
+  let candidateId: string | undefined;
+  try {
+    candidateId = (await prepare(db)).id;
+    const attempt = await start(page, db, candidateId);
+    const path = `/capstone/${attempt.id}`;
+    const endpoint = `/api/capstone/${attempt.id}/integrity`;
+    const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, include: { scenario: true } });
+    // Persist complete synthetic drafts so the later submission goes through the real review pipeline.
+    for (const row of rows) {
+      const key = row.scenario.answerKeyJson as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] };
+      const { judgment, rubricSelections, verifiedSourceIds } = key;
+      await db.submissionResponse.update({ where: { id: row.id }, data: { selectionsJson: { judgment, rubricSelections, verifiedSourceIds },
+        writtenJustification: [1, 3, 6].includes(row.position) ? "DEMO - SYNTHETIC independent reasoning." : null } });
+    }
+    const response = await page.reload();
+    const flight = await page.request.get(path, { headers: { RSC: "1" } });
+    expect(flight.headers()["content-type"]).toContain("text/x-component");
+    const payload = (await response!.text()) + (await flight.text());
+    for (const secret of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "reviewGuidance", "acceptedJudgments",
+      "alignment 0–2", "evaluationJudgmentPoints", "writtenJustificationPoints", "criteriaJson", "promptVersion", "inputSnapshotJson", "rationale",
+      ...rows.map((row) => row.scenario.expertExplanation)]) expect(payload).not.toContain(secret);
+    const readiness = await page.request.get("/capstone", { headers: { RSC: "1" } });
+    expect(await readiness.text()).not.toMatch(/40 points|judgment\\?":40|evaluationJudgmentPoints/);
+
+    const field = page.getByRole("textbox", { name: "Written justification for slot 1" });
+    await field.fill("DEMO - SYNTHETIC typed.");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate(() => navigator.clipboard.writeText("external clipboard sentinel"));
+    await field.press("End"); await field.press("Control+v");
+    await expect(page.getByRole("status").filter({ hasText: "Pasting and dropping external text are disabled" })).toBeVisible();
+    await expect(field).toHaveValue("DEMO - SYNTHETIC typed.");
+    expect(await field.evaluate((element) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData("text/plain", "external drop sentinel");
+      return element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+    })).toBe(false);
+    await field.press("End"); await field.press("Space"); await field.press("x"); await field.press("Backspace");
+    await expect(field).toHaveValue("DEMO - SYNTHETIC typed. ");
+    await field.press("Shift+ArrowLeft"); await field.press("Control+c");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(" ");
+    const material = page.getByRole("region", { name: "Response A", exact: true });
+    await expect(material).toHaveCSS("user-select", "none");
+    expect(await material.evaluate((node) => node.dispatchEvent(new ClipboardEvent("copy", { bubbles: true, cancelable: true })))).toBe(false);
+    const focusLosses = async () => (await db.capstoneIntegritySession.aggregate({ where: { attemptId: attempt.id }, _sum: { focusLossCount: true } }))._sum.focusLossCount ?? 0;
+    const beforeBlur = await focusLosses();
+    const overlay = page.locator(".exam-privacy-overlay");
+    await page.evaluate(() => { window.dispatchEvent(new Event("blur")); window.dispatchEvent(new Event("blur")); });
+    await expect(overlay).toBeVisible();
+    await expect(page.locator(".exam-slot")).toHaveCSS("filter", "blur(16px)");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(overlay).toBeHidden();
+    await expect.poll(focusLosses).toBe(beforeBlur + 1);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect(overlay).toBeVisible();
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, "hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(overlay).toBeHidden();
+    await field.press("PrintScreen");
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toBeHidden();
+    await expect(field).toBeFocused();
+    await page.emulateMedia({ media: "print" }); await expect(material).toBeHidden();
+    await page.emulateMedia({ media: "screen" }); await expect(material).toBeVisible();
+
+    const checkpoint = await db.capstoneIntegritySession.findFirstOrThrow({ where: { attemptId: attempt.id, blockedPasteCount: 2 } });
+    const report = { documentId: checkpoint.documentId, blockedPasteCount: 2, captureShortcutCount: 1, focusLossCount: checkpoint.focusLossCount, awayMs: checkpoint.awayMs };
+    expect((await page.request.post(endpoint, { data: report })).status()).toBe(204);
+    expect((await page.request.post(endpoint, { data: { ...report, blockedPasteCount: 0 } })).status()).toBe(204);
+    expect((await page.request.post(endpoint, { data: { ...report, clipboard: "private" } })).status()).toBe(400);
+    expect(await db.auditEvent.count({ where: { targetId: attempt.id, action: "CAPSTONE_INTEGRITY_THRESHOLD", metadataJson: { path: ["signal"], equals: "captureShortcutCount" } } })).toBe(1);
+    // Lose the last background report. The final submission carries its cumulative checkpoint.
+    await page.route("**/api/capstone/*/integrity", (route) => route.abort());
+    await field.press("Control+v");
+    await expect(field).toHaveValue("DEMO - SYNTHETIC typed. ");
+    await page.getByRole("button", { name: "Review final submission", exact: true }).click();
+    await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
+    await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /submitted — responses locked/ })).toBeVisible();
+    expect((await page.request.post(endpoint, { data: report })).status()).toBe(404);
+    await expect.poll(() => db.reviewCase.count({ where: { attemptId: attempt.id } })).toBe(1);
+    const review = await db.reviewCase.findUniqueOrThrow({ where: { attemptId: attempt.id } });
+    const admin = await owner.newPage();
+    await admin.goto("/login");
+    await admin.getByLabel("Email address or account identifier").fill("admin-michael");
+    await admin.getByLabel("Password", { exact: true }).fill(testPasswords["admin-michael"]);
+    await admin.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(admin).toHaveURL("/admin");
+    await admin.goto(`/admin/reviews/${review.id}`);
+    const summary = admin.getByRole("region", { name: "Session Integrity" });
+    await expect(summary.getByText("Focus losses").locator("+ dd")).toHaveText(String(beforeBlur + 2));
+    await expect(summary.getByText("Total away time").locator("+ dd")).not.toHaveText("0m 0s");
+    await expect(summary.getByText("Blocked paste attempts").locator("+ dd")).toHaveText("3");
+    await expect(summary.getByText("Capture-shortcut triggers").locator("+ dd")).toHaveText("1");
+    await expect(summary.getByText("Elapsed exam duration").locator("+ dd")).toHaveText(/\d+m \d+s/);
+    await expect(admin.getByRole("heading", { name: /^Judge [12]/ })).toHaveCount(0);
+  } finally {
+    await owner.close();
+    if (candidateId) await clearCapstones(db, candidateId);
+    await db.$disconnect();
+  }
 });

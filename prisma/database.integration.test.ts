@@ -11,6 +11,7 @@ import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
 import { capstoneBlueprint, capstoneScenarios } from "./capstone-fixtures";
 import { getCapstoneReadiness, resumeCapstoneAttempt, startCapstoneAttempt } from "../src/server/capstone/service";
+import { recordCapstoneIntegrity } from "../src/server/capstone/integrity";
 import { getCapstoneSnapshot, loadCapstoneWorkspace, saveCapstoneDraft, submitCapstoneAttempt } from "../src/server/capstone/workspace";
 import { processWrittenGrading } from "../src/server/ai/written-grading";
 import { finalizeOwnerReview, getReviewConsole, inspectIndependentReview, inspectReviewCase, inspectUnlockedReview, resolveReviewAttempt, savePreliminaryReview } from "../src/server/review/service";
@@ -1251,10 +1252,17 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await prisma.assessmentAttempt.count({ where: { candidateId: id, mode: "CAPSTONE" } })).toBe(0);
   });
 
+  const browserCheckpoint = { documentId: randomUUID(), focusLossCount: 1, awayMs: 0, blockedPasteCount: 1, captureShortcutCount: 1 };
+
   it("serializes concurrent starts, preserves an accommodated deadline across resumes and isolates all keys", async () => {
     const id = await capstoneCandidate(true, 1.5);
     const [first, duplicate] = await Promise.all([startCapstoneAttempt(prisma, id, startInput()), startCapstoneAttempt(prisma, id, startInput())]);
     expect(first.attempt?.id).toBe(duplicate.attempt?.id);
+    expect(await recordCapstoneIntegrity(prisma, candidateId, first.attempt!.id, browserCheckpoint)).toBe(false);
+    expect(await prisma.capstoneIntegritySession.count({ where: { attemptId: first.attempt!.id } })).toBe(0);
+    for (const view of [first, duplicate, await resumeCapstoneAttempt(prisma, id)]) {
+      expect(Object.keys(view.blueprint!.scoringPolicy).sort()).toEqual(["code", "passingThreshold", "version"]);
+    }
     expect(new Date(first.attempt!.expiresAt).getTime() - new Date(first.attempt!.startedAt).getTime()).toBe(5400000);
     expect(first.attempt?.acknowledgedAt).toBe(first.attempt?.startedAt);
     expect(await prisma.assessmentAttempt.count({ where: { candidateId: id, mode: "CAPSTONE" } })).toBe(1);
@@ -1278,6 +1286,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     const past = await prisma.assessmentAttempt.create({ data: historicalPins(id, expiry) });
     const pool = await prisma.capstoneScenarioPool.findFirstOrThrow({ where: { blueprintId: capstoneBlueprintId, position: 1 } });
     // The deadline locks writes even before a status read observes and persists EXPIRED.
+    expect(await recordCapstoneIntegrity(prisma, id, past.id, browserCheckpoint)).toBe(false);
+    expect(await prisma.capstoneIntegritySession.count({ where: { attemptId: past.id } })).toBe(0);
     await expect(prisma.submissionResponse.create({ data: { attemptId: past.id, scenarioId: pool.scenarioId, position: 1 } })).rejects.toThrow(/locked/);
     await expect(startCapstoneAttempt(prisma, id, startInput())).rejects.toMatchObject({ reason: "COOLDOWN" });
     expect(await prisma.assessmentAttempt.findUniqueOrThrow({ where: { id: past.id } })).toMatchObject({ status: "EXPIRED", expiredAt: expect.any(Date), passed: null });

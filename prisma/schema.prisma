@@ -409,6 +409,7 @@ model AssessmentAttempt {
   revision                      Int                  @default(0)
   /// A unique final-submission idempotency token; one submission per attempt.
   submissionKey                 String?              @unique
+  integritySessions             CapstoneIntegritySession[]
   responses                     SubmissionResponse[]
   reviewCase                    ReviewCase?
   credential                    Credential?
@@ -418,6 +419,19 @@ model AssessmentAttempt {
   @@index([status])
   @@index([capstoneBlueprintId])
   @@index([scoringPolicyId])
+}
+
+/// One cumulative checkpoint per open exam document. No clipboard data, prose or device identity.
+model CapstoneIntegritySession {
+  attemptId            String
+  attempt              AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  documentId           String            @db.Uuid
+  focusLossCount       Int
+  awayMs               Int
+  blockedPasteCount    Int
+  captureShortcutCount Int
+
+  @@id([attemptId, documentId])
 }
 
 /// Append-only versioned scoring contract. SQL guards preserve the 40/30/25/5 weights and finalized 85% standard.

@@ -19,7 +19,7 @@ function database(preliminary: unknown = null) {
     user: { findUnique: vi.fn().mockResolvedValue({ ...owner, accountStatus: "ACTIVE", isSyntheticFixture: true }) },
     assessmentAttempt: { findUniqueOrThrow: vi.fn().mockResolvedValue({
       id: "attempt", mode: "CAPSTONE", track: "GENERALIST", status: "PENDING_REVIEW", isSyntheticFixture: true,
-      submissionKey: "submitted", submittedAt: new Date(), deterministicScore: new Prisma.Decimal(95), reviewCase: review,
+      integritySessions: [], startedAt: new Date(0), submissionKey: "submitted", submittedAt: new Date(90000), deterministicScore: new Prisma.Decimal(95), reviewCase: review,
       capstoneBlueprint: { slots: [1, 3, 6].map((position) => ({ position, writtenPrompt: "DEMO - SYNTHETIC: explain" })) },
       responses: [1, 3, 6].map((position) => ({ id: `r${position}`, position, writtenJustification: "DEMO - SYNTHETIC: reasoning", scenario: { prompt: "Task", responseA: "A", responseB: "B", rubric: { criteriaJson: {} } } })),
     }) },
@@ -36,6 +36,7 @@ describe("rubric-first service boundaries", () => {
     const { db, tx } = database();
     const result = await inspectIndependentReview(db, "attempt");
     expect(result.prompts).toHaveLength(3);
+    expect(result.integrity).toMatchObject({ recorded: false, elapsedMs: 90000 });
     const query = JSON.stringify(tx.assessmentAttempt.findUniqueOrThrow.mock.calls);
     const dto = JSON.stringify(result);
     for (const secret of ["gradingJobs", "AiGradingReceipt", "triggerReason", "gradingReasons", "agreement", "modelVersion", "answerKeyJson", "allowedAlternativesJson"])

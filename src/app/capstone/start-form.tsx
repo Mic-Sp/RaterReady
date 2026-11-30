@@ -7,7 +7,7 @@ import { startCapstoneAction } from "./actions";
 
 /** Shows the server’s eligibility decision and requests explicit consent. The action rechecks eligibility and policy pins before any reservation. */
 export function CapstoneStartForm({ blueprint, ready, active, children }: {
-  blueprint: CapstoneReadiness["blueprint"];
+  blueprint: (Pick<NonNullable<CapstoneReadiness["blueprint"]>, "id" | "version" | "rules" | "independentWorkPolicyVersion"> & { scoringPolicyVersion: number }) | null;
   ready: boolean;
   active: boolean;
   children: ReactNode;
@@ -25,7 +25,7 @@ export function CapstoneStartForm({ blueprint, ready, active, children }: {
     {canAccept && <>
       <input type="hidden" name="blueprintId" value={blueprint.id} />
       <input type="hidden" name="blueprintVersion" value={blueprint.version} />
-      <input type="hidden" name="scoringPolicyVersion" value={blueprint.scoringPolicy.version} />
+      <input type="hidden" name="scoringPolicyVersion" value={blueprint.scoringPolicyVersion} />
       <input type="hidden" name="independentWorkPolicyVersion" value={blueprint.independentWorkPolicyVersion} />
     </>}
     <ul className="exam-checklist" role="list">

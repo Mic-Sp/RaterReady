@@ -49,12 +49,12 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
       <h2>Scoring and retakes</h2>
       <p className="exam-threshold">Passing threshold: {blueprint.scoringPolicy.passingThreshold}%</p>
       <p>Evaluation judgment draws on G2, G4 and G5, rubric application on G1 and G5, factual verification on G3, and written justifications on G6.</p>
-      <dl className="blueprint-grid">
+      {!attempt && <dl className="blueprint-grid">
         <div><dt>Evaluation judgment</dt><dd>{blueprint.scoringPolicy.judgment} points</dd></div>
         <div><dt>Rubric application</dt><dd>{blueprint.scoringPolicy.rubric} points</dd></div>
         <div><dt>Factual verification</dt><dd>{blueprint.scoringPolicy.verification} points</dd></div>
         <div><dt>Written justifications</dt><dd>{blueprint.scoringPolicy.written} points</dd></div>
-      </dl>
+      </dl>}
       <p><strong>Wait time between attempts</strong> · If you don’t pass, you can try again after {blueprint.retakeCooldownHours} hours with a fresh set of scenarios.</p>
       <p>The wait starts when your result is finalized or your timer runs out. A new attempt requires an unused set of scenarios.</p>
     </>}
@@ -111,7 +111,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
 
     <section className="exam-readiness" aria-labelledby="exam-readiness-heading">
       <h2 id="exam-readiness-heading">Before you start</h2>
-      <CapstoneStartForm key={policyKey} blueprint={blueprint} ready={ready} active={Boolean(attempt)}>
+      <CapstoneStartForm key={policyKey} blueprint={blueprint && { id: blueprint.id, version: blueprint.version, rules: blueprint.rules, independentWorkPolicyVersion: blueprint.independentWorkPolicyVersion, scoringPolicyVersion: blueprint.scoringPolicy.version }} ready={ready} active={Boolean(attempt)}>
         <li className="exam-check-row">
           <span className="exam-check-icon" aria-hidden="true">{view.missingPractice.length === 0 ? "✓" : "○"}</span>
           <div>

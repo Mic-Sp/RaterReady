@@ -832,3 +832,16 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 
 .credential-copy-status { overflow-wrap: anywhere; }
 .credential-copy-status:empty { margin: 0; }
+
+/* Only supplied exam materials are copy-restricted. Native text editing and keyboard focus stay available. */
+.capstone-exam .exam-material { -webkit-user-select: none; user-select: none; }
+.exam-privacy-overlay { display: none; }
+.capstone-exam[data-shielded] :is(.exam-slot, .workspace-reference-content) { filter: blur(16px); }
+.capstone-exam[data-shielded] .exam-privacy-overlay {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  background: var(--surface); color: var(--ink); text-align: center; padding: 1rem; pointer-events: none;
+}
+.exam-paste-notice:not(:empty) { color: var(--ink); padding: .75rem; background: var(--surface-warning); }
+@media print {
+  .capstone-exam { display: none !important; }
+}

@@ -1,9 +1,12 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import { integrityReport } from "../domain/capstone-integrity";
+import { saveIntegrityCheckpoint } from "./integrity";
 import { capstoneDraftResponseSchema, capstoneResponseComplete, type CapstoneDraftResponse } from "../../lib/capstone-responses";
 import { capstoneDatabaseNow, lockCapstoneCandidate } from "./clock";
 import { scoreCapstoneResponses } from "../domain/capstone-scoring";
+import { writtenRubricSchema } from "../ai/written-contract";
 import { enqueueWrittenGrading } from "../ai/written-grading";
 import type { GradingRuntime } from "../ai/judges";
 import type { FinalizedCapstoneResult } from "../../lib/capstone-results";
@@ -16,7 +19,7 @@ const metaSelect = {
   id: true, status: true, revision: true, startedAt: true, expiresAt: true, submittedAt: true, expiredAt: true, submissionKey: true,
   deterministicScore: true, writtenScore: true, finalScore: true, passed: true, finalizedAt: true, capstoneBlueprintId: true, scoringPolicyId: true,
   capstoneBlueprint: { select: { code: true, version: true, scoringPolicyId: true, retakeCooldownHours: true, slots: { orderBy: { position: "asc" }, select: { position: true, competency: true, writtenPrompt: true } } } },
-  scoringPolicy: { select: { id: true, version: true, evaluationJudgmentPoints: true, rubricApplicationPoints: true, factualVerificationPoints: true, writtenJustificationPoints: true, passingThreshold: true } },
+  scoringPolicy: { select: { version: true } },
   responses: { select: { position: true, savedAt: true, gradingJobs: { select: { status: true } } } },
   reviewCase: { select: { status: true } },
   credential: { select: credentialPrivateSelect },
@@ -28,8 +31,8 @@ type Meta = Prisma.AssessmentAttemptGetPayload<{ select: typeof metaSelect }>;
 const publicScenarioSelect = { id: true, version: true, title: true, prompt: true, responseA: true, responseB: true, bank: true, track: true, status: true, isSyntheticFixture: true,
   evidenceJson: true, rubric: { select: { code: true, version: true, criteriaJson: true } } } as const satisfies Prisma.ScenarioSelect;
 const publicRubricSchema = z.object({
+  written: writtenRubricSchema,
   practice: z.object({ criteria: z.array(z.object({ id: z.string(), label: z.string(), options: z.array(z.object({ id: z.enum(["A_ONLY", "B_ONLY", "BOTH_MEET", "NEITHER_MEETS"]), label: z.string() })) })).min(1).max(12) }),
-  written: z.object({ alignment: z.object({ min: z.literal(0), max: z.literal(2), description: z.string() }), evidence: z.object({ min: z.literal(0), max: z.literal(2), description: z.string() }), clarity: z.object({ min: z.literal(0), max: z.literal(1), description: z.string() }) }),
 });
 const evidenceSchema = z.object({ sources: z.array(z.object({ id: z.string(), text: z.string() })) });
 
@@ -123,7 +126,7 @@ export async function getCapstoneSnapshot(db: PrismaClient, candidateId: string,
 }
 
 const saveSchema = z.object({ attemptId: idSchema, revision: z.number().int().nonnegative(), responses: z.array(capstoneDraftResponseSchema).length(6) }).strict();
-const submitSchema = z.object({ attemptId: idSchema, revision: z.number().int().nonnegative(), confirmed: z.literal(true) }).strict();
+const submitSchema = z.object({ attemptId: idSchema, revision: z.number().int().nonnegative(), confirmed: z.literal(true), integrity: integrityReport.optional().catch(undefined) }).strict();
 
 /** Validate membership using only public controls; partial saves may omit judgments/ratings, but cannot inject criteria, sources or extra prose. */
 function validDrafts(drafts: CapstoneDraftResponse[], slots: CapstoneWorkspace["slots"]): boolean {
@@ -197,7 +200,9 @@ export async function submitCapstoneAttempt(db: PrismaClient, candidateId: strin
     const responses = await tx.submissionResponse.findMany({ where: { attemptId: a.id }, orderBy: { position: "asc" },
       select: { position: true, scenario: { select: { id: true, version: true, bank: true, status: true, track: true, isSyntheticFixture: true,
         answerKeyJson: true, allowedAlternativesJson: true, evidenceJson: true, rubric: { select: { id: true, version: true, criteriaJson: true } } } } } });
-    const p = a.scoringPolicy!;
+    const p = await tx.scoringPolicy.findUniqueOrThrow({ where: { id: a.scoringPolicyId! }, select: {
+      evaluationJudgmentPoints: true, rubricApplicationPoints: true, factualVerificationPoints: true, writtenJustificationPoints: true, passingThreshold: true,
+    } });
     const deterministicScore = scoreCapstoneResponses(responses.map((r) => { const { position: _position, ...answer } = slots[r.position - 1].draft; void _position;
       return { position: r.position, scenario: r.scenario, submission: { scenarioId: r.scenario.id, scenarioVersion: r.scenario.version, rubricVersion: r.scenario.rubric.version, ...answer } }; }),
       { ...p, passingThreshold: p.passingThreshold.toNumber() });
@@ -205,6 +210,7 @@ export async function submitCapstoneAttempt(db: PrismaClient, candidateId: strin
     if (submittedAt >= a.expiresAt!) { await tx.assessmentAttempt.update({ where: { id: a.id }, data: { status: "EXPIRED", expiredAt: submittedAt } }); await enqueueWrittenGrading(tx, a.id); return { ok: false, code: "EXPIRED", snapshot: { ...current, status: "EXPIRED", serverNow: submittedAt.toISOString(), writtenGrading: "QUEUED" } }; }
     await tx.assessmentAttempt.update({ where: { id: a.id }, data: { status: "PENDING_REVIEW", submittedAt, submissionKey: `capstone:${a.id}`, deterministicScore,
       writtenScore: null, finalScore: null, passed: null, revision: { increment: 1 } } });
+    if (data.integrity) await saveIntegrityCheckpoint(tx, candidateId, a.id, data.integrity, submittedAt.getTime() - a.startedAt.getTime());
     await enqueueWrittenGrading(tx, a.id, runtime);
     return { ok: true, code: "SUBMITTED", snapshot: { ...current, status: "PENDING_REVIEW", revision: a.revision + 1, serverNow: submittedAt.toISOString(), submittedAt: submittedAt.toISOString(), deterministicScore, writtenGrading: "QUEUED" } };
   });

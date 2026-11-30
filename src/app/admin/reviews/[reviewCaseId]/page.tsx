@@ -12,6 +12,11 @@ import { reviewReasonLabels, reviewTimestamp } from "../../../../lib/review-pres
 import { ResponseComparison } from "../../../components/response-comparison";
 import { ReviewForm } from "../review-form";
 
+function duration(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return ms > 0 && seconds === 0 ? "<1s" : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
 export const metadata: Metadata = { title: "Owner adjudication | RaterReady" };
 
 /**
@@ -32,6 +37,17 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
     <p className="eyebrow"><DemoBadge /> · Owner adjudication</p>
     <h1 id="review-heading"><SyntheticText>{completed ? "Finalized owner review" : unlocked ? "Stage 2: AI vote comparison & final disposition" : "Stage 1: Independent rubric evaluation"}</SyntheticText></h1>
     <p className="page-intro">Attempt reference: <SyntheticText>{view.attemptId}</SyntheticText></p>
+    <section aria-labelledby="integrity-heading">
+      <h2 id="integrity-heading">Session Integrity</h2>
+      <p>Counts and away time combine browser observations across exam tabs. Only the assessment rubric determines the score.</p>
+      <dl className="timing-grid">
+        <div><dt>Focus losses</dt><dd>{view.integrity.recorded ? view.integrity.focusLossCount : "Unavailable"}</dd></div>
+        <div><dt>Total away time</dt><dd>{view.integrity.recorded ? duration(view.integrity.awayMs) : "Unavailable"}</dd></div>
+        <div><dt>Blocked paste attempts</dt><dd>{view.integrity.recorded ? view.integrity.blockedPasteCount : "Unavailable"}</dd></div>
+        <div><dt>Capture-shortcut triggers</dt><dd>{view.integrity.recorded ? view.integrity.captureShortcutCount : "Unavailable"}</dd></div>
+        <div><dt>Elapsed exam duration</dt><dd>{duration(view.integrity.elapsedMs)}</dd></div>
+      </dl>
+    </section>
     {unlocked ? <p className="success-note">Independent criterion scores saved on the server at <SyntheticText>{reviewTimestamp(view.preliminarySavedAt!)}</SyntheticText>. The original independent evaluation is preserved.</p>
       : <aside className="demo-notice" aria-label="Rubric-first lock"><p>Evaluate all three written prompts independently. AI judge scores, rationales, versions and agreement flags unlock only after you save preliminary criterion scores.</p></aside>}
     {unlocked && <p>Review routing: <SyntheticText>{unlocked.gradingReasons.map((reason) => reviewReasonLabels[reason]).join(" · ")}</SyntheticText></p>}
