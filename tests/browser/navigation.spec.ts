@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectSyntheticBadges } from "./presentation";
+import { expectSyntheticBadges, learnerFrame } from "./presentation";
 
 /** Authenticate through the real form; only the config-validated disposable local database is touched. */
 async function signIn(page: Page, accountCode: "demo-marcus" | "admin-michael") {
@@ -24,7 +24,56 @@ async function accessible(page: Page) {
   await expectSyntheticBadges(page);
 }
 
-test("candidate navigation persists across all learning views, with wide layouts and a keyboard rubric reference", async ({ page }) => {
+test("learner routes share one header and card frame at desktop and mobile text zoom in both themes", async ({ page }) => {
+  test.setTimeout(120000);
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    const candidate = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
+    await db.candidateProfile.update({ where: { userId: candidate.id }, data: { onboardingCompletedAt: new Date() } });
+    const scenario = await db.scenario.findFirstOrThrow({ where: { bank: "PRACTICE", track: "GENERALIST", status: "PUBLISHED" } });
+    await signIn(page, "demo-marcus");
+    const routes = [
+      ["/dashboard", []],
+      ["/learn", [".curriculum-list"]],
+      ["/learn/G1", [".lesson-mini-header", ".lesson-example"]],
+      ["/practice", [".practice-filters", ".practice-catalog"]],
+      [`/practice/${scenario.id}`, [".workspace-status-bar", ".workspace-task", ".practice-columns", ".practice-evaluation-form"]],
+      ["/capstone", [".exam-overview", ".capstone-start-form", ".exam-start-warning", ".exam-details"]],
+      ["/opportunities", []],
+      ["/account", []],
+    ] as const;
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      for (const [width, fontSize] of [[1440, "100%"], [320, "200%"]] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/dashboard");
+        await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
+        const baseline = await learnerFrame(page);
+        expect(baseline.header).toEqual(baseline.shell);
+        expect(baseline.card).toEqual(baseline.shell);
+        for (const [path, sections] of routes) {
+          await test.step(`${theme} · ${width}px · ${path}`, async () => {
+            await page.goto(path);
+            await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+            await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
+            expect(await learnerFrame(page)).toEqual(baseline);
+            for (const selector of sections) {
+              const bounds = await page.locator(selector).evaluate((element) => {
+                const { left, right } = element.getBoundingClientRect();
+                return { left, right };
+              });
+              expect(bounds.left).toBeCloseTo(baseline.content.left, 1);
+              expect(bounds.right).toBeCloseTo(baseline.content.right, 1);
+            }
+            await noOverflow(page);
+          });
+        }
+      }
+    }
+  } finally { await db.$disconnect(); }
+});
+
+test("candidate navigation persists across all learning views with a keyboard rubric reference", async ({ page }) => {
   test.setTimeout(120000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
@@ -81,7 +130,7 @@ test("candidate navigation persists across all learning views, with wide layouts
       await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
       if (path === "/learn/G1") await expect(nav.getByRole("link", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "location");
     }
-    expect((await page.locator(".app-shell").boundingBox())!.width).toBe(1280);
+    expect((await page.locator(".app-shell").boundingBox())!.width).toBe(1152);
     await expect(nav.getByRole("link", { name: "Practice", exact: true })).toHaveAttribute("aria-current", "location");
     const reference = page.locator("summary", { hasText: "Seven-Step Independent Evaluation Method" });
     await reference.focus(); await page.keyboard.press("Enter");

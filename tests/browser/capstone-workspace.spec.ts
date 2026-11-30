@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { expectSourceFirst } from "./workspace-order";
-import { expectSyntheticBadges } from "./presentation";
+import { expectSyntheticBadges, learnerFrame } from "./presentation";
 
 /** All fixtures use config-guarded local test DBs. Prefer approved-alternative cases to exercise real final-scoring paths. */
 async function prepare(db: PrismaClient, alternatives = false) {
@@ -111,6 +111,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
     await accessible(page);
     await page.setViewportSize({ width: 320, height: 740 }); await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const mobileFrame = await learnerFrame(page);
     await expectSourceFirst(page, "Supplied source material", "Pinned evaluation rubric");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
@@ -121,6 +122,12 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     expect((await mobileControl.boundingBox())!.y).toBeGreaterThanOrEqual((await workspaceBar.boundingBox())!.y + (await workspaceBar.boundingBox())!.height);
     expect((await workspaceBar.boundingBox())!.height).toBeLessThan(600);
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; }); await page.setViewportSize({ width: 1280, height: 900 });
+    const desktopFrame = await learnerFrame(page);
+    for (const selector of [".workspace-status-bar", ".workspace-task", ".practice-columns", ".practice-evaluation-form"]) {
+      const section = (await page.locator(selector).boundingBox())!;
+      expect(section.x).toBeCloseTo(desktopFrame.content.left, 1);
+      expect(section.x + section.width).toBeCloseTo(desktopFrame.content.right, 1);
+    }
     await page.screenshot({ path: test.info().outputPath("capstone-workspace.png"), fullPage: true });
     await page.getByRole("button", { name: "Review final submission", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Confirm final submission", exact: true })).toBeFocused();
@@ -129,7 +136,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeVisible();
     await expect(page.getByText("Deterministic subtotal: 95 / 95", { exact: true })).toBeVisible();
-    await expect(page.getByRole("status")).toContainText("owner review are pending");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("owner review are pending");
     await expect(page.getByRole("radio")).toHaveCount(0); await expect(page.getByRole("textbox")).toHaveCount(0);
     expect(await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({ status: "PENDING_REVIEW", writtenScore: null, finalScore: null, passed: null, scratchpadNotes: "" });
     await expect.poll(() => db.aiGradingJob.count({ where: { response: { attemptId: attempt.id }, status: "SUCCEEDED" } })).toBe(6);
@@ -144,6 +151,11 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     for (const job of jobs) expect(statusHtml).not.toContain(job.rationale!);
     await page.reload(); await expect(page.getByText("Deterministic subtotal: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.getByText("Written grading checks completed. Awaiting owner review.", { exact: true })).toBeVisible(); await accessible(page);
+    expect(await learnerFrame(page)).toEqual(desktopFrame);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    expect(await learnerFrame(page)).toEqual(mobileFrame);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
 });
 

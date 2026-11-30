@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body>
         <a href="#main-content" className="skip-link">Skip to main content</a>
-        <div className={`app-shell${user ? " authenticated-shell max-w-6xl" : ""}${operator ? " operator-shell" : ""}`}>
+        <div className={`app-shell${user ? ` authenticated-shell ${operator ? "operator-shell" : "learner-shell"}` : ""}`}>
           <header className="site-header">
             <div className="navigation-chrome">
               <div className="brand-lockup">

@@ -1,5 +1,29 @@
 import { expect, type Page } from "@playwright/test";
 
+/** Measure the shared learner frame and card content edges without depending on page height. */
+export async function learnerFrame(page: Page) {
+  await expect(page.locator("main .page-card")).toBeVisible();
+  return page.evaluate(() => {
+    const bounds = (element: Element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return { left, right };
+    };
+    const card = document.querySelector("main .page-card")!;
+    const style = getComputedStyle(card);
+    const edges = bounds(card);
+    return {
+      shell: bounds(document.querySelector(".app-shell")!),
+      header: bounds(document.querySelector(".navigation-chrome")!),
+      nav: bounds(document.querySelector(".candidate-nav")!),
+      card: edges,
+      content: {
+        left: edges.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth),
+        right: edges.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth),
+      },
+    };
+  });
+}
+
 /** Inspect visible labels across candidate/admin/public views; editable values and serialized framework data are deliberately excluded. */
 export async function expectSyntheticBadges(page: Page) {
   const missing = await page.evaluate(() => {

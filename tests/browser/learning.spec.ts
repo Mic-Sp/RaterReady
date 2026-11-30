@@ -78,18 +78,18 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     const credentialsBefore = await db.credential.count({ where: { attempt: { candidateId } } });
     await signIn(page, "demo-elena");
     await page.getByRole("button", { name: "Skip the diagnostic", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Skills check skipped");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Skills check skipped");
     await page.getByRole("button", { name: "Choose Intermediate Practice", exact: true }).click();
     await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
     await expect(page.getByText("Untimed and non-certifying.", { exact: false })).toBeVisible();
     await page.getByRole("group", { name: /^G1/ }).getByRole("radio").nth(1).check();
     await page.getByRole("button", { name: "Save selections for later", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Your selections are saved");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Your selections are saved");
     await page.reload();
     await expect(page.getByRole("group", { name: /^G1/ }).getByRole("radio").nth(1)).toBeChecked();
     await checkAccessibility(page);
     await page.getByRole("button", { name: "Skip the diagnostic", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Skills check skipped");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Skills check skipped");
     await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
     // The version-1 arithmetic sample is G4; the current practice scorecard must route its signal to G3 Factual Verification.
     await page.getByRole("group", { name: /^G4/ }).getByRole("radio").nth(1).check();

@@ -68,7 +68,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     finally { setSubmitting(false); }
   }
 
-  if (locked) return <article className="page-card learning-page" aria-labelledby="locked-heading">
+  if (locked) return <article className="page-card learning-page capstone-result" aria-labelledby="locked-heading">
     <p className="eyebrow"><DemoBadge /> · Qualification Exam Mode — Coaching Disabled</p>
     <h1 id="locked-heading"><SyntheticText>{session.current.status === "FINALIZED" ? "Your finalized Generalist Qualification Exam result" : session.current.status === "EXPIRED" ? "Generalist Qualification Exam expired — responses locked" : session.current.submittedAt ? "Generalist Qualification Exam submitted — responses locked" : "Generalist Qualification Exam closed — responses locked"}</SyntheticText></h1>
     <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>

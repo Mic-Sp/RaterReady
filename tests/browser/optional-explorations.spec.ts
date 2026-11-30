@@ -207,7 +207,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     const prose = "DEMO - SYNTHETIC: Both count only positive finite integers, preserve input, and return 2 for the supplied example; a tie meets the primary requirements.";
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Draft saved on the server");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Draft saved on the server");
     await page.reload();
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue(prose);
     await accessible(page);

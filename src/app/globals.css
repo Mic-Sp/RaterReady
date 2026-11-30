@@ -60,7 +60,7 @@
 .app-shell { width: min(100% - 2.5rem, 31rem); margin: 0 auto; padding: 1.75rem 0 2rem; overflow-wrap: anywhere; }
 /* Auth cards use a centered 44rem desktop shell; other public pages retain their existing width. */
 .app-shell:not(.authenticated-shell):has(.public-auth-page) { width: min(100% - 2.5rem, 44rem); }
-.app-shell:has(.verification-page) { width: min(100% - 2rem, 64rem); }
+.app-shell:not(.learner-shell):has(.verification-page) { width: min(100% - 2rem, 64rem); }
 .app-shell:has(.public-landing-page) { width: min(100% - 2rem, 58rem); }
 .public-landing-page .landing-promise { max-width: 48ch; font-size: 1.125rem; }
 .public-entry-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-block: 1.25rem; }
@@ -75,7 +75,10 @@
 .auth-link-preview h2 { font-size: 1.15rem; font-weight: 700; }
 .auth-link-preview p, .auth-link-preview a { margin-top: .75rem; }
 .auth-link-preview a { display: block; overflow-wrap: anywhere; }
-.authenticated-shell { width: min(100% - 2.5rem, 72rem); }
+.authenticated-shell { --shell-max-width: 72rem; width: min(100% - 2.5rem, var(--shell-max-width)); }
+.operator-shell:has(.reviewer-workspace) { --shell-max-width: 80rem; }
+/* Keep the header centered when routes differ in height on systems with classic scrollbars. */
+html:has(.learner-shell) { scrollbar-gutter: stable both-edges; }
 /* Brand, account and tabs follow DOM/visual order. Every link stays visible as
    desktop rows stack on narrow screens, without a hidden-menu prerequisite. */
 .navigation-chrome { display: grid; gap: 1.25rem; padding: var(--space-card); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-shell); box-shadow: var(--shadow-xs); }
@@ -107,6 +110,10 @@
 .account-notice .auth-link-form { margin-top: .5rem; }
 .notice-label { margin-bottom: .2rem; font-weight: 750; font-size: .875rem; letter-spacing: .06em; }
 .page-card { padding: clamp(1.1rem, 3vw, 2.25rem); border: 1px solid var(--line); border-radius: 1.1rem; background: var(--surface-shell); box-shadow: var(--shadow-sm); }
+@media (max-width: 40rem) {
+  /* Keep learner card gutters consistent at narrow widths and enlarged text sizes. */
+  .learner-shell main .page-card { padding-inline: clamp(16px, 3vw, 22px); }
+}
 .eyebrow { color: var(--muted); font-size: .8125rem; font-weight: 700; letter-spacing: .04em; margin-bottom: .75rem; }
 h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.2; letter-spacing: -.035em; font-weight: 750; overflow-wrap: anywhere; }
 .page-intro { margin-top: .9rem; color: var(--muted); }
@@ -198,7 +205,9 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.2; letter-spacing: 
 .learning-section form, .learning-page > form { margin-top: 1rem; }
 /* Limit reading measure, preserve excerpt line breaks and stack comparisons at mobile/text zoom.
    No fixed heights or horizontal scrollers: 320px and 200% text keep the same reading order. */
-.lesson-reader { max-width: 78ch; margin-inline: auto; line-height: 1.75; overflow-wrap: anywhere; }
+.lesson-reader { line-height: 1.75; overflow-wrap: anywhere; }
+:is(.lesson-reader, .generalist-catalog, .practice-workspace, .qualification-readiness, .capstone-exam, .capstone-result)
+  p:not(.success-note, .form-error, .demo-notice, .exam-paste-notice) { max-inline-size: 65ch; }
 .lesson-reader h1 { line-height: 1.2; }
 .lesson-example { padding: clamp(.75rem, 3vw, 1.5rem); border: 2px solid var(--border); border-radius: var(--radius-card); background: var(--surface-muted); }
 .lesson-example h2, .lesson-example h3 { margin-top: 1.25rem; }
@@ -209,13 +218,10 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.2; letter-spacing: 
 .lesson-reader [aria-current="page"] { font-weight: 750; text-decoration-thickness: 3px; }
 @media (min-width: 52rem) { .lesson-response-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 40rem) {
-  /* Fixed small gutters leave room for words when a learner doubles text size at 320px. */
-  .authenticated-shell:has(.lesson-reader) { width: calc(100% - 24px); }
-  .lesson-reader { padding: 12px; }
   .lesson-reader h1 { font-size: 1.5rem; }
-  .lesson-reader .reference-panel, .lesson-reader .lesson-example,
-  .lesson-reader .lesson-response-grid > section, .lesson-reader .practice-status,
+  .lesson-reader .reference-panel, .lesson-reader .lesson-response-grid > section, .lesson-reader .practice-status,
   .lesson-reader .success-note { padding: 12px; }
+  .lesson-reader .lesson-example { padding: 12px 8px; }
 }
 .level-options { display: grid; gap: 1rem; margin-top: 1rem; }
 .level-option { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-card); background: var(--surface-card); }
@@ -308,8 +314,6 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 @media (max-width: 480px) { .advisory-summary, .advisory-signal-card, .advisory-disclosures { padding: 1rem; } }
 
 /* A/B workspaces use a wide canvas with sequential reading order on narrow screens. */
-/* Split-screen workspaces use max-w-7xl (80rem), while their catalogs retain the shared 72rem shell. */
-body:has(.practice-workspace, .capstone-exam, .reviewer-workspace) .app-shell { width: min(100% - 2.5rem, 80rem); max-width: 80rem; }
 .practice-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.5rem; }
 .response-panel { min-width: 0; border: 1px solid var(--border); padding: 1.25rem; border-radius: .65rem; background: var(--surface-muted); }
 /* Task/evidence/rubric cards and A/B surfaces share explicit boundaries, while heading text distinguishes their purpose without color. */
@@ -384,10 +388,10 @@ body:has(.practice-workspace, .capstone-exam, .reviewer-workspace) .app-shell { 
 .status-success { color: var(--success); border-color: var(--success); background: var(--surface-emerald); }
 .status-pending { color: var(--accent-hover); border-color: var(--accent); background: var(--surface-indigo); }
 .readiness-summary-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
-.qualification-readiness { max-width: 52rem; margin-inline: auto; padding: clamp(1rem, 2.5vw, 1.75rem); }
-.exam-overview { margin-top: .75rem; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface-indigo); }
+.exam-overview { margin-top: .625rem; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface-indigo); }
 .qualification-readiness .exam-overview p + p { margin-top: .15rem; }
-.exam-readiness, .exam-resume, .exam-after-submit { margin-top: 1rem; }
+.exam-readiness { margin-top: .5rem; }
+.exam-resume, .exam-after-submit { margin-top: 1rem; }
 .qualification-readiness :is(.exam-readiness, .exam-resume, .exam-after-submit) h2 { margin-bottom: .3rem; font-size: 1.125rem; }
 .learning-page .exam-checklist { padding: 0; list-style: none; }
 .learning-page .exam-checklist > li { margin: 0; padding-block: .2rem; border-top: 1px solid var(--line); }
@@ -413,7 +417,6 @@ body:has(.practice-workspace, .capstone-exam, .reviewer-workspace) .app-shell { 
 .blueprint-grid dt, .timing-grid dt, .certificate-metadata dt { color: var(--muted); font-size: .875rem; font-weight: 700; }
 .blueprint-grid dd { font-weight: 700; }
 @media (max-width: 480px) {
-  .qualification-readiness { padding: 12px; }
   .exam-details, .exam-overview { padding-inline: 10px; }
 }
 
@@ -530,7 +533,6 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 .practice-recommendation { margin-top: 1rem; padding: var(--space-card); border: 1px solid var(--accent); border-inline-start-width: 4px; border-radius: var(--radius-card); background: var(--surface-indigo); }
 .practice-recommendation .primary-button { width: fit-content; max-width: 100%; }
 @media (min-width: 64rem) { .generalist-catalog .practice-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.practice-evaluation-form { max-width: 52rem; }
 .practice-evaluation-form fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .6rem; margin: 1.5rem 0; }
 .practice-evaluation-form legend { font-weight: 700; padding: 0 .3rem; }
 .learning-page textarea, .feedback-dialog textarea { display: block; width: 100%; resize: vertical; min-height: 7rem; border: 1px solid var(--border); border-radius: .5rem; padding: .8rem; background: var(--surface); color: var(--ink); font: inherit; }
@@ -545,7 +547,7 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 .capstone-save-status.save-saved { background: var(--success-strong); color: var(--on-success-strong); border-color: var(--success-strong); }
 .capstone-save-status.save-unsaved { background: var(--surface-warning); color: var(--warning); border-color: var(--warning-border); }
 .capstone-save-status.save-error { background: var(--surface-error); color: var(--error); border-color: var(--error); }
-.score-breakdown { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; max-width: 34rem; margin: 1rem 0; }
+.score-breakdown { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; margin: 1rem 0; }
 .feedback-card { padding: 1.25rem; background: var(--surface-emerald); border: 1px solid var(--success); border-radius: .65rem; }
 .code-response { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 .preview-notice h2 { color: inherit; }
@@ -646,7 +648,10 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 .review-form legend { padding: 0 .4rem; font-weight: 700; }
 @media (max-width: 760px) {
   .judge-grid, .criterion-inputs { grid-template-columns: minmax(0, 1fr); }
-  .authenticated-shell, body:has(.practice-workspace, .capstone-exam, .reviewer-workspace) .app-shell { width: calc(100% - 2rem); }
+  .authenticated-shell { width: calc(100% - 2rem); }
+  .learner-shell { width: calc(100% - 32px); }
+  /* Keep scrollbar allocation stable without reserving a second gutter on narrow screens. */
+  html:has(.learner-shell) { scrollbar-gutter: auto; overflow-y: scroll; }
 }
 @media (max-width: 480px) {
   .score-breakdown { grid-template-columns: minmax(0, 1fr); }
@@ -662,12 +667,10 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
   .practice-columns, .practice-filters { grid-template-columns: minmax(0, 1fr); }
   .practice-buttons { flex-direction: column; }
 }
-/* At mobile text zoom, fixed small gutters preserve reading width instead of
-   multiplying nested rem padding. All text still scales, and full titles remain in H1. */
+/* Compact nested controls preserve reading width at mobile text zoom. */
 @media (max-width: 480px) {
-  body:has(.practice-workspace, .capstone-exam) .app-shell { width: calc(100% - 24px); }
-  .practice-workspace, .capstone-exam { padding: 12px; }
   .workspace-status-bar { padding: 8px; gap: 8px; }
+  .workspace-status-bar .capstone-save-status { padding: .25rem .4rem; }
   .workspace-bar-meta, .workspace-bar-status { gap: 6px; }
   .workspace-bar-meta .competency-tag, .workspace-bar-meta .status-badge, .workspace-bar-status .status-badge { font-size: .75rem; }
   .workspace-quick-reference > summary { padding: 8px; font-size: .75rem; }
@@ -764,7 +767,7 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 .curation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
 .curation-actions button { width: fit-content; max-width: 100%; }
 @media (max-width: 480px) {
-  .opportunities-page, .operator-shell .reviewer-layout { padding: 12px; }
+  .operator-shell .reviewer-layout { padding: 12px; }
   .curation-listing-body, .operator-technical { padding-inline: 10px; }
 }
 
@@ -816,9 +819,19 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
   .control-panel-table .mobile-cell-label { display: block; color: var(--muted); font-weight: 700; font-size: .875rem; }
 }
 
-.feedback-corner { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; gap: .5rem; }
+.feedback-corner {
+  --feedback-gutter: 1rem;
+  position: fixed;
+  right: calc(var(--feedback-gutter) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--feedback-gutter) + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+@media (min-width: 40rem) { .feedback-corner { --feedback-gutter: 1.5rem; } }
 .feedback-corner [role="status"]:not(:empty) { padding: .4rem .7rem; background: var(--surface-card); color: var(--success); border-radius: .5rem; box-shadow: var(--shadow-sm); }
-.app-shell:has(.feedback-corner) { padding-bottom: 5rem; }
+.learner-shell { padding-bottom: 5rem; }
 .feedback-corner button, .feedback-dialog :is(button, select, textarea) { min-height: 44px; min-width: 44px; }
 .feedback-corner button, .feedback-actions button { width: auto; }
 .feedback-corner button { background: var(--surface-card); box-shadow: var(--shadow-md); }

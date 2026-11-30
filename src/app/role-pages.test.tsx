@@ -105,7 +105,7 @@ describe("protected role-routing shell", () => {
     const html = renderToStaticMarkup(await RootLayout({ children: <h1>Guarded page content</h1> }));
     expect(mocks.requireSession).toHaveBeenCalledOnce();
     expect(html).toContain(identity.name);
-    expect(html).toContain("authenticated-shell max-w-6xl");
+    expect(html).toContain(identity.role === "CANDIDATE" ? "authenticated-shell learner-shell" : "authenticated-shell operator-shell");
     expect(html.indexOf('aria-label="Main navigation"')).toBeLessThan(html.indexOf('<main id="main-content"'));
     expect(html.match(/>Sign out</g)).toHaveLength(1);
     expect(html.match(/<main /g)).toHaveLength(1);

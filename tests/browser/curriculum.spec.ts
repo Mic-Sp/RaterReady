@@ -118,7 +118,7 @@ test("completion skips or reveals the check, resumes the next unread lesson and 
         await expect(summary.locator("..")).toHaveAttribute("open", "");
       }
       await page.getByRole("button", { name: "Mark lesson complete", exact: true }).click();
-      await expect(page.getByRole("status")).toContainText("Lesson completion saved");
+      await expect(page.getByRole("main").getByRole("status")).toContainText("Lesson completion saved");
       await expect(next.getByRole("link", { name: "Resume Lesson 2", exact: true })).toBeVisible();
     }
     const saved = await db.moduleProgress.findMany({ where: { candidateId: id }, orderBy: { id: "asc" } });
@@ -146,6 +146,68 @@ test("completion skips or reveals the check, resumes the next unread lesson and 
     }
     await db.$disconnect();
   }
+});
+
+test("Learn cards and their interiors align, with responsive comparisons and inset Feedback in both themes", async ({ page }) => {
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await enterCurriculum(page, db);
+    const sizes = [[1440, 100, 24], [640, 100, 24], [639, 100, 16], [320, 100, 16], [320, 200, 32]] as const;
+    const horizontalBounds = (selector: string) => page.locator(selector).evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return { left, right };
+    });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const cardBounds = [];
+      for (const [path, card] of [["/learn", ".learn-catalog"], ["/learn/G3", ".lesson-reader"]]) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        for (const [index, [width, textSize, gutter]] of sizes.entries()) {
+          await page.setViewportSize({ width, height: 740 });
+          await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, textSize);
+          const bounds = await horizontalBounds(card);
+          const inner = await horizontalBounds(`${card} > h1`);
+          expect(bounds).toEqual(await horizontalBounds(".navigation-chrome"));
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+          if (path === "/learn") cardBounds[index] = { bounds, inner };
+          else {
+            expect({ bounds, inner }).toEqual(cardBounds[index]);
+            for (const section of [".lesson-mini-header", "[aria-labelledby='objectives-heading']", ".lesson-example", ".lesson-action-bar", ".lesson-footer > details"]) {
+              expect(await horizontalBounds(`${card} ${section}`)).toEqual(inner);
+            }
+            const grid = await horizontalBounds(".lesson-response-grid");
+            expect(grid).toEqual(await horizontalBounds(".lesson-example > .learning-section-title"));
+            const responses = page.locator(".lesson-response-grid > section");
+            const a = (await responses.nth(0).boundingBox())!;
+            const b = (await responses.nth(1).boundingBox())!;
+            if (width === 1440) {
+              expect(a.y).toBe(b.y);
+              expect(a.width).toBeCloseTo(b.width, 0);
+              expect(a.x).toBe(grid.left);
+              expect(b.x + b.width).toBe(grid.right);
+              for (const selector of [".lesson-reader .page-intro", ".lesson-example > p"]) {
+                const prose = await horizontalBounds(`${selector}:first-of-type`);
+                expect(prose.right - prose.left).toBeLessThanOrEqual(600);
+              }
+            } else {
+              expect(b.y).toBeGreaterThan(a.y + a.height);
+              for (const response of [a, b]) {
+                expect({ left: response.x, right: response.x + response.width }).toEqual(grid);
+              }
+            }
+          }
+          const feedback = page.getByRole("button", { name: "Feedback", exact: true });
+          await expect(feedback).toBeVisible();
+          const box = (await feedback.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(width - gutter);
+          expect(box.y + box.height).toBeLessThanOrEqual(740 - gutter);
+        }
+      }
+    }
+  } finally { await db.$disconnect(); }
 });
 
 test("reader and catalog pass accessibility, keyboard disclosures and 320px/200% text and layout reflow", async ({ page }) => {
