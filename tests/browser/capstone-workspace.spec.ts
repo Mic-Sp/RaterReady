@@ -185,12 +185,13 @@ test("server expiry locks the workspace and rejects a replayed late autosave whi
     await page.getByLabel("Written justification for slot 1", { exact: true }).fill(prose);
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam expired — responses locked", exact: true })).toBeVisible({ timeout: 25000 });
+    expect((await page.request.post("/api/research", { data: { q: "CPI", attemptId: attempt.id } })).status()).toBe(404);
     expect(captured).toBeDefined();
     const headers = { ...captured!.headers }; delete headers["content-length"]; delete headers.cookie; delete headers.host; delete headers.connection;
     const replay = await page.context().request.post(captured!.url, { headers, data: captured!.data });
     expect(await replay.text()).toContain("EXPIRED");
     expect((await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } })).writtenJustification).toBe(prose);
-    expect(await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({ status: "EXPIRED", submittedAt: null, deterministicScore: null });
+    expect(await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({ status: "EXPIRED", submittedAt: null, deterministicScore: null, researchQueryCount: 0 });
     await expect(page.getByRole("radio")).toHaveCount(0); await accessible(page);
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
 });
@@ -245,6 +246,17 @@ test("active exam protects materials and records advisory signals for independen
     const focusLosses = async () => (await db.capstoneIntegritySession.aggregate({ where: { attemptId: attempt.id }, _sum: { focusLossCount: true } }))._sum.focusLossCount ?? 0;
     const beforeBlur = await focusLosses();
     const overlay = page.locator(".exam-privacy-overlay");
+    await page.getByRole("button", { name: "Fact-Check & Research" }).click();
+    const drawer = page.getByRole("dialog", { name: "Fact-Check & Research" });
+    await expect(drawer.getByText("site:.gov")).toHaveCount(0);
+    await drawer.getByLabel("Search publisher records").fill("consumer price index");
+    await drawer.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(drawer.getByRole("heading", { name: "Consumer Price Index release" })).toBeVisible();
+    await expect(overlay).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Fact-Check & Research" })).toBeFocused();
+    expect(await focusLosses()).toBe(beforeBlur);
+    expect((await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).researchQueryCount).toBe(1);
     await page.evaluate(() => { window.dispatchEvent(new Event("blur")); window.dispatchEvent(new Event("blur")); });
     await expect(overlay).toBeVisible();
     await expect(page.locator(".exam-slot")).toHaveCSS("filter", "blur(16px)");
@@ -294,6 +306,7 @@ test("active exam protects materials and records advisory signals for independen
     await expect(admin).toHaveURL("/admin");
     await admin.goto(`/admin/reviews/${review.id}`);
     const summary = admin.getByRole("region", { name: "Session Integrity" });
+    await expect(summary.getByText("Research queries").locator("+ dd")).toHaveText("1");
     await expect(summary.getByText("Focus losses").locator("+ dd")).toHaveText(String(beforeBlur + 2));
     await expect(summary.getByText("Total away time").locator("+ dd")).not.toHaveText("0m 0s");
     await expect(summary.getByText("Blocked paste attempts").locator("+ dd")).toHaveText("3");

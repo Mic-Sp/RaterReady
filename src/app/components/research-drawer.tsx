@@ -1,0 +1,116 @@
+"use client";
+
+import { useId, useRef, useState, type FormEvent } from "react";
+import type { ResearchEntry } from "../../server/research/search";
+import { DemoBadge } from "./demo-badge";
+
+const operators = {
+  '"exact phrase"': "Keep a quotation or report title together in that order.",
+  "site:.gov": "Limit results to government publishers to locate the issuing agency.",
+  "site:.edu": "Find university research records and original datasets.",
+  "-exclude": "Remove an unrelated term to narrow results to the evidence you need.",
+  "intitle:": "Require a word in the page title to find a named release or study.",
+} as const;
+
+function badge(domain: string) {
+  if (domain.endsWith(".gov")) return ".gov";
+  if (domain.endsWith(".edu")) return ".edu";
+  return domain === "ap.org" ? "News" : "General web";
+}
+
+/** In-tab research with native dialog focus management. An exam attempt enables metering and omits practice coaching. */
+export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [q, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<{ entries: ResearchEntry[]; offline: boolean } | null>(null);
+
+  function insert(operator: keyof typeof operators) {
+    const field = input.current!;
+    const start = field.selectionStart ?? q.length;
+    const end = field.selectionEnd ?? start;
+    const selected = q.slice(start, end);
+    const site = operator.startsWith("site:");
+    let token: string = operator;
+    let selectFrom = token.length;
+    let selectLength = 0;
+    if (!site) {
+      const phrase = operator === '"exact phrase"';
+      const placeholder = phrase ? "exact phrase" : operator === "-exclude" ? "exclude" : "word";
+      const word = selected || placeholder;
+      const prefix = phrase ? "" : operator === "-exclude" ? "-" : "intitle:";
+      const quote = phrase || /\s/.test(word) ? '"' : "";
+      token = prefix + quote + word + quote;
+      selectFrom = prefix.length + quote.length;
+      selectLength = word.length;
+    }
+
+    // A site filter supplements selected terms. Other operators wrap and reselect them.
+    const before = q.slice(0, site ? end : start);
+    const after = q.slice(end);
+    const left = before && !/\s$/.test(before) ? before + " " : before;
+    const right = after && !/^\s/.test(after) ? " " + after : after;
+    const value = left + token + right;
+    if (value.length > 300) { setError("Shorten the query before adding another operator."); return; }
+    setError("");
+    setQuery(value);
+    field.focus();
+    const offset = left.length + selectFrom;
+    requestAnimationFrame(() => field.setSelectionRange(offset, offset + selectLength));
+  }
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !q.trim()) return;
+    setBusy(true);
+    setResult(null);
+    setError("");
+    try {
+      const response = await fetch("/api/research", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q, attemptId }), signal: AbortSignal.timeout(12000) });
+      if (response.ok) setResult(await response.json());
+      else if (response.status === 429) setError("Search limit reached. Try again in 15 minutes.");
+      else if (response.status === 404) setError("Research is closed for this exam attempt.");
+      else if ([401, 403].includes(response.status)) setError("Sign in as a learner to search.");
+      else setError("Search is temporarily unavailable. Try again.");
+    } catch { setError("Search is temporarily unavailable. Try again."); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="research-tool">
+    <button className="secondary-button" type="button" aria-haspopup="dialog" aria-controls={id}
+      onClick={() => { dialog.current?.showModal(); input.current?.focus(); }}>Fact-Check &amp; Research</button>
+    <dialog ref={dialog} id={id} className="research-drawer" aria-labelledby={id + "-title"}>
+      <header><h2 id={id + "-title"}>Fact-Check &amp; Research</h2>
+        <button type="button" className="text-button" onClick={() => dialog.current?.close()}>Close drawer</button></header>
+      <p className="demo-notice">Verify primary sources directly — never rely on Google AI summaries or answer boxes for factual verification.</p>
+      <form onSubmit={search}>
+        <label htmlFor={id + "-query"}>Search publisher records</label>
+        <input ref={input} id={id + "-query"} type="text" maxLength={300} required autoComplete="off"
+          value={q} onChange={(event) => setQuery(event.target.value)} aria-describedby={id + "-scope"} />
+        <p id={id + "-scope"} className="field-hint">Search selected collections of releases, datasets, filings and research papers. Enter public search terms only.</p>
+        {!attemptId && <>
+          <div role="group" aria-label="Insert a search operator" className="research-chips">
+            {(Object.keys(operators) as (keyof typeof operators)[]).map((op) =>
+              <button key={op} type="button" className="secondary-button" onClick={() => insert(op)}>{op}</button>)}
+          </div>
+          <details><summary>How to use search operators</summary>
+            <dl>{Object.entries(operators).map(([op, hint]) => <div key={op}><dt><code>{op}</code></dt><dd>{hint}</dd></div>)}</dl>
+          </details>
+        </>}
+        <button type="submit" className="primary-button" disabled={busy || !q.trim()}>Search</button>
+      </form>
+      <p role="status">{busy ? "Searching…" : error || (result ? result.entries.length ? `${result.entries.length} results` : "No matching publisher records found." : "")}</p>
+      {result?.offline && <p><DemoBadge /> Offline search examples. Searching a sample of two publisher records.</p>}
+      {result && <ol className="research-results">{result.entries.map((entry) => <li key={entry.link}>
+        <span className="competency-tag">{badge(entry.domain)}</span> <span>{entry.domain}</span>
+        <h3>{entry.title}</h3><p>{entry.date ?? "Date unavailable"}</p><p>{entry.snippet}</p>
+        {attemptId || result.offline ? <small>{entry.link}</small> :
+          <a className="inline-link" href={entry.link} target="_blank" rel="noopener noreferrer">Open {entry.title} in a new tab</a>}
+      </li>)}</ol>}
+    </dialog>
+  </div>;
+}

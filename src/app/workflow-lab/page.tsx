@@ -1,3 +1,4 @@
+import { ResearchDrawer } from "../components/research-drawer";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
@@ -21,6 +22,7 @@ export default async function WorkflowLabPage() {
         <h2 id="workflow-rules-heading">Follow the assessment’s own rules</h2>
         <p>A third-party assessment or employer may restrict browsing, notes, windows or tools. RaterReady does not authorize tools on someone else’s assessment.</p>
       </aside>
+      <ResearchDrawer />
       <WorkspaceSetup />
       <EvaluationReference
         summary="Reference: The Seven-Step Evaluation Method (taught in the lessons)"

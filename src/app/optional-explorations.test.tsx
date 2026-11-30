@@ -45,7 +45,7 @@ describe("optional exploration boundaries and semantics", () => {
     expect(screen.getByRole("complementary").textContent).toContain("third-party assessment or employer");
     await userEvent.setup().click(screen.getByRole("radio", { name: "One window is easier to read" }));
     expect(screen.getByText("1 of 5 complete")).toBeDefined();
-    expect(document.querySelector("form")).toBeNull();
+    expect(screen.getByRole("region", { name: "Set up your workspace" }).querySelector("form")).toBeNull();
     expect(mocks.list).not.toHaveBeenCalled(); expect(mocks.load).not.toHaveBeenCalled();
   });
 

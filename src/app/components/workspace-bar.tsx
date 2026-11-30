@@ -21,7 +21,7 @@ export function WorkspaceBar({ title, metadata, status, reference }: { title: st
       if (!(target instanceof HTMLElement) || element.contains(target)) return;
       if (disclosure.current) disclosure.current.open = false;
       const bounds = element.getBoundingClientRect();
-      if (bounds.height > 0 && bounds.top <= parseFloat(getComputedStyle(element).top) + 1 && element.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
+      if (!target.closest("dialog[open]") && bounds.height > 0 && bounds.top <= parseFloat(getComputedStyle(element).top) + 1 && element.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
         const focused = target.getBoundingClientRect();
         if (focused.top < bounds.bottom + 12) window.scrollBy({ top: focused.top - bounds.bottom - 12, behavior: "instant" });
       }

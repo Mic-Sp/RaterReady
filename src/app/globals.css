@@ -845,3 +845,23 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 @media print {
   .capstone-exam { display: none !important; }
 }
+
+.research-tool { display: flex; justify-content: flex-end; margin-block: .75rem; }
+.research-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0; width: min(100%, 31rem); max-width: 100%;
+  height: 100dvh; max-height: 100dvh; padding: var(--space-card); overflow-y: auto;
+  overscroll-behavior: contain; overflow-wrap: anywhere; background: var(--surface-card);
+  color: var(--ink); border-inline-start: 1px solid var(--border); box-shadow: var(--shadow-md);
+}
+.research-drawer::backdrop { background: var(--overlay); }
+.research-drawer header, .research-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.research-drawer header { justify-content: space-between; }
+.research-drawer h2 { font-size: 1.25rem; font-weight: 700; }
+.research-drawer form, .research-results { display: grid; gap: .75rem; margin-block: 1rem; }
+.research-drawer input { width: 100%; padding: .5rem; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: .35rem; }
+.research-drawer summary { cursor: pointer; padding-block: .25rem; }
+.research-drawer dt, .research-results h3 { font-weight: 700; }
+.research-results li { padding-block: .75rem; border-top: 1px solid var(--border); }
+.research-results p, .research-drawer dd { margin-bottom: .5rem; }
+.capstone-exam[data-shielded] .research-drawer { visibility: hidden; }
+.capstone-exam[data-shielded] .research-drawer::backdrop { background: transparent; }

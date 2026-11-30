@@ -1,5 +1,6 @@
 "use client";
 
+import { ResearchDrawer } from "../../components/research-drawer";
 import { DemoBadge, SyntheticText } from "../../components/demo-badge";
 
 import Link from "next/link";
@@ -110,6 +111,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     <p>Blueprint version {session.current.blueprintVersion} · scoring policy version {session.current.scoringPolicyVersion}. G1–G6 are RaterReady’s internal Generalist competency identifiers.</p>
     {remaining <= 300 && <p role="status" className="form-error"><SyntheticText>{remaining === 0 ? "Checking expiry with the server. Editing is paused." : remaining <= 60 ? "One minute or less remains. Only server-confirmed saves are retained." : "Five minutes or less remain."}</SyntheticText></p>}
     {session.clockError && <p className="form-error" role="status">Server status could not be refreshed. The fixed deadline still applies.</p>}
+    <ResearchDrawer attemptId={session.current.id} />
     <CapstoneSaveStatus session={session} />
     {session.blocked === "CONFLICT" || session.blocked === "INVALID" ? <button className="secondary-button" type="button" onClick={session.reloadServerDraft}>Reload the server draft (replaces unsaved local edits)</button> : session.blocked && <button className="secondary-button" type="button" onClick={() => { void session.retrySave(); }}>Retry saving</button>}
     <p>Slot {active + 1} of 6 · {completed} complete</p><nav aria-label="Qualification Exam scenario slots"><ol className="exam-slot-nav">{initial.slots.map((item, index) => <li key={item.position}>

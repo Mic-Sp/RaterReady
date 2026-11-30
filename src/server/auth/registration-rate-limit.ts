@@ -89,9 +89,18 @@ export async function consumeLoginBudget(db: PrismaClient, identifier: string, i
 
 /** Limit admitted activity requests per learner without a shared quota between learners. */
 export async function consumeActivityBudget(db: PrismaClient, userId: string, secret: string) {
-  const key = createHmac("sha256", secret).update(`activity:${userId}`).digest("hex");
+  return consumeLearnerBudget(db, userId, secret, "activity", 30);
+}
+
+/** Admit up to 20 research requests per learner per 15-minute database window across all workspaces. */
+export async function consumeResearchBudget(db: PrismaClient, userId: string, secret: string) {
+  return consumeLearnerBudget(db, userId, secret, "research", 20);
+}
+
+async function consumeLearnerBudget(db: PrismaClient, userId: string, secret: string, namespace: string, limit: number) {
+  const key = createHmac("sha256", secret).update(`${namespace}:${userId}`).digest("hex");
   return db.$transaction(async (tx) => {
-    if (!await spend(tx, key, 30)) return false;
+    if (!await spend(tx, key, limit)) return false;
     await pruneExpired(tx, key);
     return true;
   });

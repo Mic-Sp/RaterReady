@@ -1,5 +1,6 @@
 "use client";
 
+import { ResearchDrawer } from "../components/research-drawer";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 
 import Link from "next/link";
@@ -66,6 +67,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
           if (reference) { reference.open = true; reference.querySelector("summary")?.focus(); reference.scrollIntoView({ block: "start" }); }
         }}>Open learning reference</button></>} />
     <p className="eyebrow"><DemoBadge /> · unlimited, untimed practice</p><h1 id="workspace-heading"><SyntheticText rebrand>{scenario.title}</SyntheticText></h1>
+    <ResearchDrawer />
     {technical && <TechnicalPreviewNotice />}
     <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>
     <p>Scenario version {scenario.version} · pinned rubric <SyntheticText>{scenario.rubric.code}</SyntheticText>, version {scenario.rubric.version}</p>
