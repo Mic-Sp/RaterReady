@@ -7,7 +7,19 @@ export const credentialDisclosure = {
 
 /** Minimal private credential controls; the public identifier is a UUIDv4, never an internal primary key. */
 export type CandidateCredential = {
-  credentialCode: string; status: "ACTIVE" | "SUSPENDED" | "REVOKED"; publicShareEnabled: boolean;
+  isDemo: boolean; credentialCode: string; status: "ACTIVE" | "SUSPENDED" | "REVOKED"; publicShareEnabled: boolean;
   track: string; competencies: string[]; issuedAt: string; attemptId: string;
   blueprintVersion: number | null; scoringPolicyVersion: number | null;
 };
+
+/** Construct LinkedIn certification fields from the public verification URL and UTC issuance date. */
+export function linkedInCertificationUrl(record: CandidateCredential, verificationUrl: string) {
+  const date = new Date(record.issuedAt);
+  const url = new URL("https://www.linkedin.com/profile/add");
+  url.search = new URLSearchParams({
+    startTask: "CERTIFICATION_NAME", name: `${record.isDemo ? "DEMO - SYNTHETIC · " : ""}RaterReady Generalist credential`,
+    organizationName: "RaterReady", issueYear: String(date.getUTCFullYear()), issueMonth: String(date.getUTCMonth() + 1),
+    certId: record.credentialCode, certUrl: verificationUrl,
+  }).toString();
+  return url.toString();
+}

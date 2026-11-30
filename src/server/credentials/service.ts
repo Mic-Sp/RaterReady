@@ -10,6 +10,11 @@ import { appealSelect, appealOrder } from "../appeals/projection";
 import { effectiveResult } from "../domain/effective-result";
 
 const codeSchema = z.uuidv4();
+const publicName = z.string().trim().max(64).regex(/^[\p{L}\p{M} .’'-]*$/u);
+const receiptSchema = z.object({
+  credentialCode: codeSchema, competencies: z.array(z.enum(["G1", "G2", "G3", "G4", "G5", "G6"])).length(6),
+  blueprintVersion: z.number().int().positive(), scoringPolicyVersion: z.number().int().positive(),
+});
 const lifecycleSchema = z.object({ status: z.enum(["ACTIVE", "SUSPENDED", "REVOKED"]), reason: z.string().trim().min(1).max(4000) }).strict();
 /** Fresh sole-owner RBAC on every administrative service, independent of page/action guards. */
 async function requireCredentialAdmin() {
@@ -41,7 +46,7 @@ async function lockCredential(tx: Prisma.TransactionClient, code: string) {
   await tx.$queryRaw`SELECT "id" FROM "AssessmentAttempt" WHERE "id" = ${reference.attemptId} FOR UPDATE`;
   await tx.$queryRaw`SELECT "id" FROM "Credential" WHERE "publicSlug" = ${code}::uuid FOR UPDATE`;
   return tx.credential.findUniqueOrThrow({ where: { publicSlug: code }, select: {
-    id: true, status: true, publicShareEnabled: true, attempt: { select: { candidateId: true, candidate: { select: { user: { select: { deletedAt: true } } } } } },
+    id: true, isDemo: true, status: true, publicShareEnabled: true, attempt: { select: { candidateId: true, candidate: { select: { user: { select: { deletedAt: true } } } } } },
   } });
 }
 
@@ -50,17 +55,19 @@ async function lockCredential(tx: Prisma.TransactionClient, code: string) {
  * Ownership is rechecked under locks. Every actual transition appends an immutable audit event
  * in the same transaction. Restricting a credential never erases its owner's sharing preference.
  */
-export async function setCredentialSharing(db: PrismaClient, credentialCode: string, enabled: boolean) {
+export async function setCredentialSharing(db: PrismaClient, credentialCode: string, enabled: boolean, displayName: unknown = "") {
   const candidate = await requireCredentialCandidate();
   const code = codeSchema.parse(credentialCode); z.boolean().parse(enabled);
+  const name = enabled ? publicName.parse(displayName) || null : null;
   return db.$transaction(async (tx) => {
     const record = await lockCredential(tx, code);
     if (record.attempt.candidateId !== candidate.id || record.attempt.candidate.user.deletedAt) throw new AuthorizationError(403);
     if (record.publicShareEnabled === enabled) return;
-    await tx.credential.update({ where: { id: record.id }, data: { publicShareEnabled: enabled } });
+    await tx.credential.update({ where: { id: record.id }, data: { publicShareEnabled: enabled, publicDisplayName: name,
+      publicFields: name ? ["TRACK", "ISSUED_AT", "COMPETENCIES", "DISPLAY_NAME"] : ["TRACK", "ISSUED_AT", "COMPETENCIES"] } });
     await tx.auditEvent.create({ data: { eventKey: `credential:consent:${randomUUID()}`, actorUserId: candidate.id,
       action: "CREDENTIAL_SHARING_CHANGED", targetType: "Credential", targetId: record.id,
-      metadataJson: { demoLabel: "DEMO - SYNTHETIC", credentialCode: code, previous: record.publicShareEnabled, enabled } } });
+      metadataJson: { ...(record.isDemo && { demoLabel: "DEMO - SYNTHETIC" }), credentialCode: code, previous: record.publicShareEnabled, enabled, includesDisplayName: Boolean(name) } } });
   });
 }
 
@@ -90,34 +97,44 @@ export async function changeCredentialStatus(db: PrismaClient, credentialCode: s
       ...(status === "SUSPENDED" ? { suspendedAt: now } : status === "REVOKED" ? { revokedAt: now } : {}) } });
     await tx.auditEvent.create({ data: { eventKey: `credential:lifecycle:${randomUUID()}`, actorUserId: owner.id,
       action: "CREDENTIAL_STATUS_CHANGED", targetType: "Credential", targetId: record.id,
-      metadataJson: { demoLabel: "DEMO - SYNTHETIC", credentialCode: code, previous: record.status, status, reason } } });
+      metadataJson: { ...(record.isDemo && { demoLabel: "DEMO - SYNTHETIC" }), credentialCode: code, previous: record.status, status, reason } } });
   });
 }
 
 /**
  * Anonymous verification returns a strict evidence-only DTO. Status, consent, finalized
  * eligibility and frozen pins are predicates, never explanations for an unavailable code.
- * Candidate names, internal IDs, raw votes, and private audit reasons are never selected.
+ * The account identity stays private. Only an explicitly consented public alias reaches the DTO.
  * Numeric original/revised scores are read only for eligibility and never published.
  * No cache is used: the public route also sets no-store to honor withdrawal immediately.
  */
 export async function getPublicCredential(db: PrismaClient, credentialCode: string) {
   const parsed = codeSchema.safeParse(credentialCode);
   if (!parsed.success) return null;
-  const record = await db.credential.findFirst({ where: { publicSlug: parsed.data, status: "ACTIVE", publicShareEnabled: true, isDemo: true,
+  const record = await db.credential.findFirst({ where: { publicSlug: parsed.data, status: "ACTIVE", publicShareEnabled: true,
     publicFields: { hasEvery: ["TRACK", "ISSUED_AT", "COMPETENCIES"] },
     competencies: { hasEvery: ["G1", "G2", "G3", "G4", "G5", "G6"] }, track: "GENERALIST",
-    attempt: { candidate: { user: { deletedAt: null } }, mode: "CAPSTONE", track: "GENERALIST", status: "FINALIZED", isSyntheticFixture: true,
+    attempt: { candidate: { user: { deletedAt: null } }, mode: "CAPSTONE", track: "GENERALIST", status: "FINALIZED",
       capstoneBlueprintId: { not: null }, scoringPolicyId: { not: null }, reviewCase: { status: "FINALIZED" } } },
     select: {
-      publicSlug: true, issuedAt: true, track: true, competencies: true,
+      attemptId: true, publicDisplayName: true, publicFields: true, isDemo: true, publicSlug: true, issuedAt: true, track: true, competencies: true,
       attempt: { select: { deterministicScore: true, writtenScore: true, finalScore: true,
         appeals: { select: { status: appealSelect.status, disposition: appealSelect.disposition, resolvedDeterministicScore: true, resolvedWrittenScore: true, resolvedFinalScore: true }, orderBy: [...appealOrder] },
         capstoneBlueprint: { select: { version: true } }, scoringPolicy: { select: { version: true } } } },
     },
   });
   if (!record || record.competencies.length !== 6 || !effectiveResult(record.attempt).passed) return null;
-  return { credentialCode: record.publicSlug, status: "ACTIVE" as const, issuedAt: record.issuedAt.toISOString(), track: record.track,
+  // Publish covered competencies and versions only when corroborated by the immutable issuance receipt.
+  const receipt = await db.auditEvent.findUnique({ where: { eventKey: `credential:${record.attemptId}:issued:v1` },
+    select: { action: true, metadataJson: true } });
+  const evidence = receiptSchema.safeParse(receipt?.metadataJson);
+  if (receipt?.action !== "CREDENTIAL_ISSUED" || !evidence.success || evidence.data.credentialCode !== record.publicSlug
+    || evidence.data.blueprintVersion !== record.attempt.capstoneBlueprint?.version
+    || evidence.data.scoringPolicyVersion !== record.attempt.scoringPolicy?.version
+    || !record.competencies.every((code) => evidence.data.competencies.includes(code))) return null;
+  const name = publicName.safeParse(record.publicDisplayName);
+  return { isDemo: record.isDemo, displayName: record.publicFields.includes("DISPLAY_NAME") && name.success ? name.data || null : null,
+    credentialCode: record.publicSlug, status: "ACTIVE" as const, issuedAt: record.issuedAt.toISOString(), track: record.track,
     competencies: record.competencies, blueprintVersion: record.attempt.capstoneBlueprint!.version,
     scoringPolicyVersion: record.attempt.scoringPolicy!.version };
 }

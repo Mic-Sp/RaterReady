@@ -78,7 +78,7 @@ export default async function AdminConsolePage() {
     <section id="credentials" className="learning-section" aria-labelledby="credential-inventory-heading" tabIndex={-1}><h2 id="credential-inventory-heading">Issued credentials</h2>
       <p>Showing the latest {credentials.length} issued credentials (up to 100). Sharing preferences are retained during suspension or revocation. Reinstatement restores public visibility only if the candidate still consents.</p>
       {!credentials.length ? <p>No credentials have been issued yet.</p> : <ul className="practice-catalog">{credentials.map((record) => <li key={record.credentialCode}>
-        <h3><SyntheticText>{record.candidateName}</SyntheticText> · RaterReady Generalist credential</h3><CredentialDisclosures />
+        <h3><SyntheticText>{record.candidateName}</SyntheticText> · RaterReady Generalist credential</h3><CredentialDisclosures isDemo={record.isDemo} />
         <p>Credential code: <SyntheticText>{record.credentialCode}</SyntheticText></p><p>Attempt reference: <SyntheticText>{record.attemptId}</SyntheticText></p>
         <p>Status: <SyntheticText>{record.status}</SyntheticText> · Sharing: <SyntheticText>{record.publicShareEnabled ? "Enabled" : "Disabled"}</SyntheticText></p>
         <p>Issued: <time dateTime={record.issuedAt}><SyntheticText>{reviewTimestamp(record.issuedAt)}</SyntheticText></time></p>

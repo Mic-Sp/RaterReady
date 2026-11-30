@@ -46,7 +46,7 @@ test("public broken links get the branded 404 while credential lookups keep the 
   expect((await page.goto("/verify/broken/path"))?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   const verification = await page.goto("/verify/00000000-0000-4000-8000-000000000000");
-  expect(verification?.status()).toBe(200);
+  expect(verification?.status()).toBe(404);
   expect(verification?.headers()["cache-control"]).toContain("no-store");
   await expect(page.getByRole("heading", { name: "Credential unavailable" })).toBeVisible();
   const learning = page.getByRole("region", { name: "Learn with RaterReady" });

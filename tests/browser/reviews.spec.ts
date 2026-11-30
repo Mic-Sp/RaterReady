@@ -15,9 +15,9 @@ async function signIn(page: Page, account: "admin-michael" | "demo-marcus") {
 }
 
 /** Includes contrast and WCAG 2.2 AA; keyboard and zoom/reflow assertions supplement axe. */
-async function accessible(page: Page) {
+async function accessible(page: Page, hasSyntheticContent = true) {
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
-  await expectSyntheticBadges(page);
+  if (hasSyntheticContent) await expectSyntheticBadges(page);
 }
 
 /** Trusted local fixture pins boundary subtotals before locking submission; no production endpoint accepts totals. */
@@ -162,21 +162,40 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         try {
           const verifyPath = `/verify/${credential.publicSlug}`;
           const privateResponse = await verification.goto(verifyPath);
-          expect(privateResponse?.status()).toBe(200); expect(privateResponse?.headers()["cache-control"]).toContain("no-store");
+          expect(privateResponse?.status()).toBe(404); expect(privateResponse?.headers()["cache-control"]).toContain("no-store");
           await expect(verification.getByRole("heading", { name: "Credential unavailable", exact: true })).toBeVisible();
           const unavailable = await verification.locator("main").innerHTML();
           for (const unknown of [randomUUID(), "not-a-credential-code"]) {
-            await verification.goto(`/verify/${unknown}`);
+            expect((await verification.goto(`/verify/${unknown}`))?.status()).toBe(404);
             expect(await verification.locator("main").innerHTML()).toBe(unavailable);
           }
-          await accessible(verification);
+          await accessible(verification, false);
           const enable = candidate.getByRole("button", { name: "Enable public verification", exact: true });
+          await candidate.getByLabel("Public display name", { exact: false }).fill("River Lane");
           await enable.focus(); await candidate.keyboard.press("Enter");
           await expect(candidate.getByRole("button", { name: "Disable public verification", exact: true })).toBeVisible();
+          await candidate.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+          await candidate.getByRole("button", { name: "Copy verification link" }).click();
+          await expect(candidate.getByText("Verification link copied.")).toBeVisible();
+          const url = new URL(verifyPath, candidate.url()).href;
+          expect(await candidate.evaluate(() => navigator.clipboard.readText())).toBe(url);
+          const linkedin = new URL((await candidate.getByRole("link", { name: "Add to LinkedIn" }).getAttribute("href"))!);
+          expect(linkedin.searchParams.get("certUrl")).toBe(url);
           await verification.goto(verifyPath);
+          await expect(verification.getByText("River Lane", { exact: true })).toBeVisible();
+          const imageUrl = (await verification.locator('meta[property="og:image"]').getAttribute("content"))!;
+          const preview = await verification.request.get(imageUrl);
+          expect(preview.status()).toBe(200);
+          expect(preview.headers()["content-type"]).toContain("image/png");
+          expect((await preview.body()).subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+          for (const colorScheme of ["light", "dark"] as const) {
+            await verification.emulateMedia({ colorScheme });
+            await expect(verification.locator("html")).toHaveAttribute("data-theme", colorScheme);
+            await accessible(verification);
+          }
           await expect(verification.getByRole("heading", { name: "Verified Generalist Qualification Exam evidence", exact: true })).toBeVisible();
           await expect(verification.getByText("DEMO - SYNTHETIC / PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
-          await expect(verification.locator(".certificate-metadata > div")).toHaveCount(6);
+          await expect(verification.locator(".certificate-metadata > div")).toHaveCount(7);
           await expect(verification.locator(".verification-certificate")).toHaveCSS("border-top-width", "5px");
           await expect(verification.getByText(/not an external industry standard/)).toBeVisible();
           await expect(verification.getByText(/unproctored browser-based assessment/)).toBeVisible();
@@ -209,7 +228,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
           for (const next of ["SUSPENDED", "ACTIVE", "REVOKED", "ACTIVE"] as const) {
             await status.selectOption(next); await reason.fill(`DEMO - SYNTHETIC: owner lifecycle reason for ${next}.`); await save.click();
             await expect.poll(async () => (await db.credential.findUniqueOrThrow({ where: { id: credential.id } })).status).toBe(next);
-            await verification.reload();
+            expect((await verification.reload())?.status()).toBe(next === "ACTIVE" ? 200 : 404);
+            if (next === "REVOKED") expect((await verification.request.get(imageUrl)).status()).toBe(404);
             if (next === "ACTIVE") await expect(verification.getByRole("heading", { name: "Verified Generalist Qualification Exam evidence", exact: true })).toBeVisible();
             else expect(await verification.locator("main").innerHTML()).toBe(unavailable);
           }

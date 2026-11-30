@@ -762,3 +762,6 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 .feedback-dialog h2 { font-size: 1.35rem; font-weight: 700; }
 .feedback-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
 .feedback-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.credential-copy-status { overflow-wrap: anywhere; }
+.credential-copy-status:empty { margin: 0; }

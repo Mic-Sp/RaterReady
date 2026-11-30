@@ -18,8 +18,10 @@ export async function expectSyntheticBadges(page: Page) {
   expect(await badges.evaluateAll((elements) => elements.flatMap((element) => {
     const style = getComputedStyle(element);
     // A badge that is itself a navigation flex item is blockified to computed display:flex by the browser.
+    const dark = document.documentElement.dataset.theme === "dark";
     const valid = ["inline-flex", "flex"].includes(style.display) && style.borderTopStyle === "solid" && style.borderTopWidth === "2px"
-      && style.backgroundColor === "rgb(255, 240, 194)" && style.color === "rgb(99, 55, 4)";
+      && style.backgroundColor === (dark ? "rgb(58, 46, 29)" : "rgb(255, 240, 194)")
+      && style.color === (dark ? "rgb(246, 210, 138)" : "rgb(99, 55, 4)");
     return valid ? [] : [{ label: element.textContent, display: style.display, border: style.borderTopWidth, background: style.backgroundColor, color: style.color }];
   }))).toEqual([]);
 }

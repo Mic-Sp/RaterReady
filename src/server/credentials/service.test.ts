@@ -10,16 +10,20 @@ beforeEach(() => vi.resetAllMocks());
 describe("credential service privacy and RBAC", () => {
   it("never selects candidate names, primary keys or review details for public verification", async () => {
     const code = randomUUID();
-    const findFirst = vi.fn().mockResolvedValue({ publicSlug: code, issuedAt: new Date("2026-11-23T12:00:00Z"), track: "GENERALIST", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"],
+    const findFirst = vi.fn().mockResolvedValue({ publicSlug: code, publicFields: ["DISPLAY_NAME"], publicDisplayName: "Public Alias", issuedAt: new Date("2026-11-23T12:00:00Z"), track: "GENERALIST", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"],
       attempt: { capstoneBlueprint: { version: 1 }, scoringPolicy: { version: 2 }, appeals: [], deterministicScore: new Prisma.Decimal(80), writtenScore: new Prisma.Decimal(5), finalScore: new Prisma.Decimal(85) } });
-    const db = { credential: { findFirst } } as unknown as PrismaClient;
+    const receipt = { credentialCode: code, competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], blueprintVersion: 1, scoringPolicyVersion: 2 };
+    const findUnique = vi.fn().mockResolvedValue({ action: "CREDENTIAL_ISSUED", metadataJson: receipt });
+    const db = { credential: { findFirst }, auditEvent: { findUnique } } as unknown as PrismaClient;
     const view = await getPublicCredential(db, code);
-    expect(view).toMatchObject({ credentialCode: code, status: "ACTIVE", blueprintVersion: 1, scoringPolicyVersion: 2 });
+    expect(view).toMatchObject({ displayName: "Public Alias", credentialCode: code, status: "ACTIVE", blueprintVersion: 1, scoringPolicyVersion: 2 });
     const select = JSON.stringify(findFirst.mock.calls[0][0].select);
     for (const secret of ["candidate", "name", '"id":true', "rationale", "rawVoteJson"]) expect(select).not.toContain(secret);
     expect(JSON.stringify(view)).not.toContain("finalScore");
     expect(findFirst.mock.calls[0][0].where).toMatchObject({ status: "ACTIVE", publicShareEnabled: true,
       attempt: { status: "FINALIZED", mode: "CAPSTONE", track: "GENERALIST" } });
+    findUnique.mockResolvedValue(null);
+    expect(await getPublicCredential(db, code)).toBeNull();
     expect(mocks.candidate).not.toHaveBeenCalled(); expect(mocks.admin).not.toHaveBeenCalled();
   });
   it("uses the same null result for malformed, unknown and restricted codes", async () => {
@@ -43,6 +47,7 @@ describe("credential service privacy and RBAC", () => {
     mocks.candidate.mockResolvedValue({ role: "CANDIDATE", id: "candidate" });
     for (const reason of [undefined, "", " \n\t "]) await expect(changeCredentialStatus(db, randomUUID(), { status: "REVOKED", reason })).rejects.toThrow();
     await expect(setCredentialSharing(db, randomUUID(), "false" as unknown as boolean)).rejects.toThrow();
+    await expect(setCredentialSharing(db, randomUUID(), true, "private@example.invalid")).rejects.toThrow();
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 });

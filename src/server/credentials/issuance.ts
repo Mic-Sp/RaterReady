@@ -16,7 +16,7 @@ import { effectiveResult } from "../domain/effective-result";
 export async function issueCredentialForFinalizedPass(tx: Prisma.TransactionClient, attemptId: string, actorUserId: string) {
   await tx.$queryRaw`SELECT "id" FROM "AssessmentAttempt" WHERE "id" = ${attemptId} FOR UPDATE`;
   const attempt = await tx.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId }, select: {
-    candidate: { select: { user: { select: { deletedAt: true } } } },
+    candidate: { select: { user: { select: { deletedAt: true, isSyntheticFixture: true } } } },
     mode: true, track: true, status: true, passed: true, finalScore: true, finalizedAt: true, isSyntheticFixture: true,
     deterministicScore: true, writtenScore: true, appeals: { select: appealSelect, orderBy: [...appealOrder] },
     capstoneBlueprint: { select: { version: true } }, scoringPolicy: { select: { version: true } }, reviewCase: { select: { status: true } },
@@ -31,13 +31,15 @@ export async function issueCredentialForFinalizedPass(tx: Prisma.TransactionClie
   // PostgreSQL now() is anchored to transaction start, which can precede finalization;
   // use the database's current clock so issuance never appears to predate the finalized pass.
   const issuedAt = await capstoneDatabaseNow(tx);
+  const isDemo = attempt.candidate.user.isSyntheticFixture;
+  const demoLabel = isDemo ? "DEMO - SYNTHETIC" : "Closed Alpha";
   const credential = await tx.credential.create({ data: { attemptId, publicSlug: randomUUID(), track: "GENERALIST",
     competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], status: "ACTIVE", publicShareEnabled: false,
-    issuedAt, isDemo: true, demoLabel: "DEMO - SYNTHETIC", publicFields: ["TRACK", "ISSUED_AT", "COMPETENCIES"] } });
+    issuedAt, isDemo, demoLabel, publicFields: ["TRACK", "ISSUED_AT", "COMPETENCIES"] } });
   // A failed audit append rolls back issuance and finalization together; raw judging records are never changed.
   await tx.auditEvent.create({ data: { eventKey: `credential:${attemptId}:issued:v1`, actorUserId,
     action: "CREDENTIAL_ISSUED", targetType: "Credential", targetId: credential.id, createdAt: issuedAt,
-    metadataJson: { demoLabel: "DEMO - SYNTHETIC", credentialCode: credential.publicSlug, attemptId,
+    metadataJson: { demoLabel, credentialCode: credential.publicSlug, attemptId,
       competencies: credential.competencies, blueprintVersion: attempt.capstoneBlueprint!.version,
       scoringPolicyVersion: attempt.scoringPolicy!.version, issuedAt: credential.issuedAt.toISOString(), publicShareEnabled: false } } });
   return credential;

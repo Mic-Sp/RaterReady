@@ -1842,7 +1842,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect((await listAdminCredentials(prisma)).some((c) => c.credentialCode === code)).toBe(true);
     expect(await getPublicCredential(prisma, code)).toBeNull(); expect(await getPublicCredential(prisma, randomUUID())).toBeNull();
     await Promise.all([setCredentialSharing(prisma, code, true), setCredentialSharing(prisma, code, true)]);
-    expect(await getPublicCredential(prisma, code)).toEqual({ credentialCode: code, status: "ACTIVE", issuedAt: credential.issuedAt.toISOString(),
+    expect(await getPublicCredential(prisma, code)).toEqual({ isDemo: true, displayName: null, credentialCode: code, status: "ACTIVE", issuedAt: credential.issuedAt.toISOString(),
       track: "GENERALIST", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], blueprintVersion: 2, scoringPolicyVersion: 1 });
     await setCredentialSharing(prisma, code, false); expect(await getPublicCredential(prisma, code)).toBeNull();
     await setCredentialSharing(prisma, code, true);
@@ -1912,8 +1912,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(learner.id).toBe(id);
     const token = await prisma.$transaction(tx => issueAuthToken(tx, id, "PASSWORD_RESET"));
     const credential = await prisma.credential.findUniqueOrThrow({ where: { attemptId: attempt } });
-    await setCredentialSharing(prisma, credential.publicSlug, true);
-    expect(await getPublicCredential(prisma, credential.publicSlug)).not.toBeNull();
+    await setCredentialSharing(prisma, credential.publicSlug, true, "River Lane");
+    expect(await getPublicCredential(prisma, credential.publicSlug)).toMatchObject({ displayName: "River Lane" });
     const receipts = await prisma.aiGradingReceipt.findMany({ where: { attemptId: attempt }, orderBy: { id: "asc" } });
     const feedback = await prisma.testerFeedback.create({ data: { userId: id, category: "IDEA", message: "Add examples", path: "/learn", browser: "Firefox" } });
     const before = await getSiteTelemetry(prisma);
