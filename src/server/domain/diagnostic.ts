@@ -1,5 +1,5 @@
 import "server-only";
-import type { Competency, LearningLevel } from "@prisma/client";
+import type { Competency } from "@prisma/client";
 import { z } from "zod";
 
 export const diagnosticVersion = 2;
@@ -7,10 +7,11 @@ const option = z.enum(["0", "1", "2", "3"]).optional();
 /** Accept only structured synthetic choices; no personal narrative or client scores are collected. */
 export const diagnosticAnswersSchema = z.object({ G1: option, G2: option, G3: option, G4: option, G5: option, G6: option }).strict();
 export type DiagnosticAnswers = z.infer<typeof diagnosticAnswersSchema>;
-/** Read the saved advisory snapshot so earlier versions retain their original feedback. */
+/** Read saved item feedback and apply the current recommendation cap to older snapshots. */
 export const diagnosticFeedbackSchema = z.object({
   answeredCount: z.number().int().min(0).max(6),
-  suggestedLevel: z.enum(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"]).nullable(),
+  suggestedLevel: z.enum(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"]).nullable()
+    .transform((level) => level === "ADVANCED" ? "INTERMEDIATE" : level),
   items: z.array(z.object({
     competency: z.enum(["G1", "G2", "G3", "G4", "G5", "G6"]),
     outcome: z.enum(["Shown in this task", "Worth exploring", "Not observed"]),
@@ -56,7 +57,7 @@ const guidance = {
   },
 } satisfies Record<Competency, { shown: string; focus: string; unobserved: string }>;
 
-/** Advisory sampling only: no pass/fail, no capstone threshold changes, no credentials or level assignment. */
+/** Evaluate multiple-choice samples and suggest Foundations or Intermediate without assigning a level. */
 export function evaluateDiagnostic(answers: DiagnosticAnswers): DiagnosticFeedback {
   let shown = 0;
   let answeredCount = 0;
@@ -70,6 +71,6 @@ export function evaluateDiagnostic(answers: DiagnosticAnswers): DiagnosticFeedba
     }
     return { competency, outcome: "Worth exploring" as const, message: guidance[competency].focus };
   });
-  const suggestedLevel: LearningLevel | null = answeredCount === 0 ? null : shown === items.length ? "ADVANCED" : shown >= 4 ? "INTERMEDIATE" : "FOUNDATIONS";
+  const suggestedLevel = answeredCount === 0 ? null : shown >= 4 ? "INTERMEDIATE" : "FOUNDATIONS";
   return { answeredCount, suggestedLevel, items };
 }

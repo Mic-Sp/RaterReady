@@ -31,10 +31,10 @@ describe("advisory diagnostic boundaries", () => {
     expect(result).not.toHaveProperty("finalScore");
   });
 
-  it("gives competency-specific feedback and an advisory advanced suggestion for the full synthetic sample", () => {
+  it("gives six strong signals and caps the suggestion at Intermediate for a perfect sample", () => {
     const result = evaluateDiagnostic(aligned);
     expect(result.answeredCount).toBe(6);
-    expect(result.suggestedLevel).toBe("ADVANCED");
+    expect(result.suggestedLevel).toBe("INTERMEDIATE");
     expect(result.items.every((item) => item.outcome === "Shown in this task")).toBe(true);
   });
 
@@ -58,7 +58,7 @@ describe("advisory diagnostic boundaries", () => {
   });
 
   it.each([[0, "FOUNDATIONS"], [1, "FOUNDATIONS"], [2, "FOUNDATIONS"], [3, "FOUNDATIONS"],
-    [4, "INTERMEDIATE"], [5, "INTERMEDIATE"], [6, "ADVANCED"]] as const)(
+    [4, "INTERMEDIATE"], [5, "INTERMEDIATE"], [6, "INTERMEDIATE"]] as const)(
     "recommends the expected level for %s aligned choices out of six", (count, level) => {
       const answers: DiagnosticAnswers = { ...distractors, ...Object.fromEntries(Object.entries(aligned).slice(0, count)) };
       expect(evaluateDiagnostic(answers).suggestedLevel).toBe(level);

@@ -13,14 +13,16 @@ describe("non-certifying advisory scorecard", () => {
   it.each([
     [{ G1: "1" }, "Foundations", "one rubric criterion at a time"],
     [{ G1: "2", G2: "1", G3: "3", G4: "0", G5: "2" }, "Intermediate Practice", "balancing several criteria"],
-    [{ G1: "2", G2: "1", G3: "3", G4: "0", G5: "2", G6: "1" }, "Advanced Calibration", "valid ties and alternate conclusions"],
+    [{ G1: "2", G2: "1", G3: "3", G4: "0", G5: "2", G6: "1" }, "Intermediate Practice", "balancing several criteria"],
   ] as const)("explains the suggested level without fixing placement: %s", (answers, title, explanation) => {
     render(<AdvisoryScorecard feedback={evaluateDiagnostic(answers)} />);
     const summary = within(screen.getByRole("region", { name: "Suggested Starting Level" }));
-    expect(summary.getByText(title)).toBeDefined();
+    expect(summary.getByText(title, { exact: true })).toBeDefined();
     expect(summary.getByText(explanation, { exact: false })).toBeDefined();
     expect(summary.getByText("switch anytime", { exact: false })).toBeDefined();
     expect(summary.getByText("Completed learning stays saved.", { exact: false })).toBeDefined();
+    expect(summary.getByText("suggests up to Intermediate Practice", { exact: false })).toBeDefined();
+    expect(summary.getByRole("link", { name: "browse advanced scenarios in Practice" }).getAttribute("href")).toBe("/practice?level=ADVANCED");
     expect(summary.getByRole("link", { name: "Choose your starting level" }).getAttribute("href")).toBe("#choose-level-heading");
   });
 

@@ -1,4 +1,4 @@
-import type { Competency, LearningLevel } from "@prisma/client";
+import type { Competency } from "@prisma/client";
 import type { DiagnosticFeedback } from "../server/domain/diagnostic";
 import { generalistPracticeCompetencies } from "./generalist-competencies";
 import { practiceLessonSlots } from "./learning-content";
@@ -7,8 +7,7 @@ import { practiceLessonSlots } from "./learning-content";
 export const advisoryLevelDescriptions = {
   FOUNDATIONS: "Build a comfortable routine for reading tasks, applying one rubric criterion at a time, and checking supplied evidence.",
   INTERMEDIATE: "Practice balancing several criteria, comparing defensible judgments, and explaining how evidence supports your choice.",
-  ADVANCED: "Explore ambiguity, valid ties and alternate conclusions while keeping your judgments grounded in the rubric.",
-} satisfies Record<LearningLevel, string>;
+} satisfies Record<NonNullable<DiagnosticFeedback["suggestedLevel"]>, string>;
 
 /** Map server-evaluated samples to current practice cards; only an observed aligned response is a strong signal. Unanswered is never incorrect. */
 export function diagnosticScorecardItems(feedback: DiagnosticFeedback) {

@@ -190,7 +190,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
 });
 
 for (const [correctCount, expectedLevel] of [
-  [3, "Foundations"], [4, "Intermediate Practice"], [5, "Intermediate Practice"], [6, "Advanced Calibration"],
+  [3, "Foundations"], [4, "Intermediate Practice"], [5, "Intermediate Practice"], [6, "Intermediate Practice"],
 ] as const) {
   test(`recommends ${expectedLevel} at ${correctCount} of 6 without assigning a level`, async ({ page }) => {
     const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
@@ -203,12 +203,23 @@ for (const [correctCount, expectedLevel] of [
         await page.getByRole("group", { name: new RegExp(`^G${index + 1}`) }).getByRole("radio").nth(choice).check();
       }
       await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
-      await expect(page.getByRole("region", { name: "Suggested Starting Level", exact: true })).toContainText(expectedLevel);
+      const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
+      await expect(summary.getByText(expectedLevel, { exact: true })).toBeVisible();
       await expect(page.getByText("Strong signal", { exact: true })).toHaveCount(correctCount);
       await expect(page.getByRole("button", { name: /^Choose (Foundations|Intermediate Practice|Advanced Calibration)$/ })).toHaveCount(3);
-      const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
+      const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, include: { diagnostic: true } });
       expect(profile.selectedLevel).toBe("FOUNDATIONS");
       expect(profile.onboardingCompletedAt).toBeNull();
+      expect(profile.diagnostic?.suggestedLevel).toBe(correctCount < 4 ? "FOUNDATIONS" : "INTERMEDIATE");
+
+      if (correctCount === 6) {
+        await summary.getByRole("link", { name: "browse advanced scenarios in Practice" }).click();
+        await expect(page).toHaveURL("/practice?level=ADVANCED");
+        await expect(page.getByLabel("Scenario difficulty")).toHaveValue("ADVANCED");
+        await page.goto("/diagnostic");
+        await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
+        await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
+      }
     } finally { await db.$disconnect(); }
   });
 }
@@ -227,7 +238,7 @@ test("restarts an older question bank draft and preserves completed historical f
     await expect(page.getByRole("main").getByRole("status")).toContainText("a fresh set of selections");
     await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
 
-    // In v1, five aligned choices earned an Advanced suggestion. The stored snapshot still describes that attempt.
+    // The current cap applies to older suggestions while the saved item feedback still describes the original attempt.
     const message = "You connected the notebook total to the supplied record and calculation.";
     const feedbackJson = { answeredCount: 5, suggestedLevel: "ADVANCED", items: diagnosticTasks.map(({ competency }) => ({
       competency, outcome: competency === "G6" ? "Not observed" : "Shown in this task", message: competency === "G4" ? message : "Historical synthetic sample.",
@@ -237,7 +248,7 @@ test("restarts an older question bank draft and preserves completed historical f
     } });
     await db.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "COMPLETED" } });
     await page.goto("/diagnostic");
-    await expect(page.getByRole("region", { name: "Suggested Starting Level" })).toContainText("Advanced Calibration");
+    await expect(page.getByRole("region", { name: "Suggested Starting Level" }).getByText("Intermediate Practice", { exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "G3 Factual Verification" })).toContainText(message);
     await expect(page.getByRole("radio")).toHaveCount(0);
   } finally { await db.$disconnect(); }

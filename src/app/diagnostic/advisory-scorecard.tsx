@@ -17,7 +17,8 @@ export function AdvisoryScorecard({ feedback }: { feedback: DiagnosticFeedback }
         <p className="advisory-level">{level?.title ?? "Choose any starting level"}</p>
         <p>{feedback.suggestedLevel ? advisoryLevelDescriptions[feedback.suggestedLevel] : "No starting level is suggested without an answered sample. You can choose whichever level feels useful."}</p>
         <p>This is a starting point, not a fixed placement. You can choose any level and switch anytime. Completed learning stays saved.</p>
-        <p className="advisory-sample-note">Based on {feedback.answeredCount} of 6 optional responses. A short sample is not proof of mastery.</p>
+        <p className="advisory-sample-note">Based on {feedback.answeredCount} of 6 optional responses. The check suggests up to Intermediate Practice. Written justification and multi-step primary-source research take more than six multiple-choice questions to assess.</p>
+        <p>When you’re ready, you can choose Advanced Calibration or <Link className="inline-link" href="/practice?level=ADVANCED">browse advanced scenarios in Practice</Link>.</p>
       </div>
       {/* Native fragment navigation moves keyboard focus to the level heading as well as scrolling. */}
       <a href="#choose-level-heading" className="primary-button button-link">Choose your starting level</a>
