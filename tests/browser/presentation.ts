@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 /** Measure the shared learner frame and card content edges without depending on page height. */
 export async function learnerFrame(page: Page) {
@@ -48,6 +49,52 @@ export async function expectSyntheticBadges(page: Page) {
       && style.color === (dark ? "rgb(246, 210, 138)" : "rgb(99, 55, 4)");
     return valid ? [] : [{ label: element.textContent, display: style.display, border: style.borderTopWidth, background: style.backgroundColor, color: style.color }];
   }))).toEqual([]);
+  const blocks = page.locator(".synthetic-block:visible");
+  expect(await blocks.evaluateAll((elements) => elements.flatMap((element) => {
+    const row = element.querySelector(":scope > .synthetic-label-row");
+    const pill = row?.querySelector("[data-synthetic-badge]");
+    const body = element.querySelector(":scope > .synthetic-body");
+    const labelBounds = pill?.getBoundingClientRect();
+    const bodyBounds = body?.getBoundingClientRect();
+    const bodyText = body?.textContent?.trimStart() ?? "";
+    const valid = row && pill && row.nextElementSibling === body && labelBounds && bodyBounds
+      && getComputedStyle(row).display === "block" && bodyBounds.top >= labelBounds.bottom
+      && bodyText.length > 0 && !/^[:/·-]\s/.test(bodyText);
+    return valid ? [] : [element.textContent?.slice(0, 120)];
+  }))).toEqual([]);
+}
+
+/** Check named block disclosures at desktop and 200% mobile text in both actual themes. */
+export async function expectSyntheticLayoutInThemes(page: Page, blocks: Locator) {
+  const viewport = page.viewportSize()!;
+  const fontSize = await page.evaluate(() => document.documentElement.style.fontSize);
+  const oldDark = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    for (const mobile of [false, true]) {
+      await page.setViewportSize(mobile ? { width: 320, height: 740 } : { width: 1440, height: 1000 });
+      await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, mobile ? "200%" : "");
+      await expect(blocks.first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await expectSyntheticBadges(page);
+      expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+    }
+  }
+  await page.setViewportSize(viewport);
+  await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
+  await page.emulateMedia({ colorScheme: oldDark ? "dark" : "light" });
+}
+
+/** Each response has one disclosure in its header, before the escaped response body. */
+export async function expectResponseDisclosures(page: Page, count: number) {
+  const responses = page.locator('.workspace-card[data-workspace-section^="response-"]');
+  await expect(responses).toHaveCount(count);
+  for (const response of await responses.all()) {
+    await expect(response.locator('[data-synthetic-badge]')).toHaveCount(1);
+    await expect(response.locator("header .synthetic-body")).toHaveText("Simulated AI output");
+    await expect(response.locator(".response-copy")).not.toContainText("DEMO - SYNTHETIC");
+  }
 }
 
 /** Each learning surface must own a visible header/body and border; task/evidence/rubric cards retain breathing room in DOM order. */

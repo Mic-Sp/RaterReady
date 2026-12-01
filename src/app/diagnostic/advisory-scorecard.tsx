@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { DiagnosticFeedback } from "../../server/domain/diagnostic";
 import { learningLevels } from "../../lib/learning-content";
 import { advisoryLevelDescriptions, diagnosticScorecardItems } from "../../lib/diagnostic-scorecard";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { SyntheticBlock, SyntheticText } from "../components/demo-badge";
 
 /** Server-rendered advisory regions keep summary, six G-area cards and truthfulness disclosures in the same reading order at every width. */
 export function AdvisoryScorecard({ feedback }: { feedback: DiagnosticFeedback }) {
@@ -37,7 +37,7 @@ export function AdvisoryScorecard({ feedback }: { feedback: DiagnosticFeedback }
     </section>)}</div>
     {/* Disclosures remain visible together, rather than repeated in each card or hidden behind a disclosure control. */}
     <aside className="advisory-disclosures" aria-label="Non-certifying advisory feedback">
-      <p><DemoBadge /> <strong>Optional, untimed and non-certifying.</strong> This check never grants a credential or a pass/fail result.</p>
+      <p><SyntheticBlock><strong>Optional, untimed and non-certifying.</strong> This check never grants a credential or a pass/fail result.</SyntheticBlock></p>
       <p>It never waives the 85% passing standard for a finalized Generalist Qualification Exam after owner review, and does not establish exam readiness.</p>
       <p>G1–G6 are RaterReady’s internal Generalist competency identifiers, not an external industry standard.</p>
     </aside>

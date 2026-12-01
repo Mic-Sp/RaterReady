@@ -1,4 +1,5 @@
-import { DemoBadge, SyntheticText } from "../../../components/demo-badge";
+import { DemoBadge, SyntheticBlock, SyntheticText } from "../../../components/demo-badge";
+import { syntheticBody } from "../../../../lib/synthetic-presentation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -81,8 +82,8 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
             {final && <p>Final owner scores: alignment {final.alignment} / 2, evidence & reasoning {final.evidence} / 2, clarity {final.clarity} / 1.</p>}</section>
             {comparison.judges.map((judge) => <section className="response-panel" key={judge.judgeSlot} aria-labelledby={`judge-${prompt.position}-${judge.judgeSlot}`}>
               <h3 id={`judge-${prompt.position}-${judge.judgeSlot}`}>Judge {judge.judgeSlot} · slot {prompt.position}</h3>
-              <p className="simulation-label"><DemoBadge /> · Demonstration grading output</p>
-              {judge.vote ? <><p>Rubric alignment: {judge.vote.alignment} / 2</p><p>Evidence & reasoning: {judge.vote.evidence} / 2</p><p>Clarity: {judge.vote.clarity} / 1</p><p>Rationale: <SyntheticText>{judge.vote.rationale}</SyntheticText></p></>
+              <p className="simulation-label"><SyntheticBlock>Demonstration grading output</SyntheticBlock></p>
+              {judge.vote ? <><p>Rubric alignment: {judge.vote.alignment} / 2</p><p>Evidence & reasoning: {judge.vote.evidence} / 2</p><p>Clarity: {judge.vote.clarity} / 1</p><p>Rationale: <SyntheticText>{syntheticBody(judge.vote.rationale) ?? judge.vote.rationale}</SyntheticText></p></>
                 : <p>Provider status: <SyntheticText>{judge.status}</SyntheticText>. No valid criterion vote is available; this is not an automatic candidate failure.</p>}
               {"modelVersion" in judge && <><p>Model version: <SyntheticText>{judge.modelVersion}</SyntheticText></p><p>Prompt version: <SyntheticText>{judge.promptVersion}</SyntheticText></p></>}
             </section>)}

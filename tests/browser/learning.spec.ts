@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectSyntheticBadges } from "./presentation";
+import { expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { generalistPracticeCompetencies } from "../../src/lib/generalist-competencies";
 import { diagnosticTasks } from "../../src/lib/learning-content";
 
@@ -103,11 +103,13 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await expect(groups).toHaveCount(6);
     for (const { competency, prompt, options } of diagnosticTasks) {
       const group = groups.filter({ has: page.locator(`#${competency}-prompt`) });
-      await expect(group.locator("p")).toHaveText(prompt);
+      await expect(group.locator(".synthetic-label-row")).toHaveText("DEMO - SYNTHETIC");
+      await expect(group.locator(".synthetic-body")).toHaveText(prompt.replace(/^DEMO - SYNTHETIC: /, ""));
       await expect(group.getByRole("radio")).toHaveCount(4);
       for (const option of options) await expect(group.getByRole("radio", { name: option, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("timer")).toHaveCount(0);
+    await expectSyntheticLayoutInThemes(page, page.locator("#G1-prompt .synthetic-block"));
     const taskScopeChoices = page.getByRole("group", { name: /^G1/ }).getByRole("radio");
     await taskScopeChoices.first().focus();
     await page.keyboard.press("ArrowUp");

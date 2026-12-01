@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectSourceFirst } from "./workspace-order";
-import { expectSyntheticBadges } from "./presentation";
+import { expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
 import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
 /** Authenticate normally; config and setup restrict every database operation to a disposable local fixture database. */
@@ -261,6 +261,8 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
       await page.keyboard.press(index === 4 ? "Enter" : "Tab");
     }
     await expect(page.locator("pre code")).toHaveCount(2);
+    await expectResponseDisclosures(page, 2);
+    await expect(page.locator('[data-workspace-section="task"] .synthetic-block')).toBeVisible();
     await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("T5 · Untimed");
     await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
     await expectTechnicalBoundary(page);
@@ -298,7 +300,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByText("Structured practice score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
     await expect(page.getByText(/The simulated owner approves a tie because both solutions satisfy/)).toBeVisible();
-    await expect(page.getByText(scenario.expertExplanation, { exact: true })).toBeVisible();
+    await expect(page.getByText(scenario.expertExplanation.replace(/^DEMO - SYNTHETIC: /, ""), { exact: true })).toBeVisible();
     await expectTechnicalBoundary(page);
     const review = page.getByRole("button", { name: "Review T5 · Comparative Technical Judgment", exact: true });
     await review.press("Enter");

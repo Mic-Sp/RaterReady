@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { syntheticBody } from "../../lib/synthetic-presentation";
 import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
 import { getCandidateOpportunities } from "../../server/opportunities/service";
@@ -73,6 +74,9 @@ export default async function OpportunityQueuePage() {
         const referral = listing.linkType === "PERSONAL_REFERRAL";
         const source = referral ? null : externalOpportunityUrl(listing.sourceUrl);
         const destination = referral ? null : externalOpportunityUrl(listing.url);
+        const labeled = syntheticBody(listing.title) !== null;
+        // A labeled heading covers this listing, including any fixture-prefixed notes.
+        const note = (text: string) => labeled ? syntheticBody(text) ?? text : text;
         return <li key={listing.code}>
           <h3><SyntheticText rebrand>{listing.title}</SyntheticText></h3>
           <p>Organization: <SyntheticText>{listing.organization}</SyntheticText></p>
@@ -81,9 +85,9 @@ export default async function OpportunityQueuePage() {
           {source && <a className="inline-link" href={source} rel="noreferrer">Inspect attributed public source</a>}
           <p>{referral ? "Example checked" : "Last verified"}: <time dateTime={listing.lastVerifiedAt}>{reviewTimestamp(listing.lastVerifiedAt)}</time></p>
           <p>Eligibility notes: <SyntheticText>{listing.eligibilityNote}</SyntheticText></p>
-          <p>Limitations: <SyntheticText>{listing.limitationsNote}</SyntheticText></p>
-          {listing.referralDisclosure && <p>Referral disclosure: <SyntheticText>{listing.referralDisclosure}</SyntheticText></p>}
-          {listing.referralPermissionNote && <p>Permission note: <SyntheticText>{listing.referralPermissionNote}</SyntheticText></p>}
+          <p>Limitations: <SyntheticText>{note(listing.limitationsNote)}</SyntheticText></p>
+          {listing.referralDisclosure && <p>Referral disclosure: <SyntheticText>{note(listing.referralDisclosure)}</SyntheticText></p>}
+          {listing.referralPermissionNote && <p>Permission note: <SyntheticText>{note(listing.referralPermissionNote)}</SyntheticText></p>}
           {referral ? <Link href="/opportunities/referral-demo" className="inline-link">Preview synthetic personal referral</Link>
             : destination ? <a href={destination} className="inline-link" rel="noreferrer">{listing.linkType === "PUBLIC_APPLICATION" ? "Open direct public application (external)" : "Open public information (external)"}</a>
               : <p>Link pending verification</p>}

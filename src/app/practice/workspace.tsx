@@ -73,7 +73,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
       status={<StatusBadge tone={state.savedAt && !dirty && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Pinned rubric version {scenario.rubric.version}. Read the supplied evidence before judging either response.</p>
         <button type="button" className="secondary-button" onClick={openLearningReference}>Open learning reference</button></>} />
-    <p className="eyebrow"><DemoBadge /> · unlimited, untimed practice</p><h1 id="workspace-heading"><SyntheticText rebrand>{scenario.title}</SyntheticText></h1>
+    <p className="eyebrow">Unlimited, untimed practice</p><h1 id="workspace-heading"><SyntheticText rebrand>{scenario.title}</SyntheticText></h1>
     <ResearchDrawer />
     {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
     <p>Scenario version {scenario.version} · pinned rubric <SyntheticText>{scenario.rubric.code}</SyntheticText>, version {scenario.rubric.version}</p>

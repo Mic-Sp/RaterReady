@@ -1,7 +1,7 @@
 "use client";
 
 import { ResearchDrawer } from "../../components/research-drawer";
-import { DemoBadge, SyntheticText } from "../../components/demo-badge";
+import { DemoBadge, SyntheticBlock, SyntheticText } from "../../components/demo-badge";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -89,7 +89,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
         : session.current.writtenGrading === "EVALUATING" ? "Written grading checks are being evaluated. Owner review is required before any final result."
         : session.current.writtenGrading === "AWAITING_OWNER_REVIEW" ? "Written grading checks completed. Awaiting owner review."
         : "Written grading and owner review are pending."}</SyntheticText></p>
-      <p><DemoBadge />: simulated judge outputs do not determine a final result or issue a credential.</p>
+      <p><SyntheticBlock>Simulated judge outputs do not determine a final result or issue a credential.</SyntheticBlock></p>
       {session.clockError && <p>Server status could not be refreshed. Please try again.</p>}
       <button type="button" className="secondary-button" onClick={() => { void session.sync(); }}>Refresh grading status</button>
     </section>}

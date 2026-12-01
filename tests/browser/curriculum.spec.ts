@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { curriculumLessons } from "../../prisma/curriculum-lessons";
 import { learningLevels } from "../../src/lib/learning-content";
-import { expectSyntheticBadges } from "./presentation";
+import { expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
 
 /** Sign in via the real form with the disposable database’s synthetic fixture password. */
@@ -62,7 +62,8 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
         await expect(page.getByRole("heading", { name: content.title, exact: true })).toBeVisible();
         await expect(page.getByRole("region", { name: "Learning objectives" })).toContainText(content.objectives[0]);
         const example = page.getByRole("region", { name: "Worked comparison" });
-        await expect(example.locator("[data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");
+        await expect(example.locator(".synthetic-label-row [data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");
+        if (index === 0 && level.code === "FOUNDATIONS") await expectSyntheticLayoutInThemes(page, example.locator(".synthetic-block"));
         await expect(example).toContainText(content.example.responseA);
         await expect(example).toContainText(content.example.responseB);
         await expect(page.getByRole("link", { name: "Practice this skill" })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}`);

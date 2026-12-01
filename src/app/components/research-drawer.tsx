@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { ResearchEntry } from "../../server/research/search";
 import type { ReaderBlock } from "../../server/research/reader";
-import { DemoBadge } from "./demo-badge";
+import { SyntheticBlock } from "./demo-badge";
 
 const operators = {
   '"exact phrase"': "Keep a quotation or report title together in that order.",
@@ -147,7 +147,7 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
         }
       </form>
       <p role="status">{busy ? "Searching…" : error || (result ? result.entries.length ? `${result.entries.length} ${result.entries.length === 1 ? "result" : "results"}` : "No organic results found." : "")}</p>
-      {result?.offline && <p><DemoBadge /> Offline search examples. Searching a sample of two publisher records.</p>}
+      {result?.offline && <p><SyntheticBlock>Offline search examples. Searching a sample of two publisher records.</SyntheticBlock></p>}
       {result && <ol className="research-results">{result.entries.map((entry) => <li key={entry.link}>
         <span className="competency-tag">{badge(entry.domain)}</span> <span>{entry.domain}</span>
         <h3>{entry.title}</h3><p>{entry.date ?? "Date unavailable"}</p><p>{entry.snippet}</p>

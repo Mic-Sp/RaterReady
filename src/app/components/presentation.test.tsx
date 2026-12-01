@@ -23,18 +23,52 @@ describe("qualification terminology and synthetic presentation", () => {
     expect(badge.hasAttribute("aria-live")).toBe(false);
   });
 
-  it("styles every embedded marker while preserving untrusted prose and escaping markup", () => {
+  it("separates the leading marker and escapes markup while preserving inline markers", () => {
     const text = "DEMO - SYNTHETIC: capstone wording <script>alert(1)</script> DEMO - SYNTHETIC";
     const { container } = render(<p><SyntheticText>{text}</SyntheticText></p>);
-    expect(container.textContent).toBe(text);
+    const label = container.querySelector(".synthetic-label-row");
+    const body = container.querySelector(".synthetic-body");
+    expect(label?.textContent).toBe("DEMO - SYNTHETIC");
+    expect(label?.nextElementSibling).toBe(body);
+    expect(body?.textContent).toBe("capstone wording <script>alert(1)</script> DEMO - SYNTHETIC");
+    expect(body?.querySelector(".synthetic-label-row")).toBeNull();
     expect(container.querySelectorAll('[data-synthetic-badge="true"]')).toHaveLength(2);
     expect(container.querySelector("script")).toBeNull();
   });
 
   it("rebrands stored product/fixture text only when the presentation boundary opts in", () => {
     const { container } = render(<h1><SyntheticText rebrand>DEMO - SYNTHETIC: Generalist capstone blueprint</SyntheticText></h1>);
-    expect(screen.getByRole("heading", { name: "DEMO - SYNTHETIC: Generalist Qualification Exam blueprint" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: /DEMO - SYNTHETIC\s*Generalist Qualification Exam blueprint/ })).toBeDefined();
     expect(container.querySelector('[data-synthetic-badge="true"]')).not.toBeNull();
+  });
+
+  it.each([" - ", ": ", " / ", " "])("removes the leading separator %j without changing the body", (separator) => {
+    const { container } = render(<p><SyntheticText>{`DEMO - SYNTHETIC${separator}Read the source: A - B.`}</SyntheticText></p>);
+    expect(container.querySelector(".synthetic-body")?.textContent).toBe("Read the source: A - B.");
+    expect(container.querySelector("[tabindex], [aria-live]")).toBeNull();
+  });
+
+  it("keeps standalone labels and a marker in the middle of a sentence inline", () => {
+    const text = "This DEMO - SYNTHETIC: label appears in prose.";
+    const { container } = render(<><p><SyntheticText>{text}</SyntheticText></p><SyntheticText>DEMO - SYNTHETIC</SyntheticText></>);
+    expect(container.querySelector(".synthetic-block")).toBeNull();
+    expect(container.querySelector("p")?.textContent).toBe(text);
+    expect(screen.getAllByText("DEMO - SYNTHETIC")).toHaveLength(2);
+  });
+
+  it("preserves punctuation that begins the content instead of separating the marker", () => {
+    const { container } = render(<SyntheticText>DEMO - SYNTHETIC /api returns -2.</SyntheticText>);
+    expect(container.querySelector(".synthetic-body")?.textContent).toBe("/api returns -2.");
+  });
+
+  it("labels Technical code once above the source and preserves indentation and escaping", () => {
+    const code = '  const example = "<script>";\n  return example;';
+    const { container } = render(<ResponseComparison technical responseA={`// DEMO - SYNTHETIC: simulated AI code/text output\r\n${code}`} responseB={code} />);
+    const response = screen.getByRole("region", { name: "Response A" });
+    expect(response.querySelector("code")?.textContent).toBe(code);
+    expect(response.querySelectorAll(".demo-badge")).toHaveLength(1);
+    expect(response.querySelector("header .synthetic-body")?.textContent).toBe("Simulated AI output");
+    expect(container.querySelector("script")).toBeNull();
   });
 
   it("provides distinct named task/evidence/rubric and response cards without changing reading order", () => {
@@ -50,5 +84,10 @@ describe("qualification terminology and synthetic presentation", () => {
       expect(card.querySelector(":scope > .workspace-card-content")).not.toBeNull();
       expect(card.getAttribute("aria-labelledby")).toBeTruthy();
     }
+    for (const response of container.querySelectorAll(".response-panel")) {
+      expect(response.querySelectorAll(".demo-badge")).toHaveLength(1);
+      expect(response.querySelector("header .synthetic-label-row")).not.toBeNull();
+    }
+    expect(screen.getByRole("region", { name: "Response A" }).querySelector(".response-copy")?.textContent).toBe("A");
   });
 });

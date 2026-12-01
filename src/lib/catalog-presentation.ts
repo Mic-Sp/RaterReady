@@ -1,5 +1,6 @@
 import type { Competency } from "@prisma/client";
 import { generalistPracticeCompetencies } from "./generalist-competencies";
+import { syntheticBody } from "./synthetic-presentation";
 
 /** Public card descriptions explain practice areas without suggesting mastery, readiness or certification. */
 export const competencySummaries = {
@@ -13,7 +14,7 @@ export const competencySummaries = {
 
 /** Display-only cleanup moves a leading synthetic marker and known competency prefix into metadata. Stored titles, routes and evaluation content remain intact. */
 export function catalogHeading(title: string) {
-  const clean = title.replace(/^DEMO - SYNTHETIC\s*:\s*/, "").trim();
+  const clean = (syntheticBody(title) ?? title).trim();
   for (const [code, label] of Object.entries(generalistPracticeCompetencies)) {
     const prefix = `${code} ${label} — `;
     if (clean.startsWith(prefix)) return clean.slice(prefix.length) || clean;

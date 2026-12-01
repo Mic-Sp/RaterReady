@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectSourceFirst } from "./workspace-order";
-import { expectSyntheticBadges } from "./presentation";
+import { expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Exercise real authentication, actions and persistence against the config-guarded local test database. */
 async function signIn(page: Page) {
@@ -88,7 +88,8 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
     const initialHtml = await page.content();
     for (const key of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(initialHtml).not.toContain(key);
-    await expect(page.getByText("DEMO - SYNTHETIC · Simulated AI output", { exact: true })).toHaveCount(2);
+    await expectResponseDisclosures(page, 2);
+    await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
     const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
     const b = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
     expect(b!.x).toBeGreaterThan(a!.x); expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
@@ -149,7 +150,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expect(page.getByText("Structured practice score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
     await expect(page.getByText(/The simulated owner approves a tie because both responses are accurate/)).toBeVisible();
-    await expect(page.getByText(scenario.expertExplanation, { exact: true })).toBeVisible();
+    await expect(page.getByText(scenario.expertExplanation.replace(/^DEMO - SYNTHETIC: /, ""), { exact: true })).toBeVisible();
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("practice-results.png"), fullPage: true });
     await page.reload();

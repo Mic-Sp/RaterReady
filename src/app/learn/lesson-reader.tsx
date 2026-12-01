@@ -3,7 +3,7 @@ import type { getCurriculumLessons } from "../../server/learning/service";
 import { learningLevels } from "../../lib/learning-content";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { catalogHeading } from "../../lib/catalog-presentation";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { DemoBadge, SyntheticBlock, SyntheticText } from "../components/demo-badge";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { learningIndependenceNote } from "../components/reading-status";
 import { markLessonComplete } from "../learning/actions";
@@ -39,8 +39,8 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
     </section>
 
     <section className="learning-section lesson-example" aria-labelledby="worked-example-heading" data-worked-example>
-      <div className="learning-section-title"><h2 id="worked-example-heading">Worked comparison</h2><DemoBadge /></div>
-      <p>A fictional task with example responses. Follow how the rubric and evidence support the comparison.</p>
+      <div className="learning-section-title"><h2 id="worked-example-heading">Worked comparison</h2></div>
+      <p><SyntheticBlock>A fictional task with example responses. Follow how the rubric and evidence support the comparison.</SyntheticBlock></p>
       <h3>Task</h3><p>{example.task}</p><h3>Rubric</h3><p>{example.rubric}</p><h3>Supplied source evidence</h3><p>{example.source}</p>
       <div className="lesson-response-grid">
         <section aria-labelledby="example-response-a"><h3 id="example-response-a">Response A · simulated</h3><p>{example.responseA}</p></section>

@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { clearCapstones, setCoverage } from "./capstone-fixture";
-import { expectSyntheticBadges } from "./presentation";
+import { expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Exercise real Credentials sessions; no browser-selected role or synthetic auth endpoint exists. */
 async function signIn(page: Page, account: "admin-michael" | "demo-marcus") {
@@ -85,7 +85,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       for (const field of ["rawVoteJson", "gradingReasons", "answerKeyJson", "allowedAlternativesJson", "finalScoresJson"]) expect(lockedHtml).not.toContain(field);
       await expect(page.getByRole("heading", { name: /^Judge [12] · slot/ })).toHaveCount(0);
       await expect(page.getByRole("heading", { name: /^Frozen written rubric/ })).toHaveCount(3);
-      await expect(page.getByText("DEMO - SYNTHETIC · Simulated AI output", { exact: true })).toHaveCount(6);
+      await expectResponseDisclosures(page, 6);
+      if (passed) await expectSyntheticLayoutInThemes(page, page.locator(".workspace-card-header .synthetic-block"));
       await accessible(page);
       await page.setViewportSize({ width: 320, height: 740 }); await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -107,8 +108,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(page.getByRole("heading", { name: /^Judge [12] · slot/ })).toHaveCount(6);
       await expect(page.getByText("Owner preliminary scores", { exact: true })).toHaveCount(3);
       await expect(page.getByText("Judges agree on every criterion.", { exact: true })).toHaveCount(3);
-      // Badges split rationale markup into spans; verify the unlocked visible prose rather than a contiguous HTML substring.
-      for (const job of jobs) await expect(page.getByText(`Rationale: ${job.rationale!}`, { exact: true }).first()).toBeVisible();
+      // The judge card owns the disclosure for its rationale.
+      for (const job of jobs) await expect(page.getByText(`Rationale: ${job.rationale!.replace(/^DEMO - SYNTHETIC: /, "")}`, { exact: true }).first()).toBeVisible();
       await expect(page.getByText(/^Model version:/)).toHaveCount(6); await expect(page.getByText(/^Prompt version:/)).toHaveCount(6);
       await accessible(page);
       await page.setViewportSize({ width: 320, height: 740 }); await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
@@ -157,7 +158,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         const credential = await db.credential.findUniqueOrThrow({ where: { attemptId: fixture.attempt.id } });
         expect(credential.publicShareEnabled).toBe(false);
         await expect(candidate.getByRole("heading", { name: "Your earned credentials", exact: true })).toBeVisible();
-        await expect(candidate.getByText("DEMO - SYNTHETIC / PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
+        await expect(candidate.getByText("PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
         const anonymous = await browser.newContext(); const verification = await anonymous.newPage();
         try {
           const verifyPath = `/verify/${credential.publicSlug}`;
@@ -194,7 +195,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
             await accessible(verification);
           }
           await expect(verification.getByRole("heading", { name: "Verification & provenance", exact: true })).toBeVisible();
-          await expect(verification.getByText("DEMO - SYNTHETIC / PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
+          await expect(verification.getByText("PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
           await expect(verification.locator(".certificate-competencies li")).toHaveCount(6);
           await expect(verification.getByRole("complementary", { name: "Credential scope" })).toContainText("DEMO - SYNTHETIC");
           expect((await verification.locator(".verification-certificate").boundingBox())!.width).toBeGreaterThan(850);
@@ -286,7 +287,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         await expect(page.getByText("Disposition: Grade upheld", { exact: true })).toBeVisible(); await accessible(page);
         await candidate.goto(`/capstone/${fixture.attempt.id}`);
         await expect(candidate.getByText("Disposition: Grade upheld", { exact: true })).toBeVisible();
-        await expect(candidate.getByText("Owner disposition rationale: DEMO - SYNTHETIC: original rubric and evidence support the current grade.", { exact: true })).toBeVisible();
+        await expect(candidate.getByText("original rubric and evidence support the current grade.", { exact: true })).toBeVisible();
         await candidate.getByLabel("Grading concern", { exact: true }).selectOption("FACTUAL_VERIFICATION");
         await candidate.getByRole("textbox", { name: "Appeal reason and evidence note", exact: true }).fill("DEMO - SYNTHETIC: Additional evidence supports a one-point category correction.");
         await candidate.getByRole("button", { name: "Submit grading appeal", exact: true }).click();

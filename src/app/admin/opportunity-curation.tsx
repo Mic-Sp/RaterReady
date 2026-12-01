@@ -3,11 +3,12 @@ import { externalOpportunityUrl, opportunityIndependenceLimits, opportunityLinkL
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import { StatusBadge } from "../components/status-badge";
 import { OpportunityControls } from "./opportunity-controls";
+import { syntheticBody } from "../../lib/synthetic-presentation";
 
 type Listing = Awaited<ReturnType<typeof listAdminOpportunities>>[number];
 
 function CurationListing({ listing, synthetic }: { listing: Listing; synthetic: boolean }) {
-  const name = listing.title.replace(/^DEMO - SYNTHETIC:\s*/, "");
+  const name = syntheticBody(listing.title) ?? listing.title;
   const source = synthetic ? null : externalOpportunityUrl(listing.sourceUrl);
   const destination = synthetic ? null : externalOpportunityUrl(listing.url);
   return <li><details className="curation-listing">

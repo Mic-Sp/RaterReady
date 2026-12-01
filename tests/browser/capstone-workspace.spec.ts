@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { expectSourceFirst } from "./workspace-order";
-import { expectSyntheticBadges, learnerFrame } from "./presentation";
+import { expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
 
 /** All fixtures use config-guarded local test DBs. Prefer approved-alternative cases to exercise real final-scoring paths. */
 async function prepare(db: PrismaClient, alternatives = false) {
@@ -42,6 +42,8 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
   try {
     const prepared = await prepare(db, true); id = prepared.id;
     const attempt = await start(page, db, id);
+    await expectResponseDisclosures(page, 2);
+    await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
     await expectSourceFirst(page, "Supplied source material", "Pinned evaluation rubric");
     const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, orderBy: { position: "asc" }, include: { scenario: { include: { rubric: true } } } });
     const initialHtml = await page.content();
