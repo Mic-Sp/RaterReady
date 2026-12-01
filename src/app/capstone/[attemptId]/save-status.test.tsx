@@ -45,7 +45,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
     expect(status.getAttribute("data-save-state")).toBe("saved");
     expect(status.textContent).toContain("Saved to server at 12:00:05 UTC");
     expect(status.getAttribute("aria-live")).toBe("polite");
-    expect(document.querySelectorAll('[aria-live="polite"]').length).toBe(1);
+    expect(document.querySelectorAll('.capstone-save-status[aria-live="polite"]').length).toBe(1);
     const inline = screen.getByRole("form", { name: "Slot 1 evaluation" }).querySelector(".capstone-save-status")!;
     expect(inline.textContent).toContain("Saved to server at 12:00:05 UTC");
     expect(inline.hasAttribute("aria-live")).toBe(false);

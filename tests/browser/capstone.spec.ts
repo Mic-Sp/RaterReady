@@ -20,6 +20,10 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     await db.candidateProfile.update({ where: { userId: id }, data: { onboardingCompletedAt: new Date(), timeMultiplier: 1 } });
     await signIn(page, "demo-elena");
     await page.getByRole("link", { name: "View exam readiness", exact: true }).click();
+    const examNote = page.getByRole("region", { name: "Before you start" }).locator(".exam-tools-note");
+    for (const label of ["Stay in this browser tab.", "Fact-Check & Research", "Preview source", "Research scratchpad"]) {
+      await expect(examNote).toContainText(label);
+    }
     await expect(page.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85% · Retakes allowed after 48 hours.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Finish practicing all six areas", exact: true })).toBeVisible();
     await expect(page.getByText("0 of 6 areas practiced", { exact: true })).toBeVisible();
@@ -46,6 +50,8 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     await accessible(page);
     await page.setViewportSize({ width: 320, height: 740 });
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await accessible(page);
     await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
@@ -69,7 +75,6 @@ test("explicit acknowledgment starts one accommodated timer, survives reload/clo
     await expect(page.getByRole("link", { name: "How ready am I?" })).toHaveAttribute("href", "/practice?competency=G1");
     const acknowledgment = page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ });
     const start = page.getByRole("button", { name: "Start Qualification Exam", exact: true });
-    await expect(start).toBeInViewport({ ratio: 1 });
     await expect(start).toHaveAccessibleDescription("The timer starts immediately and cannot be paused.");
     await expect(acknowledgment).not.toBeChecked();
     await expect(start).toBeDisabled();
@@ -80,6 +85,7 @@ test("explicit acknowledgment starts one accommodated timer, survives reload/clo
     await expect(start).toBeEnabled(); await accessible(page);
     await page.keyboard.press("Tab");
     await expect(start).toBeFocused();
+    await expect(start).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Your exam deadline", exact: true })).toBeVisible();
     const attempt = await db.assessmentAttempt.findFirstOrThrow({ where: { candidateId: id, mode: "CAPSTONE" } });

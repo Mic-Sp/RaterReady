@@ -409,6 +409,8 @@ model AssessmentAttempt {
   revision                      Int                  @default(0)
   /// A unique final-submission idempotency token; one submission per attempt.
   submissionKey                 String?              @unique
+  /// Counts admitted exam searches across tabs, independent of browser checkpoints and scoring.
+  researchQueryCount            Int                  @default(0)
   integritySessions             CapstoneIntegritySession[]
   responses                     SubmissionResponse[]
   reviewCase                    ReviewCase?

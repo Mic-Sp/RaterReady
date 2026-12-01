@@ -36,7 +36,7 @@ async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner
   // Stage 1 deliberately does not SELECT triggerReason, gradingReasons, jobs or receipts.
   const attempt = await tx.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId }, select: {
     id: true, mode: true, track: true, status: true, isSyntheticFixture: true, submissionKey: true, submittedAt: true,
-    startedAt: true, integritySessions: { select: { focusLossCount: true, awayMs: true, blockedPasteCount: true, captureShortcutCount: true } },
+    startedAt: true, researchQueryCount: true, integritySessions: { select: { focusLossCount: true, awayMs: true, blockedPasteCount: true, captureShortcutCount: true } },
     deterministicScore: true, reviewCase: { select: reviewSelect },
     appeals: { where: { status: "RESOLVED", disposition: "ADJUSTED" }, select: { id: true }, take: 1 },
     scoringPolicy: { select: { evaluationJudgmentPoints: true, rubricApplicationPoints: true,
@@ -69,7 +69,8 @@ function preliminaryScores(state: ReviewState, owner: AuthIdentity) {
 /** Stage 1 DTO contains only independent task materials and owner work, including no agreement/routing hints. */
 function independentView({ attempt, review, responses, slots }: ReviewState) {
   return { stage: "PRELIMINARY" as const, demoLabel: "DEMO - SYNTHETIC", attemptId: attempt.id, reviewId: review.id,
-    integrity: summarizeIntegrity(attempt.integritySessions, Math.max(0, attempt.submittedAt!.getTime() - attempt.startedAt.getTime())),
+    integrity: { ...summarizeIntegrity(attempt.integritySessions, Math.max(0, attempt.submittedAt!.getTime() - attempt.startedAt.getTime())),
+      researchQueryCount: attempt.researchQueryCount },
     preliminarySavedAt: review.ownerPreliminarySavedAt?.toISOString() ?? null, preliminaryScores: review.ownerPreliminaryJson,
     prompts: responses.map((r) => ({ responseId: r.id, position: r.position,
       writtenPrompt: slots.find((s) => s.position === r.position)!.writtenPrompt!, writtenJustification: r.writtenJustification ?? "",

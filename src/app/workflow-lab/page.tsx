@@ -1,3 +1,4 @@
+import { ResearchDrawer } from "../components/research-drawer";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
@@ -21,6 +22,11 @@ export default async function WorkflowLabPage() {
         <h2 id="workflow-rules-heading">Follow the assessment’s own rules</h2>
         <p>A third-party assessment or employer may restrict browsing, notes, windows or tools. RaterReady does not authorize tools on someone else’s assessment.</p>
       </aside>
+      <aside className="exam-tools-note" aria-labelledby="workflow-exam-tools-heading">
+        <h2 id="workflow-exam-tools-heading">Production setup and the timed exam</h2>
+        <p>In production evaluation, multiple tabs, split-screen windows and an external notes app can help you keep your place when the platform permits them. RaterReady’s timed Qualification Exam keeps research and notes in one tab. Search for primary sources in <strong>Fact-Check &amp; Research</strong>, read available excerpts with <strong>Preview source</strong>, and take notes in the built-in <strong>Research scratchpad</strong>. Scratchpad notes stay in page memory and clear on reload.</p>
+      </aside>
+      <ResearchDrawer />
       <WorkspaceSetup />
       <EvaluationReference
         summary="Reference: The Seven-Step Evaluation Method (taught in the lessons)"

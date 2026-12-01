@@ -33,6 +33,14 @@ test("optional workflow walkthrough supports keyboard setup checks, persistence,
     await expect(page.getByRole("heading", { name: "Workflow Skills Lab", exact: true })).toBeVisible();
     await expect(page.getByText(/Optional five-minute setup guide.*never graded/)).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Follow the assessment’s own rules" })).toContainText("third-party assessment or employer");
+    const examNote = page.getByRole("complementary", { name: "Production setup and the timed exam" });
+    for (const label of ["Fact-Check & Research", "Preview source", "Research scratchpad", "clear on reload"]) {
+      await expect(examNote).toContainText(label);
+    }
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await accessible(page);
+    await page.emulateMedia({ colorScheme: "light" });
     const steps = page.getByRole("navigation", { name: "Setup steps" });
     const step = (number: number) => steps.getByRole("button", { name: new RegExp(`^Step ${number}:`) });
     const next = (number: number) => page.getByRole("button", { name: `Complete & continue to Step ${number}` });

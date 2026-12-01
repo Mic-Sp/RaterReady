@@ -39,12 +39,13 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
     <p className="page-intro">Attempt reference: <SyntheticText>{view.attemptId}</SyntheticText></p>
     <section aria-labelledby="integrity-heading">
       <h2 id="integrity-heading">Session Integrity</h2>
-      <p>Counts and away time combine browser observations across exam tabs. Only the assessment rubric determines the score.</p>
+      <p>Focus, clipboard and shortcut counts combine observations across exam tabs. Research queries count searches accepted by the server. Only the assessment rubric determines the score.</p>
       <dl className="timing-grid">
         <div><dt>Focus losses</dt><dd>{view.integrity.recorded ? view.integrity.focusLossCount : "Unavailable"}</dd></div>
         <div><dt>Total away time</dt><dd>{view.integrity.recorded ? duration(view.integrity.awayMs) : "Unavailable"}</dd></div>
         <div><dt>Blocked paste attempts</dt><dd>{view.integrity.recorded ? view.integrity.blockedPasteCount : "Unavailable"}</dd></div>
         <div><dt>Capture-shortcut triggers</dt><dd>{view.integrity.recorded ? view.integrity.captureShortcutCount : "Unavailable"}</dd></div>
+        <div><dt>Research queries</dt><dd>{view.integrity.researchQueryCount}</dd></div>
         <div><dt>Elapsed exam duration</dt><dd>{duration(view.integrity.elapsedMs)}</dd></div>
       </dl>
     </section>
