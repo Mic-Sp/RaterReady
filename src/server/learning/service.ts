@@ -46,15 +46,17 @@ export async function completeLesson(db: PrismaClient, candidateId: string, leve
   });
 }
 
-/** Start or resume without resetting choices/progress; completed advisory feedback stays immutable. */
+/** Resume current selections or start a fresh draft for the new question bank. Completed feedback stays immutable. */
 export async function startDiagnostic(db: PrismaClient, candidateId: string) {
   return db.$transaction(async (tx) => {
     const existing = await tx.diagnosticSession.findUnique({ where: { candidateId } });
-    if (existing?.status === "COMPLETED") return existing;
-    const session = await tx.diagnosticSession.upsert({ where: { candidateId }, create: { candidateId },
-      update: { status: "IN_PROGRESS", revision: { increment: 1 } } });
+    if (existing?.status === "COMPLETED") return { ...existing, questionBankUpdated: false };
+    const questionBankUpdated = existing !== null && existing.version !== diagnosticVersion;
+    // The option indices identify different answers in the new bank. Bump the revision to invalidate old tabs.
+    const session = await tx.diagnosticSession.upsert({ where: { candidateId }, create: { candidateId, version: diagnosticVersion },
+      update: { status: "IN_PROGRESS", revision: { increment: 1 }, ...(questionBankUpdated ? { version: diagnosticVersion, answersJson: {} } : {}) } });
     await tx.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "IN_PROGRESS" } });
-    return session;
+    return { ...session, questionBankUpdated };
   }, { isolationLevel: "Serializable" });
 }
 
@@ -63,7 +65,7 @@ export async function skipDiagnostic(db: PrismaClient, candidateId: string) {
   return db.$transaction(async (tx) => {
     const session = await tx.diagnosticSession.findUnique({ where: { candidateId } });
     if (session?.status !== "COMPLETED") {
-      await tx.diagnosticSession.upsert({ where: { candidateId }, create: { candidateId, status: "SKIPPED" },
+      await tx.diagnosticSession.upsert({ where: { candidateId }, create: { candidateId, version: diagnosticVersion, status: "SKIPPED" },
         update: { status: "SKIPPED", revision: { increment: 1 } } });
       await tx.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "SKIPPED" } });
     }

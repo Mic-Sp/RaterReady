@@ -859,14 +859,22 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
 
   it("preserves partial selections on skip and rejects a stale tab overwriting skipped state", async () => {
     const session = await startDiagnostic(prisma, candidateId);
-    await saveDiagnostic(prisma, candidateId, { G1: "0" }, session.revision, false);
+    await saveDiagnostic(prisma, candidateId, { G1: "3" }, session.revision, false);
     const saved = await getLearningSnapshot(prisma, candidateId);
-    expect(saved.diagnostic?.answersJson).toEqual({ G1: "0" });
+    expect(saved.diagnostic?.answersJson).toEqual({ G1: "3" });
     await skipDiagnostic(prisma, candidateId);
     await expect(saveDiagnostic(prisma, candidateId, { G1: "1" }, saved.diagnostic!.revision, true)).rejects.toThrow();
     const skipped = await getLearningSnapshot(prisma, candidateId);
     expect(skipped.diagnosticStatus).toBe("SKIPPED");
-    expect(skipped.diagnostic?.answersJson).toEqual({ G1: "0" });
+    expect(skipped.diagnostic?.answersJson).toEqual({ G1: "3" });
+  });
+
+  it("starts an older draft with fresh selections and rejects submissions from the old form", async () => {
+    const draft = { version: 1, status: "IN_PROGRESS", answersJson: { G1: "0" } } as const;
+    const older = await prisma.diagnosticSession.upsert({ where: { candidateId }, create: { candidateId, ...draft }, update: draft });
+    const current = await startDiagnostic(prisma, candidateId);
+    expect(current).toMatchObject({ version: 2, answersJson: {}, questionBankUpdated: true, revision: older.revision + 1 });
+    await expect(saveDiagnostic(prisma, candidateId, { G1: "0" }, older.revision, true)).rejects.toThrow("The skills check changed.");
   });
 
   it("persists advisory placement while allowing overrides and preserving all lesson completions", async () => {
@@ -876,7 +884,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await completeLesson(prisma, candidateId, "FOUNDATIONS", "G1")).toEqual(completion);
     await selectLearningLevel(prisma, candidateId, "ADVANCED");
     const session = await startDiagnostic(prisma, candidateId);
-    const feedback = await saveDiagnostic(prisma, candidateId, { G1: "1", G4: "1" }, session.revision, true);
+    const feedback = await saveDiagnostic(prisma, candidateId, { G1: "1", G4: "0" }, session.revision, true);
     expect(feedback.suggestedLevel).toBe("FOUNDATIONS");
     const cards = diagnosticScorecardItems(feedback);
     expect(cards).toHaveLength(6);

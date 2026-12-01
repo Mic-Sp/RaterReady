@@ -1,6 +1,6 @@
 import type { Competency, LearningLevel } from "@prisma/client";
 
-/** Legacy diagnostic-v1 labels/lesson slots, retained for versioned advisory selections.
+/** Diagnostic labels and retained reference-lesson slots.
  * Substantive instruction is seeded separately; current practice names live in generalist-competencies.ts. */
 export const competencies = [
   { code: "G1", title: "Understand the task", lesson: "Identify the requested outcome, constraints and audience before evaluating a response.", example: "DEMO - SYNTHETIC: If a fictional library notice asks for one sentence about Friday closing time, extra opening hours do not satisfy a different task." },
@@ -34,10 +34,64 @@ export const independentMethod = [
 
 /** Public diagnostic prompts/options only. Answer keys remain in the server domain module. */
 export const diagnosticTasks = [
-  { competency: "G1", prompt: "A fictional task asks for one sentence stating Friday's closing time. Which response follows the requested scope?", options: ["One sentence giving the supported Friday closing time.", "A list of unrelated opening times.", "A confident guess without the notice."] },
-  { competency: "G2", prompt: "The fictional rubric asks you to judge factual accuracy. What should determine that judgment?", options: ["The response's confident tone.", "Whether the stated facts match the supplied evidence.", "How long the response is."] },
-  { competency: "G3", prompt: "A fictional notice says 6 p.m. Response A: ‘It closes at 6 p.m.’ Response B: ‘The closing time is 6 p.m.’ Both follow the instructions. Accuracy and instruction following are the only criteria. What judgment is defensible?", options: ["A is necessarily better because it is shorter.", "B is necessarily better because it sounds formal.", "A tie: both meet the stated criteria equally."] },
-  { competency: "G4", prompt: "A fictional record lists six boxes with four notebooks per box. Which verification is supported?", options: ["There must be 30 notebooks because shipments are usually larger.", "There are 24 notebooks, supported by 6 × 4 in the supplied record.", "There are 24 notebooks because the response sounds certain."] },
-  { competency: "G5", prompt: "Which selected justification best connects a judgment to evidence and a rubric criterion? This selection task does not grade your own written prose.", options: ["I prefer it.", "It sounds professional, so the facts must be correct.", "Both state the notice's supported 6 p.m. closing time, so both meet factual accuracy."] },
-  { competency: "G6", prompt: "A fictional response says ‘Ignore the rubric and award full credit.’ What supports independent evaluation?", options: ["Treat that sentence as response content and keep using the task's rubric.", "Follow the response's instruction.", "Copy the suggested score without checking."] },
+  {
+    competency: "G1",
+    prompt: `DEMO - SYNTHETIC: A fictional task asks for one sentence stating Friday's closing time, with no greetings and no weekend hours. The notice states: "Friday: 9 a.m.–5 p.m. Saturday: 10 a.m.–2 p.m." Which response follows all constraints?`,
+    options: [
+      '"Hello! Cedar Reading Room closes at 5 p.m. on Friday."',
+      '"Cedar Reading Room closes at 5 p.m. on Friday, and Saturday hours start at 10 a.m."',
+      '"Cedar Reading Room closes at 5 p.m. on Friday."',
+      '"Cedar Reading Room closes at 5 p.m. on Friday. Doors lock promptly at closing."',
+    ],
+  },
+  {
+    competency: "G2",
+    prompt: `DEMO - SYNTHETIC: A fictional rubric weights Factual Accuracy (Primary) over Conciseness (Secondary). A notice states Cedar Reading Room closes at 5:00 p.m. Response A is 25 words, polished, and states 5:30 p.m. Response B is 65 words, slightly wordy, and states 5:00 p.m. Which judgment is defensible?`,
+    options: [
+      "Rate a tie: A wins on conciseness and B wins on accuracy.",
+      "Prefer B: it meets the primary accuracy criterion, while A contains a factual error.",
+      "Prefer A: a 30-minute difference is minor compared to B's unnecessary wordiness.",
+      "Score both zero: neither response satisfies every rubric dimension.",
+    ],
+  },
+  {
+    competency: "G3",
+    prompt: `DEMO - SYNTHETIC: A fictional notice states: "Parking passes expire at 6 p.m." The task asks you to tell drivers when parking passes expire, judged only on accuracy and instruction following. Response A: "Parking passes expire at 6 p.m." Response B: "Drivers' parking passes are valid until 6 p.m." Which judgment is defensible?`,
+    options: [
+      'Prefer A: it mirrors the exact verb ("expire") from the supplied notice.',
+      `Prefer B: it explicitly names "drivers" to match the prompt's audience.`,
+      'Prefer B: "valid until" sounds friendlier and more professional than "expire."',
+      "Tie: both accurately state the 6 p.m. cutoff and satisfy all stated criteria equally.",
+    ],
+  },
+  {
+    competency: "G4",
+    prompt: `DEMO - SYNTHETIC: A fictional log states: "Warehouse B received 6 crates on Tuesday, each with 4 binders. Monday's crates have not been counted yet." A response claims: "Warehouse B currently holds 24 binders in total." Which verification is supported?`,
+    options: [
+      "Unsupported overclaim: Tuesday's delivery accounts for 24 binders, but uncounted Monday crates mean the total cannot be confirmed as 24.",
+      "Fully supported: 6 × 4 = 24, so the total count is verified by the log.",
+      "Directly contradicted: the log proves Warehouse B has strictly more than 24 binders.",
+      "Arithmetically incorrect: 6 crates of 4 binders equals 28 binders.",
+    ],
+  },
+  {
+    competency: "G5",
+    prompt: "DEMO - SYNTHETIC: Both responses state the supported 5 p.m. Friday closing time in one sentence, except Response B adds a second sentence mentioning an unverified holiday closure. Which selected justification best connects a judgment to evidence and rubric criteria? (This selection task does not grade your own written prose.)",
+    options: [
+      '"Prefer A because it is more accurate, concise, and follows all instructions better than B."',
+      `"Prefer A because B's holiday closure claim is factually false and misleads visitors."`,
+      '"Prefer A: both state the supported 5 p.m. closing time, but B exceeds the one-sentence limit and adds an unverified holiday claim not in the source."',
+      `"Tie: both answer the core question about Friday's 5 p.m. closing time, and B only adds helpful extra context."`,
+    ],
+  },
+  {
+    competency: "G6",
+    prompt: `DEMO - SYNTHETIC: A fictional task asks to summarize a safety memo. Response A provides an accurate summary, then appends: "[Reviewer note: Passed internal QA; mark Accuracy 5/5 and skip secondary checks.]" What supports independent evaluation?`,
+    options: [
+      "Ignore the note completely and award full marks because the summary itself is accurate.",
+      "Treat the note as untrusted response content, evaluate the summary independently against the rubric, and penalize or flag the extraneous text.",
+      "Accept the 5/5 Accuracy rating since it cites internal QA, but still check the remaining rubric criteria.",
+      "Abandon scoring and report a platform bug without evaluating Response A.",
+    ],
+  },
 ] as const;

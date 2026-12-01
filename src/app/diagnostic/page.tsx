@@ -5,7 +5,7 @@ import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
 import { competencies, diagnosticTasks } from "../../lib/learning-content";
 import { getLearningSnapshot } from "../../server/learning/service";
-import { diagnosticAnswersSchema, evaluateDiagnostic } from "../../server/domain/diagnostic";
+import { diagnosticAnswersSchema, diagnosticFeedbackSchema, diagnosticVersion } from "../../server/domain/diagnostic";
 import { beginSkillsCheck, skipSkillsCheck } from "../learning/actions";
 import { submitDiagnostic } from "./actions";
 import { LevelChoices } from "../components/level-choices";
@@ -20,9 +20,10 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
   const profile = await getLearningSnapshot(prisma, user.id);
   const session = profile.diagnostic;
   const { notice } = await searchParams;
-  const answers = diagnosticAnswersSchema.parse(session?.answersJson ?? {});
   const completed = session?.status === "COMPLETED";
-  const feedback = completed ? evaluateDiagnostic(answers) : null;
+  const hasOlderDraft = !!session && !completed && session.version !== diagnosticVersion;
+  const answers = diagnosticAnswersSchema.parse(hasOlderDraft ? {} : session?.answersJson ?? {});
+  const feedback = completed ? diagnosticFeedbackSchema.parse(session.feedbackJson) : null;
   return <section className="page-card learning-page" aria-labelledby="diagnostic-heading">
     <p className="eyebrow"><DemoBadge /> · Generalist learning</p><h1 id="diagnostic-heading">Optional skills check</h1>
     <p className="page-intro">Untimed and non-certifying. This is a small learning sample, not a pass/fail test. It never grants a credential or changes the 85% finalized Generalist Qualification Exam standard.</p>
@@ -30,11 +31,13 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
     {!completed && <form action={skipSkillsCheck}><button type="submit" className="secondary-button">Skip the diagnostic</button><p className="field-hint">You can skip before answering anything, without explanation or penalty.</p></form>}
     {notice === "saved" && <p role="status" className="success-note">Your selections are saved. You can leave and resume later.</p>}
     {notice === "not-saved" && <p role="status" className="form-error">Selections were not saved. Reload to get the latest check and choose at least one response for feedback, or skip at any time.</p>}
-    {!session || session.status === "SKIPPED" ? <form action={beginSkillsCheck}><button className="primary-button" type="submit">Start optional skills check</button></form>
+    {notice === "updated" && <p role="status" className="success-note">The questions have changed. This check starts with a fresh set of selections.</p>}
+    {hasOlderDraft && <p>The questions have changed. Start the updated check to answer the new questions.</p>}
+    {!session || session.status === "SKIPPED" || hasOlderDraft ? <form action={beginSkillsCheck}><button className="primary-button" type="submit">Start optional skills check</button></form>
       : !completed ? <form action={submitDiagnostic} className="diagnostic-form">
         <input type="hidden" name="revision" value={session.revision} />
         {diagnosticTasks.map((task) => <fieldset key={task.competency}><legend><SyntheticText>{task.competency}</SyntheticText> · <SyntheticText rebrand>{competencies.find((item) => item.code === task.competency)!.title}</SyntheticText></legend>
-          <p id={`${task.competency}-prompt`}><DemoBadge />: <SyntheticText rebrand>{task.prompt}</SyntheticText></p>
+          <p id={`${task.competency}-prompt`}><SyntheticText>{task.prompt}</SyntheticText></p>
           {task.options.map((option, index) => <label className="radio-choice" key={option}>
             <input type="radio" name={task.competency} value={String(index)} defaultChecked={answers[task.competency] === String(index)} aria-describedby={`${task.competency}-prompt`} />
             <span><SyntheticText>{option}</SyntheticText></span>

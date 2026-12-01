@@ -21,9 +21,9 @@ export async function chooseLevel(formData: FormData): Promise<void> {
 /** Candidate-only start/resume; taking the untimed diagnostic is never a prerequisite. */
 export async function beginSkillsCheck(): Promise<void> {
   const user = await requireCandidate();
-  await startDiagnostic(prisma, user.id);
+  const { questionBankUpdated } = await startDiagnostic(prisma, user.id);
   revalidatePath("/diagnostic");
-  redirect("/diagnostic");
+  redirect(questionBankUpdated ? "/diagnostic?notice=updated" : "/diagnostic");
 }
 
 /** Candidate-only skip: no answers or explanation required, and completed progress is untouched. */

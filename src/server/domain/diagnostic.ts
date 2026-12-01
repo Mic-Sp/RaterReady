@@ -2,18 +2,27 @@ import "server-only";
 import type { Competency, LearningLevel } from "@prisma/client";
 import { z } from "zod";
 
-export const diagnosticVersion = 1;
-const option = z.enum(["0", "1", "2"]).optional();
+export const diagnosticVersion = 2;
+const option = z.enum(["0", "1", "2", "3"]).optional();
 /** Accept only structured synthetic choices; no personal narrative or client scores are collected. */
 export const diagnosticAnswersSchema = z.object({ G1: option, G2: option, G3: option, G4: option, G5: option, G6: option }).strict();
 export type DiagnosticAnswers = z.infer<typeof diagnosticAnswersSchema>;
-export type DiagnosticFeedback = { answeredCount: number; suggestedLevel: LearningLevel | null; items: { competency: Competency; outcome: "Shown in this task" | "Worth exploring" | "Not observed"; message: string }[] };
+/** Read the saved advisory snapshot so earlier versions retain their original feedback. */
+export const diagnosticFeedbackSchema = z.object({
+  answeredCount: z.number().int().min(0).max(6),
+  suggestedLevel: z.enum(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"]).nullable(),
+  items: z.array(z.object({
+    competency: z.enum(["G1", "G2", "G3", "G4", "G5", "G6"]),
+    outcome: z.enum(["Shown in this task", "Worth exploring", "Not observed"]),
+    message: z.string(),
+  })).length(6),
+});
+export type DiagnosticFeedback = z.infer<typeof diagnosticFeedbackSchema>;
 
 // Server-only by import boundary: these are constrained selection keys, never prose matchers.
-const keys = { G1: "0", G2: "1", G3: "2", G4: "1", G5: "2", G6: "0" } as const;
+const keys = { G1: "2", G2: "1", G3: "3", G4: "0", G5: "2", G6: "1" } as const;
 
-// Copy follows the actual version-1 task, whose IDs use the original reference-lesson order.
-// The scorecard maps these samples to current practice competencies without changing keys or suggested-level thresholds.
+// Sample IDs follow the reference-lesson order. The scorecard links each sample to the matching practice area.
 const guidance = {
   G1: {
     shown: "You kept the response within the requested task and its one-sentence limit. Bring that same care to each rubric requirement.",
@@ -21,8 +30,8 @@ const guidance = {
     unobserved: "You left the task-scope sample unanswered. Practice identifying what a prompt asks for, then match the response to its rubric.",
   },
   G2: {
-    shown: "You checked factual support rather than confidence or length. Keep separating the criteria that make a response useful and reliable.",
-    focus: "A polished tone is not evidence. Check claims against the supplied record, then rate each response-quality criterion separately.",
+    shown: "You gave accuracy the priority the rubric specified. Keep checking the source and applying the stated weights when criteria point in different directions.",
+    focus: "Check the closing time against the notice, then apply the rubric’s priority. Conciseness is secondary to factual accuracy in this task.",
     unobserved: "No response-quality signal was sampled here. Try separating accuracy from tone and presentation in practice.",
   },
   G3: {
@@ -31,8 +40,8 @@ const guidance = {
     unobserved: "No comparison signal was sampled. Try an A/B exercise and name a rubric-based reason for a preference or a tie.",
   },
   G4: {
-    shown: "You connected the notebook total to the supplied record and calculation. Keep tracing claims back to evidence.",
-    focus: "Check the numbers in the source and work through the calculation. Confidence or what usually happens does not verify a claim.",
+    shown: "You verified Tuesday’s delivery and recognized that the log leaves the total uncertain. Keep checking the scope of each factual claim.",
+    focus: "Check the calculation and what it covers. The log supports Tuesday’s delivery count, while the uncounted Monday crates leave the total uncertain.",
     unobserved: "The factual-checking sample was unanswered. Practice tracing a claim to its source and checking the calculation.",
   },
   G5: {
@@ -61,5 +70,6 @@ export function evaluateDiagnostic(answers: DiagnosticAnswers): DiagnosticFeedba
     }
     return { competency, outcome: "Worth exploring" as const, message: guidance[competency].focus };
   });
-  return { answeredCount, suggestedLevel: answeredCount === 0 ? null : shown >= 5 ? "ADVANCED" : shown >= 3 ? "INTERMEDIATE" : "FOUNDATIONS", items };
+  const suggestedLevel: LearningLevel | null = answeredCount === 0 ? null : shown === items.length ? "ADVANCED" : shown >= 4 ? "INTERMEDIATE" : "FOUNDATIONS";
+  return { answeredCount, suggestedLevel, items };
 }

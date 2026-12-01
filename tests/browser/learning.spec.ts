@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectSyntheticBadges } from "./presentation";
 import { generalistPracticeCompetencies } from "../../src/lib/generalist-competencies";
+import { diagnosticTasks } from "../../src/lib/learning-content";
 
 /** Config permits only disposable local databases; resets synthetic learning fixtures, never Neon. */
 async function resetLearner(db: PrismaClient, accountCode: string) {
@@ -25,8 +26,24 @@ async function signIn(page: Page, accountCode: keyof typeof testPasswords) {
 
 /** WCAG rules include contrast; native keyboard reference disclosure is checked independently. */
 async function checkAccessibility(page: Page) {
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
   await expectSyntheticBadges(page);
+}
+
+/** Check narrow layout and enlarged text in both actual app themes. */
+async function checkDiagnosticReflow(page: Page) {
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const fontSize of ["", "200%"]) {
+      await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
+      expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(".diagnostic-form fieldset, .advisory-signal-card")]
+        .every((element) => element.scrollWidth <= element.clientWidth))).toBe(true);
+      await checkAccessibility(page);
+    }
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
 }
 
 test("direct advanced entry, optional reference and progress-preserving level switches", async ({ page }) => {
@@ -82,17 +99,31 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.getByRole("button", { name: "Choose Intermediate Practice", exact: true }).click();
     await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
     await expect(page.getByText("Untimed and non-certifying.", { exact: false })).toBeVisible();
-    await page.getByRole("group", { name: /^G1/ }).getByRole("radio").nth(1).check();
+    const groups = page.locator(".diagnostic-form").getByRole("group");
+    await expect(groups).toHaveCount(6);
+    for (const { competency, prompt, options } of diagnosticTasks) {
+      const group = groups.filter({ has: page.locator(`#${competency}-prompt`) });
+      await expect(group.locator("p")).toHaveText(prompt);
+      await expect(group.getByRole("radio")).toHaveCount(4);
+      for (const option of options) await expect(group.getByRole("radio", { name: option, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    const taskScopeChoices = page.getByRole("group", { name: /^G1/ }).getByRole("radio");
+    await taskScopeChoices.first().focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(taskScopeChoices.nth(3)).toBeFocused();
+    await expect(taskScopeChoices.nth(3)).toHaveCSS("outline-width", "3px");
+    await expect(taskScopeChoices.nth(3)).toBeChecked();
     await page.getByRole("button", { name: "Save selections for later", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("Your selections are saved");
     await page.reload();
-    await expect(page.getByRole("group", { name: /^G1/ }).getByRole("radio").nth(1)).toBeChecked();
-    await checkAccessibility(page);
+    await expect(taskScopeChoices.nth(3)).toBeChecked();
+    await checkDiagnosticReflow(page);
     await page.getByRole("button", { name: "Skip the diagnostic", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("Skills check skipped");
     await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
-    // The version-1 arithmetic sample is G4; the current practice scorecard must route its signal to G3 Factual Verification.
-    await page.getByRole("group", { name: /^G4/ }).getByRole("radio").nth(1).check();
+    // The diagnostic's G4 sample maps to G3 Factual Verification practice.
+    await page.getByRole("group", { name: /^G4/ }).getByRole("radio").first().check();
     await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your advisory learning snapshot", exact: true })).toBeVisible();
     const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
@@ -132,6 +163,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await checkAccessibility(page);
     await page.screenshot({ path: test.info().outputPath("advisory-scorecard-mobile.png"), fullPage: true });
+    await checkDiagnosticReflow(page);
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await checkAccessibility(page);
@@ -154,5 +186,59 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     expect(profile.diagnostic?.suggestedLevel).toBe("FOUNDATIONS");
     expect(await db.assessmentAttempt.count({ where: { candidateId } })).toBe(attemptsBefore);
     expect(await db.credential.count({ where: { attempt: { candidateId } } })).toBe(credentialsBefore);
+  } finally { await db.$disconnect(); }
+});
+
+for (const [correctCount, expectedLevel] of [
+  [3, "Foundations"], [4, "Intermediate Practice"], [5, "Intermediate Practice"], [6, "Advanced Calibration"],
+] as const) {
+  test(`recommends ${expectedLevel} at ${correctCount} of 6 without assigning a level`, async ({ page }) => {
+    const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+    try {
+      const candidateId = await resetLearner(db, "demo-elena");
+      await signIn(page, "demo-elena");
+      await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
+      for (const [index, correctChoice] of [2, 1, 3, 0, 2, 1].entries()) {
+        const choice = index < correctCount ? correctChoice : (correctChoice + 1) % 4;
+        await page.getByRole("group", { name: new RegExp(`^G${index + 1}`) }).getByRole("radio").nth(choice).check();
+      }
+      await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Suggested Starting Level", exact: true })).toContainText(expectedLevel);
+      await expect(page.getByText("Strong signal", { exact: true })).toHaveCount(correctCount);
+      await expect(page.getByRole("button", { name: /^Choose (Foundations|Intermediate Practice|Advanced Calibration)$/ })).toHaveCount(3);
+      const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
+      expect(profile.selectedLevel).toBe("FOUNDATIONS");
+      expect(profile.onboardingCompletedAt).toBeNull();
+    } finally { await db.$disconnect(); }
+  });
+}
+
+test("restarts an older question bank draft and preserves completed historical feedback", async ({ page }) => {
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    const candidateId = await resetLearner(db, "demo-elena");
+    const answersJson = { G1: "0", G2: "1", G3: "2", G4: "1", G5: "2" };
+    await db.diagnosticSession.create({ data: { candidateId, version: 1, answersJson } });
+    await db.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "IN_PROGRESS" } });
+    await signIn(page, "demo-elena");
+    await page.goto("/diagnostic");
+    await expect(page.getByText("Start the updated check to answer the new questions.", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Start optional skills check", exact: true }).click();
+    await expect(page.getByRole("main").getByRole("status")).toContainText("a fresh set of selections");
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+
+    // In v1, five aligned choices earned an Advanced suggestion. The stored snapshot still describes that attempt.
+    const message = "You connected the notebook total to the supplied record and calculation.";
+    const feedbackJson = { answeredCount: 5, suggestedLevel: "ADVANCED", items: diagnosticTasks.map(({ competency }) => ({
+      competency, outcome: competency === "G6" ? "Not observed" : "Shown in this task", message: competency === "G4" ? message : "Historical synthetic sample.",
+    })) };
+    await db.diagnosticSession.update({ where: { candidateId }, data: {
+      version: 1, answersJson, status: "COMPLETED", completedAt: new Date(), suggestedLevel: "ADVANCED", feedbackJson,
+    } });
+    await db.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "COMPLETED" } });
+    await page.goto("/diagnostic");
+    await expect(page.getByRole("region", { name: "Suggested Starting Level" })).toContainText("Advanced Calibration");
+    await expect(page.getByRole("region", { name: "G3 Factual Verification" })).toContainText(message);
+    await expect(page.getByRole("radio")).toHaveCount(0);
   } finally { await db.$disconnect(); }
 });

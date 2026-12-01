@@ -388,7 +388,6 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 .status-success { color: var(--success); border-color: var(--success); background: var(--surface-emerald); }
 .status-pending { color: var(--accent-hover); border-color: var(--accent); background: var(--surface-indigo); }
 .readiness-summary-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
-.qualification-readiness { max-width: 52rem; margin-inline: auto; padding: clamp(1rem, 2.5vw, 1.75rem); }
 .exam-tools-note {
   margin-block: .75rem;
   padding: .65rem .85rem;
