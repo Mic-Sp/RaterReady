@@ -3,7 +3,7 @@ import { DemoBadge } from "./demo-badge";
 export function TechnicalPreviewNotice() {
   return <aside className="demo-notice preview-notice" aria-labelledby="technical-boundary-heading">
     <h2 id="technical-boundary-heading">Technical Preview · non-credentialing</h2>
-    <p><DemoBadge />: These optional exercises preview a future specialist track. They do not grant a Technical credential or alter Generalist Qualification Exam eligibility in the MVP.</p>
-    <p>Scores are practice feedback only. No Generalist module progress is awarded. Compare the supplied code and hand traces; this preview does not execute code.</p>
+    <p><DemoBadge /> These exercises are optional and untimed. T1–T5 are RaterReady&apos;s internal Technical Preview competency identifiers, not an external industry standard, and do not grant a Technical credential or Generalist exam credit.</p>
+    <p>Scores are practice feedback. Review the supplied code and hand traces as text. This preview does not execute code or automatically grade written justifications.</p>
   </aside>;
 }

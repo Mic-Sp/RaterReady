@@ -84,7 +84,7 @@ const definitions = [
   },
 ];
 
-/** Five original published fixture families; G-tags are Generalist reference links, never Technical mastery credit. */
+/** Five pinned exercises. Legacy tags satisfy the scenario schema; the preview curriculum assigns public competencies by family. */
 export const technicalPreviewScenarios = definitions.map((item) => ({
   familyCode: `demo-technical-${item.family}`, version: 1, title: `${demo}: ${item.title}`,
   difficulty: item.level, competencies: item.competencies,

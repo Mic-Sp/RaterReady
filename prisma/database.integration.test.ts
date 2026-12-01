@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeEach, beforeAll, describe, expect, it, vi } 
 import { demoAccounts, practiceScenarios } from "./fixtures";
 import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
+import { technicalPreviewCompetencies } from "../src/lib/technical-preview-content";
 import { capstoneBlueprint, capstoneScenarios } from "./capstone-fixtures";
 import { getCapstoneReadiness, resumeCapstoneAttempt, startCapstoneAttempt } from "../src/server/capstone/service";
 import { recordCapstoneIntegrity } from "../src/server/capstone/integrity";
@@ -1157,6 +1158,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await expect(loadPracticeWorkspace(prisma, candidateId, scenario.id)).rejects.toMatchObject({ code: "UNAVAILABLE" });
     await expect(saveOrSubmitPractice(prisma, candidateId, data, true)).rejects.toMatchObject({ code: "UNAVAILABLE" });
     const workspace = await loadPracticeWorkspace(prisma, candidateId, scenario.id, "TECHNICAL_PREVIEW");
+    expect(workspace.scenario.competencies).toEqual([technicalPreviewCompetencies.find(({ familyCode }) => familyCode === fixture.familyCode)]);
+    expect(JSON.stringify(workspace.scenario)).not.toMatch(/\bG[1-6]\b/);
     for (const field of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation"]) expect(JSON.stringify(workspace)).not.toContain(field);
     const draft = await saveOrSubmitPractice(prisma, candidateId, data, false, "TECHNICAL_PREVIEW");
     expect(draft).toMatchObject({ revision: 1, result: null, submittedAt: null });

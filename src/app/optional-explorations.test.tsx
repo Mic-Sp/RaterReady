@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WorkflowLabPage from "./workflow-lab/page";
 import TechnicalPreviewPage from "./technical-preview/page";
 import TechnicalExercisePage from "./technical-preview/[scenarioId]/page";
+import { technicalPreviewScenarios } from "../../prisma/technical-fixtures";
+import { technicalPreviewCompetencies } from "../lib/technical-preview-content";
 
 const mocks = vi.hoisted(() => ({ guard: vi.fn(), list: vi.fn(), load: vi.fn(), notFound: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -51,11 +53,27 @@ describe("optional exploration boundaries and semantics", () => {
 
   it("fixes the preview catalog/workspace track before loading any learner-facing metadata", async () => {
     render(await TechnicalPreviewPage());
-    expect(screen.getByRole("complementary").textContent).toContain("do not grant a Technical credential or alter Generalist Qualification Exam eligibility");
+    expect(screen.getByRole("complementary").textContent).toContain("do not grant a Technical credential or Generalist exam credit");
     expect(mocks.list).toHaveBeenCalledWith("TEST_DB", {}, "TECHNICAL_PREVIEW");
     mocks.load.mockResolvedValue({ scenario: { id: "preview-id" }, draft: null });
     await TechnicalExercisePage({ params: Promise.resolve({ scenarioId: "preview-id" }) });
     expect(mocks.load).toHaveBeenCalledWith("TEST_DB", "guarded-learner", "preview-id", "TECHNICAL_PREVIEW");
+  });
+
+  it("renders scenario families in Technical curriculum order with distinct summaries and no Generalist references", async () => {
+    mocks.list.mockResolvedValue(technicalPreviewScenarios.map(({ familyCode, title, difficulty, competencies, version }) => ({
+      id: familyCode, family: { code: familyCode }, title, difficulty, competencies, version,
+    })).sort((a, b) => a.title.localeCompare(b.title)));
+    const { container } = render(await TechnicalPreviewPage());
+    const cards = within(screen.getByRole("article", { name: "Technical Preview" })).getAllByRole("article");
+    expect(cards.map((card) => card.querySelector(".competency-tag")?.textContent)).toEqual([
+      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration",
+    ]);
+    for (const [index, { familyCode, summary }] of technicalPreviewCompetencies.entries()) {
+      expect(within(cards[index]).getByText(summary, { exact: true })).toBeDefined();
+      expect(within(cards[index]).getByRole("link", { name: "Open scenario" }).getAttribute("href")).toBe(`/technical-preview/${familyCode}`);
+    }
+    expect(container.textContent).not.toMatch(/\bG[1-6]\b/);
   });
 
   it("denies unauthorized roles before any catalog, draft or exercise lookup", async () => {

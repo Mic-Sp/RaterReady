@@ -17,12 +17,22 @@ import { WorkspaceBar } from "../components/workspace-bar";
 import { StatusBadge } from "../components/status-badge";
 import { catalogHeading } from "../../lib/catalog-presentation";
 import { practiceLessonSlots } from "../../lib/learning-content";
+import { TechnicalReference } from "../technical-preview/technical-reference";
 
 type WorkspaceData = Awaited<ReturnType<typeof loadPracticeWorkspace>>;
 
 /** Format only a server-confirmed ISO timestamp, in an explicit timezone; never report a client save time. */
 function serverTime(value: string): string {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "long", timeZone: "UTC" }).format(new Date(value));
+}
+
+/** Reveal the in-page learning reference and hand keyboard focus to its native disclosure. */
+function openLearningReference() {
+  const reference = document.getElementById("workspace-learning-reference") as HTMLDetailsElement | null;
+  if (!reference) return;
+  reference.open = true;
+  reference.querySelector("summary")?.focus();
+  reference.scrollIntoView({ block: "start" });
 }
 
 /**
@@ -62,20 +72,17 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
     <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<><DemoBadge /><span className="competency-tag">{scenario.competencies.map((item) => item.code).join(" · ")} · Untimed</span></>}
       status={<StatusBadge tone={state.savedAt && !dirty && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Pinned rubric version {scenario.rubric.version}. Read the supplied evidence before judging either response.</p>
-        <button type="button" className="secondary-button" onClick={() => {
-          const reference = document.getElementById("workspace-learning-reference") as HTMLDetailsElement | null;
-          if (reference) { reference.open = true; reference.querySelector("summary")?.focus(); reference.scrollIntoView({ block: "start" }); }
-        }}>Open learning reference</button></>} />
+        <button type="button" className="secondary-button" onClick={openLearningReference}>Open learning reference</button></>} />
     <p className="eyebrow"><DemoBadge /> · unlimited, untimed practice</p><h1 id="workspace-heading"><SyntheticText rebrand>{scenario.title}</SyntheticText></h1>
     <ResearchDrawer />
-    {technical && <TechnicalPreviewNotice />}
-    <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>
+    {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
     <p>Scenario version {scenario.version} · pinned rubric <SyntheticText>{scenario.rubric.code}</SyntheticText>, version {scenario.rubric.version}</p>
     {/* Source-first DOM order applies at every breakpoint: task, evidence/notes, pinned rubric, outputs, then evaluation controls. */}
     <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
       <ul>{scenario.evidence.map((source) => <li key={source.id}><strong><SyntheticText>{source.id}</SyntheticText></strong><p><SyntheticText rebrand>{source.text}</SyntheticText></p></li>)}</ul>
-      <EvaluationReference includeRubricGuide id="workspace-learning-reference" />
+      {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
+        : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}
     </WorkspaceSection>
     <WorkspaceSection headingId="rubric-heading" title="Pinned evaluation rubric" kind="rubric">
       <p><SyntheticText>{scenario.rubric.code}</SyntheticText> · version {scenario.rubric.version}</p>
@@ -129,7 +136,8 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
       <h3>Your submitted justification</h3><blockquote className="candidate-justification"><SyntheticText>{state.values.writtenJustification}</SyntheticText></blockquote>
       <ul>{result.feedback.rubricCriteria.map((criterion) => <li key={criterion.id}><SyntheticText>{controls.criteria.find((item) => item.id === criterion.id)?.label ?? criterion.id}</SyntheticText>: <SyntheticText>{criterion.aligned ? "Aligned with an accepted interpretation" : "Revisit this criterion with the expert explanation"}</SyntheticText></li>)}</ul>
       <p><SyntheticText rebrand>{result.feedback.reviewGuidance}</SyntheticText></p><p>Your written justification is retained. No final score, passing decision or credential is issued. Practice completion does not establish Generalist Qualification Exam readiness.</p>
-      <p><SyntheticText>{technical ? "Optional Generalist habit references (no progress awarded): " : "Review a competency reference: "}</SyntheticText>{scenario.competencies.map((item) => <Link key={item.code} href={`/learn/${practiceLessonSlots[item.code]}`}><SyntheticText>{item.code}</SyntheticText> </Link>)}</p>
+      {technical ? <button type="button" className="text-button" onClick={openLearningReference}>Review {scenario.competencies[0].code} · {scenario.competencies[0].title}</button>
+        : <p><SyntheticText>Review a competency reference: </SyntheticText>{scenario.competencies.map((item) => <Link key={item.code} href={`/learn/${practiceLessonSlots[item.code]}`}><SyntheticText>{item.code}</SyntheticText> </Link>)}</p>}
       </>}
       {/* Reset uses the acknowledged revision; a stale/failed reset retains this locked result and its feedback. */}
       <form action={action} aria-busy={pending}>

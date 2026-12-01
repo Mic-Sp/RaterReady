@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectSourceFirst } from "./workspace-order";
 import { expectSyntheticBadges } from "./presentation";
+import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
 /** Authenticate normally; config and setup restrict every database operation to a disposable local fixture database. */
 async function signIn(page: Page, accountCode: "demo-marcus" | "demo-elena") {
@@ -16,8 +17,38 @@ async function signIn(page: Page, accountCode: "demo-marcus" | "demo-elena") {
 
 /** Real browser semantics and contrast complement native keyboard and mobile reflow checks. */
 async function accessible(page: Page) {
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
   await expectSyntheticBadges(page);
+}
+
+/** Check the rendered shell and descendants, including collapsed content, for cross-track references. */
+async function expectTechnicalBoundary(page: Page) {
+  const main = page.getByRole("main");
+  const notice = main.getByRole("complementary", { name: "Technical Preview · non-credentialing" });
+  await expect(notice).toContainText("T1–T5 are RaterReady's internal Technical Preview competency identifiers, not an external industry standard, and do not grant a Technical credential or Generalist exam credit.");
+  await expect(notice).toContainText("optional and untimed");
+  await expect(notice).toContainText("does not execute code or automatically grade written justifications");
+  expect(await main.textContent()).not.toMatch(/\bG[1-6]\b/);
+  await expect(main.locator('a[href^="/learn/"], a[href*="competency=G"]')).toHaveCount(0);
+}
+
+/** Check contrast and page/card reflow in each theme at both requested sizes. */
+async function checkTechnicalLayouts(page: Page, checkLayout: (mobile: boolean) => Promise<void>) {
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const mobile of [false, true]) {
+      await page.setViewportSize(mobile ? { width: 320, height: 740 } : { width: 1440, height: 1000 });
+      await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, mobile ? "200%" : "");
+      expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(".learning-card, .preview-notice, .workspace-status-bar")]
+        .every((element) => element.scrollWidth <= element.clientWidth + 1))).toBe(true);
+      await checkLayout(mobile);
+      await accessible(page);
+    }
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ colorScheme: "light" });
 }
 
 test("optional workflow walkthrough supports keyboard setup checks, persistence, reset and reflow", async ({ page }) => {
@@ -188,24 +219,52 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date() } });
     const scenario = await db.scenario.findFirstOrThrow({ where: { family: { code: "demo-technical-solution-ranking" }, bank: "PRACTICE", version: 1 } });
     await db.practiceDraft.deleteMany({ where: { candidateId: user.id, scenarioId: scenario.id } });
-    const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, include: { moduleProgress: true, practiceProgress: true, diagnostic: true } });
+    // Navigation heartbeats update lastActiveAt independently of practice and progress.
+    const profileQuery = { where: { userId: user.id }, include: { moduleProgress: true, practiceProgress: true, diagnostic: true },
+      omit: { lastActiveAt: true } } as const;
+    const profile = await db.candidateProfile.findUniqueOrThrow(profileQuery);
     const credentials = await db.credential.count({ where: { attempt: { candidateId: user.id } } });
     const capstones = await db.assessmentAttempt.count({ where: { candidateId: user.id, mode: "CAPSTONE" } });
     const exposures = await db.scenarioExposure.findMany({ where: { candidateId: user.id }, orderBy: { familyId: "asc" } });
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id, track: "TECHNICAL_PREVIEW" } });
     await signIn(page, "demo-elena");
     await page.getByRole("main").getByRole("link", { name: "Technical Preview", exact: true }).click();
-    await expect(page.locator(".practice-catalog > li")).toHaveCount(5);
-    await expect(page.getByRole("complementary", { name: "Technical Preview · non-credentialing" })).toContainText("do not grant a Technical credential or alter Generalist Qualification Exam eligibility");
-    await accessible(page);
-    await page.getByRole("article", { name: "Rank technical solutions: accept an equivalent tie", exact: true }).getByRole("link", { name: "Open scenario", exact: true }).click();
+    await expect(page.getByRole("main").locator(".page-intro")).toContainText("Build technical evaluation skills across T1–T5");
+    const cards = page.locator(".practice-catalog .learning-card");
+    await expect(cards.getByRole("heading")).toHaveText([
+      "Code comprehension: trace a positive sum",
+      "Bug detection: distinguish a strict boundary",
+      "Behavior verification: check the empty case",
+      "Instruction compliance: preserve the input array",
+      "Rank technical solutions: accept an equivalent tie",
+    ]);
+    await expect(cards.locator(".competency-tag")).toHaveText([
+      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration",
+    ]);
+    await expect(cards.locator(".learning-card-summary")).toHaveText(technicalPreviewCompetencies.map(({ summary }) => summary));
+    await expectTechnicalBoundary(page);
+    const catalogReference = page.locator("summary").filter({ hasText: "Technical Preview reference" });
+    await catalogReference.press("Enter");
+    await expect(catalogReference).toBeFocused();
+    await expect(catalogReference.locator("..").getByRole("listitem")).toHaveCount(5);
+    await expect(catalogReference.locator("..").getByText("T5 · Comparative Technical Judgment", { exact: true })).toBeVisible();
+    await checkTechnicalLayouts(page, async (mobile) => {
+      if (mobile) {
+        const positions = await cards.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+        expect(positions.every((top, index) => index === 0 || top > positions[index - 1])).toBe(true);
+      }
+    });
+    const actions = cards.getByRole("link", { name: "Open scenario", exact: true });
+    await actions.first().focus();
+    for (let index = 0; index < 5; index++) {
+      await expect(actions.nth(index)).toBeFocused();
+      await page.keyboard.press(index === 4 ? "Enter" : "Tab");
+    }
     await expect(page.locator("pre code")).toHaveCount(2);
+    await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("T5 · Untimed");
     await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
-    await expect(page.getByRole("complementary", { name: "Technical Preview · non-credentialing" })).toContainText("does not execute code");
+    await expectTechnicalBoundary(page);
     for (const field of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(await page.content()).not.toContain(field);
-    const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
-    const b = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
-    expect(b!.x).toBeGreaterThan(a!.x); expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
     const judgment = page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "A and B are tied", exact: true });
     await judgment.focus(); await page.keyboard.press("Space");
     for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) {
@@ -218,18 +277,18 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByRole("main").getByRole("status")).toContainText("Draft saved on the server");
     await page.reload();
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue(prose);
-    await accessible(page);
+    await checkTechnicalLayouts(page, async (mobile) => {
+      await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+      const a = (await page.getByRole("region", { name: "Response A", exact: true }).boundingBox())!;
+      const b = (await page.getByRole("region", { name: "Response B", exact: true }).boundingBox())!;
+      if (mobile) {
+        expect(b.y).toBeGreaterThan(a.y + a.height);
+      } else {
+        expect(b.x).toBeGreaterThan(a.x);
+        expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+      }
+    });
     await page.screenshot({ path: test.info().outputPath("technical-preview-desktop.png"), fullPage: true });
-    await page.setViewportSize({ width: 320, height: 740 });
-    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const mobileA = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
-    await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
-    const mobileB = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
-    expect(mobileB!.y).toBeGreaterThan(mobileA!.y + mobileA!.height);
-    await accessible(page);
-    await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
-    await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
     await expect(page.getByText(/^Your selection: Valid Tie — Response \(A\) and Response \(B\)/)).toBeVisible();
@@ -240,6 +299,12 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
     await expect(page.getByText(/The simulated owner approves a tie because both solutions satisfy/)).toBeVisible();
     await expect(page.getByText(scenario.expertExplanation, { exact: true })).toBeVisible();
+    await expectTechnicalBoundary(page);
+    const review = page.getByRole("button", { name: "Review T5 · Comparative Technical Judgment", exact: true });
+    await review.press("Enter");
+    const workspaceReference = page.locator("#workspace-learning-reference");
+    await expect(workspaceReference.locator("summary")).toBeFocused();
+    await expect(workspaceReference.getByText("T5 · Comparative Technical Judgment", { exact: true })).toBeVisible();
     await accessible(page);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
@@ -258,7 +323,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.locator(".practice-catalog > li")).toHaveCount(5);
     await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
     await expect(page.getByRole("link", { name: "View exam readiness", exact: true })).toBeVisible();
-    expect(await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, include: { moduleProgress: true, practiceProgress: true, diagnostic: true } })).toEqual(profile);
+    expect(await db.candidateProfile.findUniqueOrThrow(profileQuery)).toEqual(profile);
     expect(await db.scenarioExposure.findMany({ where: { candidateId: user.id }, orderBy: { familyId: "asc" } })).toEqual(exposures);
     expect(await db.credential.count({ where: { attempt: { candidateId: user.id } } })).toBe(credentials);
     expect(await db.assessmentAttempt.count({ where: { candidateId: user.id, mode: "CAPSTONE" } })).toBe(capstones);

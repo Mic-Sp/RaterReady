@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
+import { technicalPreviewCompetencies } from "../../lib/technical-preview-content";
 import { legacyPracticeControls } from "../../lib/practice-controls";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
 
@@ -39,16 +40,22 @@ export async function loadPracticeScenario(db: PrismaClient, candidateId: string
   // Technical exploration must not change the Generalist exposure/readiness ledger.
   if (track === "GENERALIST") await db.scenarioExposure.upsert({ where: { candidateId_familyId: { candidateId, familyId: scenario.familyId } },
     create: { candidateId, familyId: scenario.familyId }, update: {} });
-  return {
-    id: scenario.id, familyId: scenario.familyId, track: scenario.track, version: scenario.version, title: scenario.title, difficulty: scenario.difficulty,
-    competencies: scenario.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })),
-    competencyDisclosure: track === "TECHNICAL_PREVIEW"
-      ? "Any G1–G6 reference links describe RaterReady's internal Generalist evaluation habits only; this preview does not award Generalist progress or a Technical credential."
-      : "G1–G6 are RaterReady's internal Generalist competency identifiers, not an external industry standard.",
+  const publicScenario = {
+    id: scenario.id, familyId: scenario.familyId, version: scenario.version, title: scenario.title, difficulty: scenario.difficulty,
     demoLabel: "DEMO - SYNTHETIC" as const, prompt: scenario.prompt, responseA: scenario.responseA, responseB: scenario.responseB,
     evidence: evidence.data.sources,
     rubric: { id: scenario.rubric.id, code: scenario.rubric.code, version: scenario.rubric.version, ...rubric.data,
       practice: rubric.data.practice ?? legacyPracticeControls(scenario.family.code) },
+  };
+  if (track === "TECHNICAL_PREVIEW") {
+    // Use the family across published versions so legacy Generalist tags never enter the Technical DTO.
+    const competency = technicalPreviewCompetencies.find(({ familyCode }) => familyCode === scenario.family.code);
+    if (!competency) throw new PracticeEvaluationError("UNAVAILABLE");
+    return { ...publicScenario, track, competencies: [competency] as const };
+  }
+  return { ...publicScenario, track,
+    competencies: scenario.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })),
+    competencyDisclosure: "G1–G6 are RaterReady's internal Generalist competency identifiers, not an external industry standard.",
   };
 }
 
@@ -81,7 +88,6 @@ export async function persistPracticeEvaluation(tx: Prisma.TransactionClient, ca
     }, select: { id: true } });
     // Submitting practice records participation only, regardless of score. It does not
     // finalize an assessment, issue a credential, or alter capstone readiness/eligibility.
-    // Technical previews are isolated even when their metadata references Generalist habits.
     // They never update profile choices, Generalist progress/exposures, capstones or credentials.
     if (track === "GENERALIST") {
       await tx.scenarioExposure.upsert({ where: { candidateId_familyId: { candidateId, familyId: scenario.familyId } }, create: { candidateId, familyId: scenario.familyId }, update: {} });

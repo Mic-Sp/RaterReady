@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PracticeWorkspace } from "./workspace";
 import type { loadPracticeWorkspace } from "../../server/practice/workspace";
 import { expandedPracticeScenarios, practiceRubric } from "../../../prisma/practice-fixtures";
+import { technicalPreviewScenarios, technicalRubric } from "../../../prisma/technical-fixtures";
+import { technicalPreviewCompetencies } from "../../lib/technical-preview-content";
+import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { evaluatePracticeScenario, practiceSubmissionSchema } from "../../server/domain/practice-scoring";
 
 const mocks = vi.hoisted(() => ({ generalist: vi.fn(), technical: vi.fn() }));
@@ -14,24 +17,30 @@ type Data = Awaited<ReturnType<typeof loadPracticeWorkspace>>;
 
 /** Construct only a key-free workspace; server-only fixture keys are used separately to prepare acknowledged feedback. */
 function workspace(index = 0, track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENERALIST"): Data {
-  const fixture = expandedPracticeScenarios[index];
-  const written = practiceRubric.criteriaJson.written;
-  return { draft: null, result: undefined, scenario: { id: `practice-${index}`, familyId: "family", track, version: 1,
-    title: fixture.title, difficulty: fixture.difficulty, competencies: [{ code: "G1", title: "Rubric Interpretation" }], competencyDisclosure: "G1–G6 are internal identifiers.",
+  const fixture = track === "TECHNICAL_PREVIEW" ? technicalPreviewScenarios[index] : expandedPracticeScenarios[index];
+  const rubric = track === "TECHNICAL_PREVIEW" ? technicalRubric : practiceRubric;
+  const written = rubric.criteriaJson.written;
+  const metadata = track === "TECHNICAL_PREVIEW"
+    ? { track, competencies: [technicalPreviewCompetencies.find(({ familyCode }) => familyCode === fixture.familyCode)!] as const }
+    : { track, competencies: fixture.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })), competencyDisclosure: "G1–G6 are internal identifiers." };
+  return { draft: null, result: undefined, scenario: { id: `practice-${index}`, familyId: "family", version: 1,
+    title: fixture.title, difficulty: fixture.difficulty, ...metadata,
     demoLabel: "DEMO - SYNTHETIC", prompt: fixture.prompt, responseA: fixture.responseA, responseB: fixture.responseB, evidence: fixture.evidenceJson.sources,
-    rubric: { ...practiceRubric.criteriaJson, id: "rubric", code: practiceRubric.code, version: 2,
+    rubric: { ...rubric.criteriaJson, id: "rubric", code: rubric.code, version: rubric.version,
       deterministicWeights: { evaluationJudgment: 40, rubricApplication: 30, factualVerification: 25 }, writtenWeight: 5,
       written: { alignment: { ...written.alignment, min: 0, max: 2 }, evidence: { ...written.evidence, min: 0, max: 2 }, clarity: { ...written.clarity, min: 0, max: 1 } } } } };
 }
 
 /** Synthetic submitted state mirrors the safe server evaluator response without passing keys to the component. */
-function submitted(index = 0, judgment: "A_BETTER" | "B_BETTER" | "TIE" = "B_BETTER") {
-  const fixture = expandedPracticeScenarios[index];
-  const parsed = practiceSubmissionSchema.parse({ scenarioId: `practice-${index}`, scenarioVersion: 1, rubricVersion: 2,
+function submitted(index = 0, judgment: "A_BETTER" | "B_BETTER" | "TIE" = "B_BETTER", track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENERALIST") {
+  const fixture = track === "TECHNICAL_PREVIEW" ? technicalPreviewScenarios[index] : expandedPracticeScenarios[index];
+  const rubric = track === "TECHNICAL_PREVIEW" ? technicalRubric : practiceRubric;
+  const pins = { scenarioId: `practice-${index}`, scenarioVersion: 1, rubricVersion: rubric.version };
+  const parsed = practiceSubmissionSchema.parse({ ...pins,
     ...fixture.answerKeyJson, judgment, writtenJustification: "DEMO - SYNTHETIC: my submitted reasoning." });
   const values = { judgment: parsed.judgment, rubricSelections: parsed.rubricSelections, verifiedSourceIds: parsed.verifiedSourceIds, writtenJustification: parsed.writtenJustification! };
-  const result = evaluatePracticeScenario({ ...fixture, id: `practice-${index}`, bank: "PRACTICE", status: "PUBLISHED", track: "GENERALIST", isSyntheticFixture: true,
-    rubric: { ...practiceRubric, id: "rubric" } }, { scenarioId: `practice-${index}`, scenarioVersion: 1, rubricVersion: 2, ...values });
+  const result = evaluatePracticeScenario({ ...fixture, id: pins.scenarioId, bank: "PRACTICE", status: "PUBLISHED", track, isSyntheticFixture: true,
+    rubric: { ...rubric, id: "rubric" } }, { ...pins, ...values });
   return { sequence: 1, revision: 1, savedAt: "2026-11-24T12:00:00.000Z", submittedAt: "2026-11-24T12:00:00.000Z", values, result, message: "Practice submitted. Your feedback is ready." };
 }
 
@@ -39,16 +48,21 @@ beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 describe("source-first practice and explicit results lifecycle", () => {
   it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("orders %s context, evidence, pinned rubric and outputs before controls", (track) => {
-    render(<PracticeWorkspace {...workspace(0, track)} />);
+    const { container } = render(<PracticeWorkspace {...workspace(0, track)} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     const order = ["Task prompt", "Supplied verification evidence", "Pinned evaluation rubric", "Response A", "Response B", "Your independent evaluation"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     expect(screen.queryByText(/Accepted answer/)).toBeNull();
+    if (track === "TECHNICAL_PREVIEW") {
+      expect(screen.getByText("T1 · Untimed")).toBeDefined();
+      expect(screen.getByText("Technical Preview reference")).toBeDefined();
+      expect(container.textContent).not.toMatch(/\bG[1-6]\b/);
+    }
   });
 
   it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("replaces a submitted %s form with locked results and resets to empty inputs", async (track) => {
     const user = userEvent.setup();
-    const acknowledgment = submitted();
+    const acknowledgment = submitted(0, "B_BETTER", track);
     const action = track === "GENERALIST" ? mocks.generalist : mocks.technical;
     action.mockResolvedValueOnce(acknowledgment).mockResolvedValueOnce({ sequence: 2, revision: 2, savedAt: acknowledgment.savedAt, submittedAt: null, intent: "reset",
       values: { rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" }, message: "New practice attempt ready." });
@@ -61,6 +75,11 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.queryByRole("button", { name: "Submit for evaluation" })).toBeNull();
     expect(within(results).getByText("Your selection: Response (B)")).toBeDefined();
     expect(within(results).getByText("Accepted answer(s): Response (B)")).toBeDefined();
+    if (track === "TECHNICAL_PREVIEW") {
+      expect(within(results).getByRole("button", { name: "Review T1 · Code Comprehension" })).toBeDefined();
+      expect(results.textContent).not.toMatch(/\bG[1-6]\b/);
+      expect(results.querySelector('a[href^="/learn/"]')).toBeNull();
+    }
     await user.click(screen.getByRole("button", { name: "Start new attempt" }));
     await screen.findByRole("group", { name: "Comparative judgment" });
     expect(screen.getAllByRole("radio").every((control) => !(control as HTMLInputElement).checked)).toBe(true);
