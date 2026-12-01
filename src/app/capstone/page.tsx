@@ -71,8 +71,6 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
       <div><dt>Last checked</dt><dd><time dateTime={view.serverNow}>{timestamp(view.serverNow)}</time></dd></div>
       <div><dt>Fresh forms</dt><dd>{view.remainingForms} exam {view.remainingForms === 1 ? "form" : "forms"} available</dd></div>
       {blueprint && <>
-        <div><dt>Blueprint version</dt><dd>{blueprint.version}</dd></div>
-        <div><dt>Scoring version</dt><dd>{blueprint.scoringPolicy.version}</dd></div>
         <div><dt>Independent-Work Policy version</dt><dd>{blueprint.independentWorkPolicyVersion}</dd></div>
         <div><dt>Timing multiplier</dt><dd>{attempt?.appliedTimeMultiplier ?? view.timeMultiplier}×</dd></div>
       </>}

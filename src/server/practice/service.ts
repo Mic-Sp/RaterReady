@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { technicalPreviewCompetencies } from "../../lib/technical-preview-content";
+import { assessmentRubricTitles, labelEvidenceSources } from "../../lib/assessment-presentation";
 import { legacyPracticeControls } from "../../lib/practice-controls";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
 
@@ -13,7 +14,7 @@ export type PracticeTrack = "GENERALIST" | "TECHNICAL_PREVIEW";
 const publicPracticeSelect = {
   id: true, familyId: true, family: { select: { code: true } }, track: true, version: true, title: true, difficulty: true, competencies: true,
   demoLabel: true, prompt: true, responseA: true, responseB: true, evidenceJson: true,
-  rubric: { select: { id: true, code: true, version: true, criteriaJson: true } },
+  rubric: { select: { id: true, version: true, criteriaJson: true } },
 } as const satisfies Prisma.ScenarioSelect;
 const eligiblePractice = { bank: "PRACTICE", status: "PUBLISHED", isSyntheticFixture: true } as const;
 const evidenceSchema = z.object({ sources: z.array(z.object({ id: z.string(), text: z.string() })) });
@@ -43,8 +44,8 @@ export async function loadPracticeScenario(db: PrismaClient, candidateId: string
   const publicScenario = {
     id: scenario.id, familyId: scenario.familyId, version: scenario.version, title: scenario.title, difficulty: scenario.difficulty,
     demoLabel: "DEMO - SYNTHETIC" as const, prompt: scenario.prompt, responseA: scenario.responseA, responseB: scenario.responseB,
-    evidence: evidence.data.sources,
-    rubric: { id: scenario.rubric.id, code: scenario.rubric.code, version: scenario.rubric.version, ...rubric.data,
+    evidence: labelEvidenceSources(evidence.data.sources),
+    rubric: { id: scenario.rubric.id, title: assessmentRubricTitles[track], version: scenario.rubric.version, ...rubric.data,
       practice: rubric.data.practice ?? legacyPracticeControls(scenario.family.code) },
   };
   if (track === "TECHNICAL_PREVIEW") {

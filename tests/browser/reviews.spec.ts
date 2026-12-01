@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { clearCapstones, setCoverage } from "./capstone-fixture";
-import { expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Exercise real Credentials sessions; no browser-selected role or synthetic auth endpoint exists. */
 async function signIn(page: Page, account: "admin-michael" | "demo-marcus") {
@@ -136,6 +136,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true })).toHaveCount(0);
       await candidate.goto(`/capstone/${fixture.attempt.id}`);
       await expect(candidate.getByRole("heading", { name: "Your finalized Generalist Qualification Exam result", exact: true })).toBeVisible();
+      await expectNoFixtureSlugs(candidate);
       await expect(candidate.getByText(`${passed ? "Passed" : "Not yet passed"} · ${total.toFixed(2)} / 100`, { exact: true })).toBeVisible();
       await expect(candidate.getByText("5.00 / 5", { exact: true })).toBeVisible();
       for (const competency of ["G1", "G2", "G3", "G4", "G5", "G6"]) await expect(candidate.getByRole("link", { name: new RegExp(`^Practice ${competency}:`) })).toHaveAttribute("href", `/practice?competency=${competency}`);

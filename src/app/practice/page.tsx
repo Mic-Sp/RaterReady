@@ -36,7 +36,7 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
       <Link href={`/practice/${recommendation.id}`} className="primary-button button-link">Open recommended scenario</Link>
     </section>}
     <PracticeCatalog cards={cards} />
-    <p className="learning-independence-note">Practice is untimed. You’ll see the scenario version when you open an exercise. G1–G6 are RaterReady’s internal skill areas.</p>
+    <p className="learning-independence-note">Practice is untimed. G1–G6 are RaterReady’s internal skill areas.</p>
     <EvaluationReference />
     <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
   </section>;

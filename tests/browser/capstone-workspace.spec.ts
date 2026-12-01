@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { expectSourceFirst } from "./workspace-order";
-import { expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
+import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
 
 /** All fixtures use config-guarded local test DBs. Prefer approved-alternative cases to exercise real final-scoring paths. */
 async function prepare(db: PrismaClient, alternatives = false) {
@@ -57,6 +57,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await quickReference.focus(); await page.keyboard.press("Enter");
     await expect(workspaceBar.locator("details")).toHaveAttribute("open", "");
     await expect(workspaceBar).toContainText("Coaching stays disabled");
+    await expect(workspaceBar).toContainText("Qualification Exam Rubric");
     await page.keyboard.press("Escape");
     await expect(quickReference).toBeFocused();
     await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Exam", exact: true })).toHaveAttribute("aria-current", "location");
@@ -101,7 +102,17 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       if (approved[0]) alternatives += 1;
       await page.locator(`input[name="slot-${row.position}-judgment"][value="${key.judgment}"]`).check();
       for (const [criterion, value] of Object.entries(key.rubricSelections)) await page.locator(`input[name="slot-${row.position}-${criterion}"][value="${value}"]`).check();
-      for (const source of key.verifiedSourceIds) await page.getByRole("checkbox", { name: `Use source: ${source}`, exact: true }).check();
+      const evidence = page.getByRole("region", { name: "Supplied source material" });
+      await expect(evidence.getByText("Reference Record 1", { exact: true })).toBeVisible();
+      await expect(evidence.locator("li [data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");
+      const rubric = page.getByRole("region", { name: "Pinned evaluation rubric" });
+      await expect(rubric.getByText("Qualification Exam Rubric", { exact: true })).toBeVisible();
+      await expect(rubric.getByText(`Version ${row.scenario.rubric.version}`, { exact: true })).toBeVisible();
+      await expectNoFixtureSlugs(page);
+      expect(key.verifiedSourceIds).toHaveLength(1);
+      const source = page.getByRole("checkbox", { name: "Use source: Reference Record 1", exact: true });
+      await expect(source).toHaveValue(key.verifiedSourceIds[0]);
+      await source.check();
       if ([1, 3, 6].includes(row.position)) await page.getByLabel(`Written justification for slot ${row.position}`, { exact: true }).fill(`DEMO - SYNTHETIC: slot ${row.position} uses the supplied source and the pinned rubric; my reasoning is independently worded.`);
       else await expect(page.getByRole("textbox", { name: /^Written justification/ })).toHaveCount(0);
     }
@@ -138,6 +149,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeVisible();
     await expect(page.getByText("Deterministic subtotal: 95 / 95", { exact: true })).toBeVisible();
+    await expectNoFixtureSlugs(page);
     await expect(page.getByRole("main").getByRole("status")).toContainText("owner review are pending");
     await expect(page.getByRole("radio")).toHaveCount(0); await expect(page.getByRole("textbox")).toHaveCount(0);
     expect(await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({ status: "PENDING_REVIEW", writtenScore: null, finalScore: null, passed: null, scratchpadNotes: "" });

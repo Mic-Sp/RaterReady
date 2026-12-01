@@ -8,7 +8,7 @@ import { autosaveCapstoneAction } from "../workspace-actions";
 vi.mock("../workspace-actions", () => ({ autosaveCapstoneAction: vi.fn(), syncCapstoneClockAction: vi.fn() }));
 const initial: CapstoneWorkspace = { snapshot: { id: "attempt", status: "IN_PROGRESS", revision: 0, serverNow: "2026-11-21T12:00:00.000Z", startedAt: "2026-11-21T12:00:00.000Z", expiresAt: "2026-11-21T13:00:00.000Z", savedAt: null, submittedAt: null, deterministicScore: null, blueprintVersion: 1, scoringPolicyVersion: 1 },
   slots: Array.from({ length: 6 }, (_, index) => ({ position: index + 1, competency: "G1", writtenPrompt: "DEMO - SYNTHETIC prompt", title: "DEMO - SYNTHETIC case", scenarioVersion: 1, prompt: "Task", responseA: "A", responseB: "B", evidence: [],
-    rubric: { code: "cap-rubric", version: 1, criteria: [], written: { alignment: { min: 0, max: 2, description: "Alignment" }, evidence: { min: 0, max: 2, description: "Evidence" }, clarity: { min: 0, max: 1, description: "Clarity" } } },
+    rubric: { title: "Qualification Exam Rubric", version: 1, criteria: [] },
     draft: { position: index + 1, rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" } })) };
 
 /** Server-confirmed acknowledgments carry revisions/timestamps, never optimistic browser save times. */

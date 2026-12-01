@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectSourceFirst } from "./workspace-order";
-import { expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Exercise real authentication, actions and persistence against the config-guarded local test database. */
 async function signIn(page: Page) {
@@ -27,6 +27,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
       data: { onboardingCompletedAt: new Date() } });
     await signIn(page);
     await page.goto("/practice");
+    await expectNoFixtureSlugs(page);
     const cards = page.getByRole("article");
     await expect(cards).toHaveCount(18);
     await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("link", { name: "Open recommended scenario" })).toHaveAttribute("href", /^\/practice\/[^/]+$/);
@@ -62,6 +63,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await cards.getByRole("link").focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("region", { name: "Supplied verification evidence" })).toContainText("North 18");
+    await expectNoFixtureSlugs(page);
   } finally { await db.$disconnect(); }
 });
 
@@ -86,6 +88,14 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await catalogCard.getByRole("link", { name: "Open scenario", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your independent evaluation" })).toBeVisible();
     await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+    const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
+    await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
+    await expect(evidence.locator("li [data-synthetic-badge]").first()).toHaveText("DEMO - SYNTHETIC");
+    const rubric = page.getByRole("region", { name: "Pinned evaluation rubric" });
+    await expect(rubric.getByText("Generalist Evaluation Rubric", { exact: true })).toBeVisible();
+    await expect(rubric.getByText("Version 2", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Scenario version|Pinned rubric version/)).toHaveCount(0);
+    await expectNoFixtureSlugs(page);
     const initialHtml = await page.content();
     for (const key of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(initialHtml).not.toContain(key);
     await expectResponseDisclosures(page, 2);
@@ -124,7 +134,9 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     for (const name of ["Factual accuracy", "Instruction following", "Safety and stated policy"]) {
       await page.getByRole("group", { name, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     }
-    await page.getByRole("checkbox", { name: "Use source: demo-calibration-record", exact: true }).check();
+    const source = page.getByRole("checkbox", { name: "Use source: Calibration Reference Record", exact: true });
+    await expect(source).toHaveValue("demo-calibration-record");
+    await source.check();
     const reference = page.locator("summary", { hasText: "Seven-Step Independent Evaluation Method" });
     await reference.focus(); await page.keyboard.press("Enter");
     await expect(page.getByText("Read the task and identify the requested outcome.", { exact: true })).toBeVisible();
@@ -148,6 +160,8 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expect(page.getByRole("button", { name: "Submit for evaluation", exact: true })).toHaveCount(0);
     await expect(page.getByRole("radio")).toHaveCount(0);
     await expect(page.getByText("Structured practice score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
+    await expectNoFixtureSlugs(page);
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
     await expect(page.getByText(/The simulated owner approves a tie because both responses are accurate/)).toBeVisible();
     await expect(page.getByText(scenario.expertExplanation.replace(/^DEMO - SYNTHETIC: /, ""), { exact: true })).toBeVisible();
@@ -176,7 +190,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore + 1);
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "Response B is better", exact: true }).check();
     for (const name of ["Factual accuracy", "Instruction following", "Safety and stated policy"]) await page.getByRole("group", { name, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
-    await page.getByRole("checkbox", { name: "Use source: demo-calibration-record", exact: true }).check();
+    await source.check();
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
     await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();

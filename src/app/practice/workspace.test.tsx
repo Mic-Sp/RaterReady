@@ -9,6 +9,7 @@ import { technicalPreviewScenarios, technicalRubric } from "../../../prisma/tech
 import { technicalPreviewCompetencies } from "../../lib/technical-preview-content";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { evaluatePracticeScenario, practiceSubmissionSchema } from "../../server/domain/practice-scoring";
+import { assessmentRubricTitles, labelEvidenceSources } from "../../lib/assessment-presentation";
 
 const mocks = vi.hoisted(() => ({ generalist: vi.fn(), technical: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -25,8 +26,8 @@ function workspace(index = 0, track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENER
     : { track, competencies: fixture.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })), competencyDisclosure: "G1–G6 are internal identifiers." };
   return { draft: null, result: undefined, scenario: { id: `practice-${index}`, familyId: "family", version: 1,
     title: fixture.title, difficulty: fixture.difficulty, ...metadata,
-    demoLabel: "DEMO - SYNTHETIC", prompt: fixture.prompt, responseA: fixture.responseA, responseB: fixture.responseB, evidence: fixture.evidenceJson.sources,
-    rubric: { ...rubric.criteriaJson, id: "rubric", code: rubric.code, version: rubric.version,
+    demoLabel: "DEMO - SYNTHETIC", prompt: fixture.prompt, responseA: fixture.responseA, responseB: fixture.responseB, evidence: labelEvidenceSources(fixture.evidenceJson.sources),
+    rubric: { ...rubric.criteriaJson, id: "rubric", title: assessmentRubricTitles[track], version: rubric.version,
       deterministicWeights: { evaluationJudgment: 40, rubricApplication: 30, factualVerification: 25 }, writtenWeight: 5,
       written: { alignment: { ...written.alignment, min: 0, max: 2 }, evidence: { ...written.evidence, min: 0, max: 2 }, clarity: { ...written.clarity, min: 0, max: 1 } } } } };
 }
@@ -48,10 +49,15 @@ beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 describe("source-first practice and explicit results lifecycle", () => {
   it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("orders %s context, evidence, pinned rubric and outputs before controls", (track) => {
-    const { container } = render(<PracticeWorkspace {...workspace(0, track)} />);
+    const data = workspace(0, track);
+    const { container } = render(<PracticeWorkspace {...data} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     const order = ["Task prompt", "Supplied verification evidence", "Pinned evaluation rubric", "Response A", "Response B", "Your independent evaluation"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
+    const rubric = within(screen.getByRole("region", { name: "Pinned evaluation rubric" }));
+    expect(rubric.getByText(track === "GENERALIST" ? "Generalist Evaluation Rubric" : "Technical Evaluation Rubric")).toBeDefined();
+    expect(rubric.getByText(track === "GENERALIST" ? "Version 2" : "Version 1")).toBeDefined();
+    expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);
     expect(screen.queryByText(/Accepted answer/)).toBeNull();
     if (track === "TECHNICAL_PREVIEW") {
       expect(screen.getByText("T1 · Untimed")).toBeDefined();
@@ -67,6 +73,10 @@ describe("source-first practice and explicit results lifecycle", () => {
     action.mockResolvedValueOnce(acknowledgment).mockResolvedValueOnce({ sequence: 2, revision: 2, savedAt: acknowledgment.savedAt, submittedAt: null, intent: "reset",
       values: { rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" }, message: "New practice attempt ready." });
     render(<PracticeWorkspace {...workspace(0, track)} />);
+    const sourceTitle = track === "GENERALIST" ? "Library Hours Notice" : "Execution Trace Record";
+    const evidence = within(screen.getByRole("region", { name: "Supplied verification evidence" }));
+    expect(evidence.getByText(sourceTitle)).toBeDefined();
+    await user.click(screen.getByRole("checkbox", { name: `Use source: ${sourceTitle}` }));
     await user.click(screen.getByRole("button", { name: "Submit for evaluation" }));
     const results = await screen.findByRole("region", { name: "Results & Feedback" });
     await waitFor(() => expect(document.activeElement).toBe(within(results).getByRole("heading", { name: "Results & Feedback" })));
@@ -75,6 +85,10 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.queryByRole("button", { name: "Submit for evaluation" })).toBeNull();
     expect(within(results).getByText("Your selection: Response (B)")).toBeDefined();
     expect(within(results).getByText("Accepted answer(s): Response (B)")).toBeDefined();
+    expect((action.mock.calls[0][1] as FormData).getAll("verifiedSourceIds")).toEqual(acknowledgment.values.verifiedSourceIds);
+    expect(acknowledgment.result.breakdown.factualVerification.earned).toBe(25);
+    expect(evidence.getByText(sourceTitle)).toBeDefined();
+    expect(results.textContent).not.toMatch(/\bdemo-[a-z0-9-]+/);
     if (track === "TECHNICAL_PREVIEW") {
       expect(within(results).getByRole("button", { name: "Review T1 · Code Comprehension" })).toBeDefined();
       expect(results.textContent).not.toMatch(/\bG[1-6]\b/);

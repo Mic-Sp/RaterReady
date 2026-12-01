@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { curriculumLessons } from "../../prisma/curriculum-lessons";
 import { learningLevels } from "../../src/lib/learning-content";
-import { expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectNoFixtureSlugs, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
 
 /** Sign in via the real form with the disposable database’s synthetic fixture password. */
@@ -52,6 +52,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
     for (const level of learningLevels) {
       await page.goto(`/learn?level=${level.code}`);
       await expect(page.getByRole("heading", { name: `${level.title} lessons`, exact: true })).toBeVisible();
+      await expectNoFixtureSlugs(page);
       await expect(page.getByRole("navigation", { name: "Curriculum levels" }).getByRole("link", { name: level.title })).toHaveAttribute("aria-current", "page");
       await expect(page.getByText("Start here", { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: /^Read lesson/ })).toHaveCount(6);
@@ -60,6 +61,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
       for (let index = 0; index < lessons.length; index++) {
         const { content } = lessons[index];
         await expect(page.getByRole("heading", { name: content.title, exact: true })).toBeVisible();
+        await expectNoFixtureSlugs(page);
         await expect(page.getByRole("region", { name: "Learning objectives" })).toContainText(content.objectives[0]);
         const example = page.getByRole("region", { name: "Worked comparison" });
         await expect(example.locator(".synthetic-label-row [data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");

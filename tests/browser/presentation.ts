@@ -1,6 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+/** Check learner text, including disclosures, while allowing opaque IDs in form values and payloads. */
+export async function expectNoFixtureSlugs(page: Page) {
+  await expect(page.getByRole("main")).not.toContainText(/\bdemo-[a-z0-9][a-z0-9-]*/);
+}
+
 /** Measure the shared learner frame and card content edges without depending on page height. */
 export async function learnerFrame(page: Page) {
   await expect(page.locator("main .page-card")).toBeVisible();

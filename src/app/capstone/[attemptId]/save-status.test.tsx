@@ -13,20 +13,24 @@ const initial: CapstoneWorkspace = { snapshot: { id: "attempt", status: "IN_PROG
   serverNow: "2026-11-24T12:00:00.000Z", startedAt: "2026-11-24T12:00:00.000Z", expiresAt: "2026-11-24T13:00:00.000Z",
   savedAt: null, submittedAt: null, deterministicScore: null, blueprintVersion: 1, scoringPolicyVersion: 1 },
   slots: Array.from({ length: 6 }, (_, index) => ({ position: index + 1, competency: "G1", title: "DEMO - SYNTHETIC task", writtenPrompt: "Use the evidence.", scenarioVersion: 1,
-    prompt: "Task context", responseA: "Output A", responseB: "Output B", evidence: [{ id: "source", text: "Supplied policy and evidence" }],
-    rubric: { code: "pinned-rubric", version: 1, criteria: [], written: { alignment: { min: 0, max: 2, description: "Alignment" }, evidence: { min: 0, max: 2, description: "Evidence" }, clarity: { min: 0, max: 1, description: "Clarity" } } },
+    prompt: "Task context", responseA: "Output A", responseB: "Output B", evidence: [{ id: "demo-private-record", text: "Supplied policy and evidence", title: "Reference Record 1" }],
+    rubric: { title: "Qualification Exam Rubric", version: 1, criteria: [] },
     draft: { position: index + 1, rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" } })) };
 beforeEach(() => { vi.useFakeTimers(); vi.resetAllMocks(); HTMLElement.prototype.scrollIntoView = vi.fn(); mocks.sync.mockResolvedValue(initial.snapshot); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("source-first Generalist Qualification Exam and truthful live save confirmation", () => {
   it("orders the task, evidence, pinned rubric and A/B outputs before the form", () => {
-    render(<CapstoneExam initial={initial} />);
+    const { container } = render(<CapstoneExam initial={initial} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     const order = ["Task prompt", "Supplied source material", "Pinned evaluation rubric", "Response A", "Response B"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     const responseB = screen.getByRole("heading", { name: "Response B" });
     expect(responseB.compareDocumentPosition(screen.getByRole("form", { name: "Slot 1 evaluation" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Pinned evaluation rubric" }).textContent).toContain("Qualification Exam Rubric Version 1");
+    expect(screen.getByRole("region", { name: "Supplied source material" }).textContent).toContain("Reference Record 1");
+    expect((screen.getByRole("checkbox", { name: "Use source: Reference Record 1" }) as HTMLInputElement).value).toBe("demo-private-record");
+    expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);
   });
 
   it("announces debounced and manual saves only after server acknowledgment and withdraws the saved state on new edits", async () => {

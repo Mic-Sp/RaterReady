@@ -8,7 +8,39 @@ export function qualificationExamText(text: string): string {
     .replace(/(?<![\w/-])capstone(?![\w/-])/gi, qualificationExamName);
 }
 
-/** Give learners a readable rubric name while retaining its original code in the pinned server metadata. */
-export function qualificationRubricLabel(code: string): string {
-  return code.includes("capstone") ? `RaterReady ${qualificationExamName} rubric` : code;
+/** Learner rubric titles are chosen by assessment mode, independently of stored rubric codes. */
+export const assessmentRubricTitles = {
+  GENERALIST: "Generalist Evaluation Rubric",
+  TECHNICAL_PREVIEW: "Technical Evaluation Rubric",
+  CAPSTONE: "Qualification Exam Rubric",
+} as const;
+
+const evidenceTitles = new Map([
+  ["library-notice", "Library Hours Notice"],
+  ["shipment-record", "Shipment Record"],
+  ["demo-hours-policy", "Library Hours Notice"],
+  ["demo-desk-guide", "Desk Instructions"],
+  ["demo-notebook-record", "Notebook Shipment Record"],
+  ["demo-comparison-notice", "Library Hours Notice"],
+  ["demo-access-policy", "Account Recovery Policy"],
+  ["demo-generalist-g1-record", "Library Desk Notice"],
+  ["demo-generalist-g2-record", "Supply Desk Reference Card"],
+  ["demo-generalist-g3-record", "Packing Manifest"],
+  ["demo-generalist-g4-record", "Gallery Admission Notice"],
+  ["demo-generalist-g5-record", "Desk Access Policy"],
+  ["demo-calibration-record", "Calibration Reference Record"],
+  ["demo-positive-sum-trace", "Execution Trace Record"],
+  ["demo-strict-limit-trace", "Execution Trace Record"],
+  ["demo-sort-copy-trace", "Execution Trace Record"],
+  ["demo-mean-boundary-trace", "Execution Trace Record"],
+  ["demo-positive-count-trace", "Execution Trace Record"],
+]);
+
+/** Add learner labels in source order while preserving the exact IDs used by drafts and deterministic grading. */
+export function labelEvidenceSources(sources: readonly { id: string; text: string }[]) {
+  return sources.map(({ id, text }, index) => ({
+    id,
+    text,
+    title: evidenceTitles.get(id) ?? `Reference Record ${index + 1}`,
+  }));
 }

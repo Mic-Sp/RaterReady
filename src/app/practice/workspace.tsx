@@ -12,6 +12,7 @@ import { updatePractice, updateTechnicalPreview } from "./actions";
 import { TechnicalPreviewNotice } from "../components/technical-preview-notice";
 import { ResponseComparison } from "../components/response-comparison";
 import { WorkspaceSection } from "../components/workspace-section";
+import { VerificationEvidence } from "../components/verification-evidence";
 import type { PracticeFormState } from "./form-state";
 import { WorkspaceBar } from "../components/workspace-bar";
 import { StatusBadge } from "../components/status-badge";
@@ -71,21 +72,20 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
   return <article className="page-card learning-page practice-workspace" aria-labelledby="workspace-heading">
     <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<><DemoBadge /><span className="competency-tag">{scenario.competencies.map((item) => item.code).join(" · ")} · Untimed</span></>}
       status={<StatusBadge tone={state.savedAt && !dirty && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
-      reference={<><p>Pinned rubric version {scenario.rubric.version}. Read the supplied evidence before judging either response.</p>
+      reference={<><p>Read the supplied evidence before judging either response.</p>
         <button type="button" className="secondary-button" onClick={openLearningReference}>Open learning reference</button></>} />
     <p className="eyebrow">Unlimited, untimed practice</p><h1 id="workspace-heading"><SyntheticText rebrand>{scenario.title}</SyntheticText></h1>
     <ResearchDrawer />
     {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
-    <p>Scenario version {scenario.version} · pinned rubric <SyntheticText>{scenario.rubric.code}</SyntheticText>, version {scenario.rubric.version}</p>
     {/* Source-first DOM order applies at every breakpoint: task, evidence/notes, pinned rubric, outputs, then evaluation controls. */}
     <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
-      <ul>{scenario.evidence.map((source) => <li key={source.id}><strong><SyntheticText>{source.id}</SyntheticText></strong><p><SyntheticText rebrand>{source.text}</SyntheticText></p></li>)}</ul>
+      <VerificationEvidence sources={scenario.evidence} />
       {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
         : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}
     </WorkspaceSection>
     <WorkspaceSection headingId="rubric-heading" title="Pinned evaluation rubric" kind="rubric">
-      <p><SyntheticText>{scenario.rubric.code}</SyntheticText> · version {scenario.rubric.version}</p>
+      <p><strong>{scenario.rubric.title}</strong>{" "}<StatusBadge>Version {scenario.rubric.version}</StatusBadge></p>
       <p><SyntheticText rebrand>{controls.description}</SyntheticText></p><p>Evaluation judgment: 40 points · rubric application: 30 points · factual verification: 25 points.</p>
       <p>Written justifications are retained for practice review. The written five-point component and final score remain unassigned; practice never issues credentials.</p>
       <ul>{controls.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
@@ -109,7 +109,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
           {state.fieldErrors?.[`rating:${criterion.id}`] && <p id={`${criterion.id}-error`} className="field-error"><SyntheticText>{state.fieldErrors[`rating:${criterion.id}`]}</SyntheticText></p>}
         </fieldset>)}
         <fieldset disabled={pending}><legend>Factual verification sources</legend><p><SyntheticText rebrand>{controls.verificationInstruction}</SyntheticText></p>
-          {scenario.evidence.map((source) => <label className="radio-choice" key={source.id}><input type="checkbox" name="verifiedSourceIds" value={source.id} defaultChecked={state.values.verifiedSourceIds.includes(source.id)} /><span>Use source: <SyntheticText>{source.id}</SyntheticText></span></label>)}
+          {scenario.evidence.map((source) => <label className="radio-choice" key={source.id}><input type="checkbox" name="verifiedSourceIds" value={source.id} defaultChecked={state.values.verifiedSourceIds.includes(source.id)} /><span>Use source: {source.title}</span></label>)}
         </fieldset>
         <div className="form-field"><label htmlFor="written-justification">Written justification</label><p className="field-hint" id="justification-hint">Connect your judgment to the pinned rubric and supplied evidence. Use only synthetic task information. This prose is retained for review, not automatically graded.</p>
           <textarea id="written-justification" name="writtenJustification" rows={6} maxLength={12000} defaultValue={state.values.writtenJustification} readOnly={pending}

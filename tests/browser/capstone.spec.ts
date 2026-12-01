@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { clearCapstones, setCoverage, signInCapstone as signIn } from "./capstone-fixture";
-import { expectSyntheticBadges } from "./presentation";
+import { expectNoFixtureSlugs, expectSyntheticBadges } from "./presentation";
 
 /** Include contrast and landmarks alongside explicit keyboard and form-state assertions. */
 async function accessible(page: Page) {
@@ -37,6 +37,7 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     await examDetails.focus();
     await page.keyboard.press("Enter");
     await expect(forms).toBeVisible();
+    await expectNoFixtureSlugs(page);
     await expect(page.getByText("Passing threshold: 85%", { exact: true })).toBeVisible();
     await expect(page.getByText(/you can try again after 48 hours with a fresh set of scenarios/)).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveCount(0);

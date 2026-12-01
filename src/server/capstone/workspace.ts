@@ -13,6 +13,7 @@ import type { FinalizedCapstoneResult } from "../../lib/capstone-results";
 import { credentialPrivateSelect, credentialPrivateView } from "../credentials/projection";
 import { appealSelect, appealOrder, appealView } from "../appeals/projection";
 import { effectiveResult } from "../domain/effective-result";
+import { assessmentRubricTitles, labelEvidenceSources } from "../../lib/assessment-presentation";
 
 const idSchema = z.string().min(1).max(100);
 const metaSelect = {
@@ -29,7 +30,7 @@ type Meta = Prisma.AssessmentAttemptGetPayload<{ select: typeof metaSelect }>;
 
 // Deliberate deep allowlists: practice coaching, answer keys, alternatives and expert explanations never enter a workspace DTO.
 const publicScenarioSelect = { id: true, version: true, title: true, prompt: true, responseA: true, responseB: true, bank: true, track: true, status: true, isSyntheticFixture: true,
-  evidenceJson: true, rubric: { select: { code: true, version: true, criteriaJson: true } } } as const satisfies Prisma.ScenarioSelect;
+  evidenceJson: true, rubric: { select: { version: true, criteriaJson: true } } } as const satisfies Prisma.ScenarioSelect;
 const publicRubricSchema = z.object({
   written: writtenRubricSchema,
   practice: z.object({ criteria: z.array(z.object({ id: z.string(), label: z.string(), options: z.array(z.object({ id: z.enum(["A_ONLY", "B_ONLY", "BOTH_MEET", "NEITHER_MEETS"]), label: z.string() })) })).min(1).max(12) }),
@@ -97,8 +98,8 @@ async function loadPublicSlots(tx: Prisma.TransactionClient, a: Meta) {
       rubricSelections: capstoneDraftResponseSchema.shape.rubricSelections.default({}), verifiedSourceIds: capstoneDraftResponseSchema.shape.verifiedSourceIds.default([]) }).parse(row.selectionsJson);
     const draft = capstoneDraftResponseSchema.parse({ position: row.position, ...selections, writtenJustification: row.writtenJustification ?? "" });
     return { position: row.position, competency: slot.competency, writtenPrompt: slot.writtenPrompt,
-      title: s.title, scenarioVersion: s.version, prompt: s.prompt, responseA: s.responseA, responseB: s.responseB, evidence,
-      rubric: { code: s.rubric.code, version: s.rubric.version, criteria: rubric.practice.criteria }, draft };
+      title: s.title, scenarioVersion: s.version, prompt: s.prompt, responseA: s.responseA, responseB: s.responseB, evidence: labelEvidenceSources(evidence),
+      rubric: { title: assessmentRubricTitles.CAPSTONE, version: s.rubric.version, criteria: rubric.practice.criteria }, draft };
   });
 }
 

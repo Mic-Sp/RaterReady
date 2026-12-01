@@ -1,17 +1,35 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DemoBadge, SyntheticText } from "./demo-badge";
 import { WorkspaceSection } from "./workspace-section";
 import { ResponseComparison } from "./response-comparison";
-import { qualificationExamText, qualificationRubricLabel } from "../../lib/assessment-presentation";
+import { labelEvidenceSources, qualificationExamText } from "../../lib/assessment-presentation";
+import { VerificationEvidence } from "./verification-evidence";
 
 afterEach(cleanup);
 describe("qualification terminology and synthetic presentation", () => {
   it("maps legacy human copy without doubling Generalist or changing internal routes/codes", () => {
     expect(qualificationExamText("Generalist capstone standard; capstone exam; capstone readiness.")).toBe("Generalist Qualification Exam standard; Generalist Qualification Exam; Generalist Qualification Exam readiness.");
     expect(qualificationExamText("/capstone/attempt demo-generalist-capstone-rubric")).toBe("/capstone/attempt demo-generalist-capstone-rubric");
-    expect(qualificationRubricLabel("demo-generalist-capstone-rubric")).toBe("RaterReady Generalist Qualification Exam rubric");
+  });
+
+  it("labels known and fallback evidence without displaying IDs and marks legacy synthetic text", () => {
+    const records = [
+      { id: "demo-generalist-g2-record", text: "DEMO - SYNTHETIC: Count the blank forms in the blue drawer." },
+      { id: "demo-unmapped-record", text: "Fictional reorder sheet." },
+      { id: "another-record", text: "Fictional shift notes." },
+    ];
+    const sources = labelEvidenceSources(records);
+    expect(sources.map(({ id, text }) => ({ id, text }))).toEqual(records);
+    const { container } = render(<VerificationEvidence sources={sources} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => item.querySelector("strong")?.textContent))
+      .toEqual(["Supply Desk Reference Card", "Reference Record 2", "Reference Record 3"]);
+    for (const item of items) {
+      expect(within(item).getAllByText("DEMO - SYNTHETIC")).toHaveLength(1);
+    }
+    for (const { id } of records) expect(container.textContent).not.toContain(id);
   });
 
   it("renders a single readable, non-interactive badge with no redundant live announcement", () => {

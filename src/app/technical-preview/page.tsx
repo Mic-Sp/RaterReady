@@ -24,12 +24,11 @@ export default async function TechnicalPreviewPage() {
   return <article className="page-card learning-page" aria-labelledby="technical-heading"><p className="eyebrow"><DemoBadge /> · optional · untimed</p><h1 id="technical-heading">Technical Preview</h1>
     <p className="page-intro">Build technical evaluation skills across T1–T5 with original JavaScript exercises. Work through the sequence or start with any exercise. You can save a draft and retry as often as you like.</p>
     <TechnicalPreviewNotice />
-    {!catalog.length && <p role="status">No Technical Preview exercises are published yet. Return after the synthetic seed has been installed.</p>}
+    {!catalog.length && <p role="status">No Technical Preview exercises are available yet. Check back later.</p>}
     <ul className="practice-catalog learning-card-grid" role="list">{catalog.map(({ scenario, competency }) => <li key={scenario.id}>
       <LearningCard headingId={`technical-scenario-${scenario.id}`} title={catalogHeading(scenario.title)} href={`/technical-preview/${scenario.id}`}
         metadata={<><DemoBadge /><span className="competency-tag">{competency.code} · {learningLevels.find((level) => level.code === scenario.difficulty)!.title}</span></>}
-        summary={<p>{competency.summary}</p>}
-        detail={`Scenario version ${scenario.version} · Non-credentialing`} />
+        summary={<p>{competency.summary}</p>} />
     </li>)}</ul>
     <TechnicalReference /><Link href="/dashboard" className="inline-link">Return to dashboard</Link></article>;
 }

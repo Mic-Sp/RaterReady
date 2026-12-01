@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectSourceFirst } from "./workspace-order";
-import { expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
+import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
 import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
 /** Authenticate normally; config and setup restrict every database operation to a disposable local fixture database. */
@@ -230,6 +230,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await signIn(page, "demo-elena");
     await page.getByRole("main").getByRole("link", { name: "Technical Preview", exact: true }).click();
     await expect(page.getByRole("main").locator(".page-intro")).toContainText("Build technical evaluation skills across T1–T5");
+    await expectNoFixtureSlugs(page);
     const cards = page.locator(".practice-catalog .learning-card");
     await expect(cards.getByRole("heading")).toHaveText([
       "Code comprehension: trace a positive sum",
@@ -265,6 +266,13 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.locator('[data-workspace-section="task"] .synthetic-block')).toBeVisible();
     await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("T5 · Untimed");
     await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+    const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
+    await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
+    await expect(evidence.locator("li [data-synthetic-badge]").first()).toHaveText("DEMO - SYNTHETIC");
+    const rubric = page.getByRole("region", { name: "Pinned evaluation rubric" });
+    await expect(rubric.getByText("Technical Evaluation Rubric", { exact: true })).toBeVisible();
+    await expect(rubric.getByText("Version 1", { exact: true })).toBeVisible();
+    await expectNoFixtureSlugs(page);
     await expectTechnicalBoundary(page);
     for (const field of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(await page.content()).not.toContain(field);
     const judgment = page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "A and B are tied", exact: true });
@@ -272,7 +280,9 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) {
       await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     }
-    await page.getByRole("checkbox", { name: "Use source: demo-positive-count-trace", exact: true }).check();
+    const source = page.getByRole("checkbox", { name: "Use source: Execution Trace Record", exact: true });
+    await expect(source).toHaveValue("demo-positive-count-trace");
+    await source.check();
     const prose = "DEMO - SYNTHETIC: Both count only positive finite integers, preserve input, and return 2 for the supplied example; a tie meets the primary requirements.";
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
@@ -298,6 +308,8 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByRole("radio")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Submit for evaluation", exact: true })).toHaveCount(0);
     await expect(page.getByText("Structured practice score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
+    await expectNoFixtureSlugs(page);
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
     await expect(page.getByText(/The simulated owner approves a tie because both solutions satisfy/)).toBeVisible();
     await expect(page.getByText(scenario.expertExplanation.replace(/^DEMO - SYNTHETIC: /, ""), { exact: true })).toBeVisible();
@@ -316,7 +328,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "Response A is better", exact: true }).check();
     for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
-    await page.getByRole("checkbox", { name: "Use source: demo-positive-count-trace", exact: true }).check();
+    await source.check();
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
     await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
