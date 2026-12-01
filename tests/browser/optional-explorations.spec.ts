@@ -33,6 +33,14 @@ test("optional workflow walkthrough supports keyboard setup checks, persistence,
     await expect(page.getByRole("heading", { name: "Workflow Skills Lab", exact: true })).toBeVisible();
     await expect(page.getByText(/Optional five-minute setup guide.*never graded/)).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Follow the assessment’s own rules" })).toContainText("third-party assessment or employer");
+    const examNote = page.getByRole("complementary", { name: "Production setup and the timed exam" });
+    for (const label of ["Fact-Check & Research", "Preview source", "Research scratchpad", "clear on reload"]) {
+      await expect(examNote).toContainText(label);
+    }
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await accessible(page);
+    await page.emulateMedia({ colorScheme: "light" });
     const steps = page.getByRole("navigation", { name: "Setup steps" });
     const step = (number: number) => steps.getByRole("button", { name: new RegExp(`^Step ${number}:`) });
     const next = (number: number) => page.getByRole("button", { name: `Complete & continue to Step ${number}` });
@@ -207,7 +215,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     const prose = "DEMO - SYNTHETIC: Both count only positive finite integers, preserve input, and return 2 for the supplied example; a tie meets the primary requirements.";
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
     await page.getByRole("button", { name: "Save draft", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Draft saved on the server");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Draft saved on the server");
     await page.reload();
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue(prose);
     await accessible(page);

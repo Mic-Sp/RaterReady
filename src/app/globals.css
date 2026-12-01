@@ -385,6 +385,15 @@ body:has(.practice-workspace, .capstone-exam, .reviewer-workspace) .app-shell { 
 .status-pending { color: var(--accent-hover); border-color: var(--accent); background: var(--surface-indigo); }
 .readiness-summary-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
 .qualification-readiness { max-width: 52rem; margin-inline: auto; padding: clamp(1rem, 2.5vw, 1.75rem); }
+.exam-tools-note {
+  margin-block: .75rem;
+  padding: .65rem .85rem;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: .5rem;
+  background: var(--surface-indigo);
+  color: var(--ink);
+}
 .exam-overview { margin-top: .75rem; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface-indigo); }
 .qualification-readiness .exam-overview p + p { margin-top: .15rem; }
 .exam-readiness, .exam-resume, .exam-after-submit { margin-top: 1rem; }

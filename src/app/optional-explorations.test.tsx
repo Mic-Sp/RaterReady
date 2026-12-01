@@ -42,7 +42,7 @@ describe("optional exploration boundaries and semantics", () => {
   it("keeps the setup checks client-only and preserves optional and assessment rules disclosures", async () => {
     render(await WorkflowLabPage());
     expect(screen.getByText(/Optional five-minute setup guide/).textContent).toContain("never graded");
-    expect(screen.getByRole("complementary").textContent).toContain("third-party assessment or employer");
+    expect(screen.getByRole("complementary", { name: "Follow the assessment’s own rules" }).textContent).toContain("third-party assessment or employer");
     await userEvent.setup().click(screen.getByRole("radio", { name: "One window is easier to read" }));
     expect(screen.getByText("1 of 5 complete")).toBeDefined();
     expect(screen.getByRole("region", { name: "Set up your workspace" }).querySelector("form")).toBeNull();
