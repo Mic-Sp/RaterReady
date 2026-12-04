@@ -1,3 +1,4 @@
+import { IconHeading } from "../components/icon-badge";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
@@ -48,7 +49,7 @@ export default async function AdminConsolePage() {
   const judges = writtenGradingPosture().map((judge) => ({ ...judge, model: displayJudgeModel(judge.model) ?? "Unavailable" }));
   const status = gradingStatus(judges);
   return <article className="page-card learning-page reviewer-layout" aria-labelledby="console-heading">
-    <h1 id="console-heading">Admin reviewer console</h1>
+    <IconHeading id="console-heading" icon="review" tone="slate">Admin reviewer console</IconHeading>
     <section className="operator-attention" aria-labelledby="operator-attention-heading">
       <h2 id="operator-attention-heading">Needs attention</h2>
       <ul role="list">

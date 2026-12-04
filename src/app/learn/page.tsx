@@ -1,3 +1,4 @@
+import { IconHeading } from "../components/icon-badge";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -21,7 +22,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
   const title = learningLevels.find((item) => item.code === level.data)!.title;
   const completed = new Set(profile.moduleProgress.filter((entry) => entry.level === level.data).map((entry) => entry.competency));
   return <section className="page-card learning-page learn-catalog" aria-labelledby="curriculum-title">
-    <p className="eyebrow">RaterReady curriculum</p><h1 id="curriculum-title">{title} lessons</h1>
+    <p className="eyebrow">RaterReady curriculum</p><IconHeading id="curriculum-title" icon="book">{title} lessons</IconHeading>
     <p className="page-intro">Read in order or open any lesson. Browsing another level keeps your selected level unchanged.</p>
     <nav aria-label="Curriculum levels"><ul className="curriculum-levels" role="list">{learningLevels.map((item) => <li key={item.code}><Link href={`/learn?level=${item.code}`} aria-current={level.data === item.code ? "page" : undefined}>{item.title}</Link></li>)}</ul></nav>
     <ol className="curriculum-list learning-card-grid" role="list">{lessons.map((lesson, index) => <li key={lesson.competency}>

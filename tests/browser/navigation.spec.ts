@@ -90,7 +90,18 @@ test("learner routes share one header and card frame at desktop and mobile text 
             await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
             await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
             expect(await learnerFrame(page)).toEqual(baseline);
-            if (path === "/dashboard") await expect(page.locator(".track-subtitle")).toHaveCount(3);
+            if (path !== "/account") {
+              await expect(page.getByRole("heading", { level: 1 }).locator("svg.icon-badge[aria-hidden=true][focusable=false]")).toBeVisible();
+            }
+            if (path === "/dashboard") {
+              await expect(page.locator(".track-subtitle")).toHaveCount(3);
+              await expect(page.locator(".icon-heading-corner > .icon-badge")).toHaveCount(3);
+              await expect(page.locator(".competency-grid .competency-tag .icon-badge")).toHaveCount(6);
+            }
+            if (path === "/technical-preview") await expect(page.locator(".practice-catalog .competency-tag .icon-badge")).toHaveCount(5);
+            if (path.startsWith("/practice/")) {
+              await expect(page.locator("[data-workspace-section] .workspace-card-header .icon-badge[aria-hidden=true]")).toHaveCount(5);
+            }
             if (path === "/practice" || path === "/capstone" || path === "/technical-preview") {
               await expect(page.locator("h1 + .track-subtitle")).toBeVisible();
             }

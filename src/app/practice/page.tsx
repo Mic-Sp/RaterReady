@@ -1,3 +1,4 @@
+import { IconHeading } from "../components/icon-badge";
 import { trackSubtitles } from "../components/track-subtitles";
 import { DemoBadge } from "../components/demo-badge";
 import type { Metadata } from "next";
@@ -25,7 +26,7 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
 
   return <section className="page-card learning-page generalist-catalog" aria-labelledby="practice-list-heading">
     <p className="eyebrow"><DemoBadge /></p>
-    <h1 id="practice-list-heading">Generalist practice scenarios</h1>
+    <IconHeading id="practice-list-heading" icon="practice">Generalist practice scenarios</IconHeading>
     <p className="track-subtitle">{trackSubtitles.calibration}</p>
     <p className="page-intro">Choose a scenario and try it as often as you like. Exam scenarios are separate and open only when you start the Generalist Qualification Exam.</p>
     {recommendation && <section className="practice-recommendation" aria-labelledby="practice-recommendation-heading">

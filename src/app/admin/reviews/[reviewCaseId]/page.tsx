@@ -1,3 +1,4 @@
+import { IconHeading } from "../../../components/icon-badge";
 import { DemoBadge, SyntheticBlock, SyntheticText } from "../../../components/demo-badge";
 import { syntheticBody } from "../../../../lib/synthetic-presentation";
 import type { Metadata } from "next";
@@ -36,7 +37,7 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
   return <article className={`page-card learning-page reviewer-layout reviewer-workspace review-stage-${unlocked ? "comparison" : "independent"}`} aria-labelledby="review-heading">
     <nav aria-label="Reviewer navigation"><Link href="/admin" className="inline-link">Return to reviewer console</Link></nav>
     <p className="eyebrow"><DemoBadge /> · Owner adjudication</p>
-    <h1 id="review-heading"><SyntheticText>{completed ? "Finalized owner review" : unlocked ? "Stage 2: AI vote comparison & final disposition" : "Stage 1: Independent rubric evaluation"}</SyntheticText></h1>
+    <IconHeading id="review-heading" icon="review" tone="slate"><SyntheticText>{completed ? "Finalized owner review" : unlocked ? "Stage 2: AI vote comparison & final disposition" : "Stage 1: Independent rubric evaluation"}</SyntheticText></IconHeading>
     <p className="page-intro">Attempt reference: <SyntheticText>{view.attemptId}</SyntheticText></p>
     <section aria-labelledby="integrity-heading">
       <h2 id="integrity-heading">Session Integrity</h2>
@@ -65,13 +66,13 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
         <h2 id={`prompt-${prompt.position}`}>Written prompt · slot {prompt.position}</h2>
         <h3>Task prompt</h3><p><SyntheticText rebrand>{prompt.scenario.prompt}</SyntheticText></p>
         <ResponseComparison responseA={prompt.scenario.responseA} responseB={prompt.scenario.responseB} idPrefix={`review-${prompt.position}`} />
-        <section className="learning-section independent-rubric-card" aria-labelledby={`rubric-${prompt.position}`}><h3 id={`rubric-${prompt.position}`}>Frozen written rubric · version {prompt.scenario.rubric.version}</h3>
+        <section className="learning-section independent-rubric-card" aria-labelledby={`rubric-${prompt.position}`}><IconHeading as="h3" id={`rubric-${prompt.position}`} icon="rubric">Frozen written rubric · version {prompt.scenario.rubric.version}</IconHeading>
           <p><SyntheticText rebrand>{evaluation.description}</SyntheticText></p><p>Evaluation criteria: <SyntheticText>{evaluation.criteria.map((criterion) => criterion.label).join(" · ")}</SyntheticText></p>
           <dl className="rubric-list"><dt>Rubric alignment (0–2)</dt><dd><SyntheticText rebrand>{rubric.alignment.description}</SyntheticText></dd>
             <dt>Evidence & reasoning (0–2)</dt><dd><SyntheticText rebrand>{rubric.evidence.description}</SyntheticText></dd><dt>Clarity (0–1)</dt><dd><SyntheticText rebrand>{rubric.clarity.description}</SyntheticText></dd></dl>
-          <h3>Supplied evidence</h3><ul>{sources.map((source) => <li key={source.id}><SyntheticText rebrand>{source.text}</SyntheticText></li>)}</ul>
+          <IconHeading as="h3" icon="evidence" tone="emerald">Supplied evidence</IconHeading><ul>{sources.map((source) => <li key={source.id}><SyntheticText rebrand>{source.text}</SyntheticText></li>)}</ul>
         </section>
-        <h3>Candidate written justification</h3><p><SyntheticText rebrand>{prompt.writtenPrompt}</SyntheticText></p>
+        <IconHeading as="h3" icon="response" tone="slate">Candidate written justification</IconHeading><p><SyntheticText rebrand>{prompt.writtenPrompt}</SyntheticText></p>
         <blockquote className="candidate-justification"><SyntheticText rebrand>{prompt.writtenJustification || "No written justification was submitted."}</SyntheticText></blockquote>
         {/* Stage 2 surfaces exist only for the server-unlocked projection; styling never substitutes for the rubric-first boundary. */}
         {comparison && preliminary && <section className="judge-comparison-card" aria-labelledby={`comparison-${prompt.position}`}>

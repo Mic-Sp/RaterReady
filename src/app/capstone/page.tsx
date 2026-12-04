@@ -1,3 +1,4 @@
+import { IconHeading } from "../components/icon-badge";
 import { trackSubtitles } from "../components/track-subtitles";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -100,7 +101,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
   return <article className="page-card learning-page qualification-readiness" aria-labelledby="capstone-heading">
     <header>
       <p className="eyebrow"><DemoBadge /></p>
-      <h1 id="capstone-heading">Generalist Qualification Exam</h1>
+      <IconHeading id="capstone-heading" icon="exam">Generalist Qualification Exam</IconHeading>
       <p className="track-subtitle">{trackSubtitles.exam}</p>
     </header>
     {blueprint && <div className="exam-overview">

@@ -997,3 +997,44 @@ html:has(.workspace-status-bar) { scroll-padding-top: calc(var(--site-sticky-hei
   color: var(--muted);
   font-size: .9375rem;
 }
+
+/* Decorative icons size with the heading and leave its text free to wrap. */
+.icon-heading {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.icon-heading > span { min-width: 0; }
+.icon-heading-corner { align-items: flex-start; justify-content: space-between; }
+.icon-heading-corner > .icon-badge { order: 1; }
+.icon-badge {
+  flex: none;
+  width: min(1.6em, 44px);
+  height: min(1.6em, 44px);
+  padding: min(.3em, 8px);
+  border-radius: .5em;
+  background: var(--surface-indigo);
+  color: var(--accent-hover);
+}
+h1 > .icon-badge {
+  width: min(1.35em, 48px);
+  height: min(1.35em, 48px);
+  padding: min(.25em, 9px);
+  border-radius: .35em;
+}
+.icon-badge-emerald { background: var(--surface-emerald); color: var(--success); }
+.icon-badge-slate { background: var(--surface-muted); color: var(--muted); }
+.icon-badge-amber { background: var(--surface-warning); color: var(--warning); }
+
+.competency-tag-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+}
+.competency-tag-with-icon > span { min-width: 0; }
+.competency-tag-with-icon > .icon-badge {
+  width: 1.4em;
+  height: 1.4em;
+  padding: .16em;
+  background: var(--surface);
+}

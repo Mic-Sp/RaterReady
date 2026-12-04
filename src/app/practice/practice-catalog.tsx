@@ -1,5 +1,7 @@
 "use client";
 
+import { CompetencyTag } from "../components/icon-badge";
+
 import { useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Competency, LearningLevel } from "@prisma/client";
@@ -58,7 +60,7 @@ export function PracticeCatalog({ cards }: { cards: PracticeCard[] }) {
     <ul className="practice-catalog learning-card-grid" role="list">{matches.map((card) => <li key={card.id}>
       <LearningCard headingId={`scenario-${card.id}`} title={card.title} href={`/practice/${card.id}`}
         metadata={<>
-          <span className="competency-tag">{card.competencies.join(", ")} · {practiceDifficulties[card.difficulty]}</span>
+          <CompetencyTag codes={card.competencies}>{card.competencies.join(", ")} · {practiceDifficulties[card.difficulty]}</CompetencyTag>
           <StatusBadge tone={statusTones[card.status]}>{card.status}</StatusBadge>
         </>}
         summary={<p>{card.summary}</p>} />

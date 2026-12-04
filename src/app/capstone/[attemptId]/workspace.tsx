@@ -1,5 +1,7 @@
 "use client";
 
+import { CompetencyTag } from "../../components/icon-badge";
+
 import { ResearchDrawer } from "../../components/research-drawer";
 import { DemoBadge, SyntheticBlock, SyntheticText } from "../../components/demo-badge";
 
@@ -98,7 +100,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
 
   return <article ref={exam} className="page-card learning-page capstone-exam" aria-labelledby="exam-heading">
     <div className="exam-privacy-overlay">Exam materials are hidden while the privacy shield is active.</div>
-    <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><span className="competency-tag">Slot {active + 1} of 6 · {slot?.competency}</span><StatusBadge>Coaching disabled</StatusBadge></>}
+    <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><CompetencyTag codes={slot ? [slot.competency] : []}>Slot {active + 1} of 6 · {slot?.competency}</CompetencyTag><StatusBadge>Coaching disabled</StatusBadge></>}
       status={<><span role="timer" aria-live="off" className="workspace-timer" aria-label="Estimated time remaining, synchronized with server"><SyntheticText>{duration(remaining)}</SyntheticText></span><CapstoneSaveStatus session={session} compact /></>}
       reference={<div className="exam-material"><p>Coaching stays disabled in this exam.</p><p>{slot.rubric.title}</p>
         <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>

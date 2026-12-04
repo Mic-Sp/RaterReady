@@ -1,5 +1,7 @@
 "use client";
 
+import { CompetencyTag, IconHeading, competencyIcon } from "../components/icon-badge";
+
 import { ResearchDrawer } from "../components/research-drawer";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 
@@ -42,6 +44,7 @@ function openLearningReference() {
  */
 export function PracticeWorkspace({ scenario, draft, result: savedResult }: WorkspaceData) {
   const technical = scenario.track === "TECHNICAL_PREVIEW";
+  const competencyCodes = scenario.competencies.map(({ code }) => code);
   const catalogPath = technical ? "/technical-preview" : "/practice";
   const controls = scenario.rubric.practice!;
   const initial: PracticeFormState = {
@@ -70,11 +73,11 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
   }, [state, showResults]);
 
   return <article className="page-card learning-page practice-workspace" aria-labelledby="workspace-heading">
-    <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<><DemoBadge /><span className="competency-tag">{scenario.competencies.map((item) => item.code).join(" · ")} · Untimed</span></>}
+    <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<><DemoBadge /><CompetencyTag codes={competencyCodes}>{competencyCodes.join(" · ")} · Untimed</CompetencyTag></>}
       status={<StatusBadge tone={state.savedAt && !dirty && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Read the supplied evidence before judging either response.</p>
         <button type="button" className="secondary-button" onClick={openLearningReference}>Open learning reference</button></>} />
-    <p className="eyebrow">Unlimited, untimed practice</p><h1 id="workspace-heading"><SyntheticText rebrand>{scenario.title}</SyntheticText></h1>
+    <p className="eyebrow">Unlimited, untimed practice</p><IconHeading id="workspace-heading" icon={competencyIcon(competencyCodes)}><SyntheticText rebrand>{scenario.title}</SyntheticText></IconHeading>
     <ResearchDrawer />
     {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
     {/* Source-first DOM order applies at every breakpoint: task, evidence/notes, pinned rubric, outputs, then evaluation controls. */}

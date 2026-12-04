@@ -1,3 +1,4 @@
+import { IconHeading } from "../components/icon-badge";
 import Link from "next/link";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import { syntheticBody } from "../../lib/synthetic-presentation";
@@ -46,7 +47,7 @@ export default async function OpportunityQueuePage() {
   return <article className="page-card learning-page opportunities-page" aria-labelledby="opportunity-heading">
     <header>
       <p className="eyebrow"><DemoBadge /> · Independent curation</p>
-      <h1 id="opportunity-heading">Curated remote opportunity queue</h1>
+      <IconHeading id="opportunity-heading" icon="opportunity" tone="emerald">Curated remote opportunity queue</IconHeading>
       <p className="page-intro">Chosen by RaterReady, not by employers</p>
     </header>
     {journey ? <>

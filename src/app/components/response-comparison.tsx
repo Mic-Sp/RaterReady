@@ -1,3 +1,4 @@
+import { IconHeading } from "./icon-badge";
 import { SyntheticBlock, SyntheticText } from "./demo-badge";
 import { syntheticBody } from "../../lib/synthetic-presentation";
 
@@ -13,7 +14,7 @@ export function ResponseComparison({ responseA, responseB, technical = false, id
       const content = responseBody(label === "A" ? responseA : responseB, technical);
       return <section key={label} className="workspace-card response-panel" data-workspace-section={`response-${label.toLowerCase()}`} aria-labelledby={`${idPrefix}-${label.toLowerCase()}-heading`}>
         <header className="workspace-card-header">
-          <h2 id={`${idPrefix}-${label.toLowerCase()}-heading`}>Response {label}</h2>
+          <IconHeading as="h2" id={`${idPrefix}-${label.toLowerCase()}-heading`} icon="response" tone="slate">Response {label}</IconHeading>
           <p className="simulation-label"><SyntheticBlock>Simulated AI output</SyntheticBlock></p>
         </header>
         <div className="workspace-card-content">

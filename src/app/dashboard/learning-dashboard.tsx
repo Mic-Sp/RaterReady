@@ -1,3 +1,4 @@
+import { IconHeading, CompetencyTag } from "../components/icon-badge";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import Link from "next/link";
 import type { AuthIdentity } from "../../server/auth/accounts";
@@ -50,6 +51,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
   const completed = new Set(profile.moduleProgress.filter((item) => item.level === profile.selectedLevel).map((item) => item.competency));
   const unreadIndex = profile.curriculum.findIndex((item) => !completed.has(item.competency));
   const unread = profile.curriculum[unreadIndex];
+  const readingComplete = profile.curriculum.length > 0 && !unread;
   const level = learningLevels.find((item) => item.code === profile.selectedLevel)!;
   const practiceAreas = new Set(profile.practiceProgress.map((item) => item.competency));
   const remainingPractice = competencies.find((item) => !practiceAreas.has(item.code))?.code;
@@ -85,14 +87,14 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
     <ul className="competency-grid learning-card-grid" role="list">{competencies.map(({ code }) => {
       const submissions = profile.practiceProgress.filter((item) => item.competency === code).reduce((sum, item) => sum + item.submissionCount, 0);
       return <li key={code}><LearningCard headingId={`practice-area-${code}`} headingLevel={3} title={generalistPracticeCompetencies[code]}
-        metadata={<span className="competency-tag">{code} · All levels</span>} summary={<p>{competencySummaries[code]}</p>}
+        metadata={<CompetencyTag codes={[code]}>{code} · All levels</CompetencyTag>} summary={<p>{competencySummaries[code]}</p>}
         detail={submissions ? `${submissions} practice ${submissions === 1 ? "submission" : "submissions"}` : "Ready to try"}
         href={`/practice?competency=${code}`} action={`Practice ${code}`} /></li>;
     })}</ul>
   </section>;
 
   return <section className="page-card learning-page learning-dashboard" aria-labelledby="landing-heading">
-    <h1 id="landing-heading">Your candidate dashboard</h1>
+    <IconHeading id="landing-heading" icon="dashboard">Your candidate dashboard</IconHeading>
     <p className="page-intro">Welcome, <SyntheticText>{user.name}</SyntheticText>.</p>
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
 
@@ -113,7 +115,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
     <div className="dashboard-grid">
       {unread ? <>{curriculum}{practice}</> : <>{practice}{curriculum}</>}
       <section className="learning-section" aria-labelledby="progress-heading">
-        <h2 id="progress-heading">Your learning progress</h2>
+        <IconHeading as="h2" id="progress-heading" corner icon={readingComplete ? "complete" : "progress"} tone={readingComplete ? "emerald" : "indigo"}>Your learning progress</IconHeading>
         <p className="progress-metric"><strong>{level.title}</strong> · {completed.size} of {profile.curriculum.length} lessons marked complete</p>
         <progress max={profile.curriculum.length || 6} value={completed.size} aria-label="Lessons marked complete at the current level" />
         <Link href={`/learn?level=${profile.selectedLevel}`} className="inline-link">Browse all lessons in {level.title}</Link>
@@ -130,7 +132,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
         <Link href="/welcome" className="inline-link">Revisit the welcome check-in</Link>
       </section>
       <section className="learning-section readiness-card" aria-labelledby="readiness-heading">
-        <h2 id="readiness-heading">Generalist Qualification Exam readiness</h2>
+        <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam readiness</IconHeading>
         <p className="track-subtitle">{trackSubtitles.exam}</p>
         <p><strong>{readiness ? examStatus[readiness.kind] : "Not yet assessed"}</strong></p>
         {readiness?.latestFinalized && <p>Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View score and feedback</Link></p>}
@@ -139,7 +141,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
         <Link href="/capstone" className="secondary-button button-link">View exam readiness</Link>
       </section>
       <section className="learning-section" aria-labelledby="opportunity-access-heading">
-        <h2 id="opportunity-access-heading">Remote opportunity access</h2>
+        <IconHeading as="h2" id="opportunity-access-heading" corner icon="opportunity" tone={opportunities?.unlocked ? "emerald" : "slate"}>Remote opportunity access</IconHeading>
         <p><strong>{opportunities?.unlocked ? "Your opportunity queue is open" : examPassed ? "You passed the exam" : "Opportunities unlock after you pass the exam"}</strong></p>
         <progress max={2} value={opportunities?.unlocked ? 2 : examPassed ? 1 : 0} aria-label="Progress toward opportunity access" />
         <p>{opportunities?.unlocked ? "Browse curated listings. Each listing explains how to apply and what to expect." : examPassed ? "An active credential is the last step to access the queue." : "Pass the Generalist Qualification Exam and earn an active credential to access the queue."}</p>

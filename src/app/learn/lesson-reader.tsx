@@ -1,3 +1,4 @@
+import { IconHeading, competencyIcon } from "../components/icon-badge";
 import { workedComparisonJudgments } from "../../lib/curriculum";
 import { WorkedComparisonCheck } from "./worked-comparison-check";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         <progress max={lessons.length} value={completedCount} aria-label="Lessons completed at this level" />
       </div>
     </header>
-    <h1 id="lesson-heading">{lesson.title}</h1>
+    <IconHeading id="lesson-heading" icon={competencyIcon([primarySkill])}>{lesson.title}</IconHeading>
     <p className="page-intro">{lesson.summary}</p>
     <section className="learning-section" aria-labelledby="objectives-heading">
       <h2 id="objectives-heading">Learning objectives</h2>
