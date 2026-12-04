@@ -5,7 +5,7 @@ import { prisma } from "./prisma";
 import { createAuthConfig } from "../server/auth/config";
 import { authorizeSession } from "../server/auth/guards";
 
-/** Auth.js handlers/session helpers; Credentials only, with database-backed session revocation. */
+/** Auth.js handlers/session helpers; with database-backed session revocation. */
 export const { handlers, auth, signIn, signOut } = NextAuth(createAuthConfig(prisma, env.AUTH_SECRET));
 
 /** Require a current authenticated account and return its minimal database-verified identity. */

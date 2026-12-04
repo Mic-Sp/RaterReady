@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
@@ -93,10 +93,9 @@ for (const [accountCode, destination, name, heading] of [
   test(`${accountCode} signs in, routes by role, and signs out`, async ({ page }) => {
     await signIn(page, accountCode);
     if (destination === "/dashboard") {
-      await expect(page).toHaveURL(/\/(?:onboarding|dashboard)$/);
-      if (new URL(page.url()).pathname === "/onboarding") {
-        await page.getByRole("button", { name: accountCode === "demo-marcus" ? "Choose Foundations" : "Choose Advanced Calibration", exact: true }).click();
-      }
+      const chooseLevel = page.getByRole("button", { name: accountCode === "demo-marcus" ? "Choose Foundations" : "Choose Advanced Calibration", exact: true });
+      await expect(chooseLevel.or(page.getByRole("heading", { name: heading, exact: true }))).toBeVisible();
+      if (await chooseLevel.isVisible()) await chooseLevel.click();
     }
     await expect(page).toHaveURL(new RegExp(`${destination}(?:\\?.*)?$`));
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
@@ -138,4 +137,62 @@ test("unknown, incorrect and disabled credentials produce the same generic live-
     await db.user.update({ where: { accountCode: "demo-marcus" }, data: { accountStatus: "ACTIVE" } });
     await db.$disconnect();
   }
+});
+
+test("optional Google sign-in respects configuration, keyboard order, themes and text reflow", async ({ page, baseURL }) => {
+  await page.goto("/login");
+  const button = page.getByRole("button", { name: "Continue with Google" });
+  if (process.env.BROWSER_TEST_GOOGLE !== "true") {
+    await expect(button).toHaveCount(0);
+    expect(await (await page.request.get("/api/auth/providers")).json()).not.toHaveProperty("google");
+    return;
+  }
+  await page.getByRole("link", { name: "New here? Create a free learner account" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS("outline-width", "3px");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await expect(button).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await checkAccessibility(page);
+  }
+  await page.context().route("https://accounts.google.com/**", route => route.fulfill({ body: "Synthetic provider destination" }));
+  await page.getByRole("checkbox", { name: /I accept the Closed Alpha terms/ }).check();
+  await button.press("Enter");
+  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+  const request = new URL(page.url()).searchParams;
+  expect(request.get("redirect_uri")).toBe(`${baseURL}/api/auth/callback/google`);
+  expect(request.get("code_challenge_method")).toBe("S256");
+  expect(request.get("state")).toBeTruthy();
+  const sub = crypto.randomUUID();
+  const callback = new URL(request.get("redirect_uri")!);
+  callback.searchParams.set("state", request.get("state")!);
+  callback.searchParams.set("code", sub + "." + request.get("nonce"));
+  const response = await page.request.get(callback.href, { maxRedirects: 0 });
+  expect(response.status()).toBe(302);
+  expect(response.headers().location).toBe(`${baseURL}/dashboard`);
+  expect(response.headersArray().filter(header => header.name.toLowerCase() === "set-cookie")
+    .map(header => header.value.split("=", 1)[0])).toContain("authjs.session-token");
+  const session = await (await page.request.get("/api/auth/session")).json();
+  expect(session.user).toMatchObject({ role: "CANDIDATE", isSyntheticFixture: false });
+  expect(session.user).not.toHaveProperty("email");
+  await page.goto(response.headers().location);
+  await expect(page).toHaveURL("/onboarding");
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    const account = await db.user.findUniqueOrThrow({ where: { googleSubject: sub } });
+    expect(account.id).toBe(session.user.id);
+  } finally { await db.$disconnect(); }
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/login");
+  await button.click();
+  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+  const cancellation = new URLSearchParams({ error: "access_denied", state: new URL(page.url()).searchParams.get("state")! });
+  await page.goto("/api/auth/callback/google?" + cancellation);
+  await expect(page).toHaveURL(/\/login\?error=/);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Sign-in didn’t finish");
 });

@@ -52,7 +52,7 @@ async function protectedRequest(path: string, cookie = "") {
 
 beforeAll(async () => {
   initial = await Promise.all(demoAccounts.map(async (account) => ({
-    id: account.accountCode, accountCode: account.accountCode, name: account.name, role: account.role,
+    googleSubject: null, id: account.accountCode, accountCode: account.accountCode, name: account.name, role: account.role,
     passwordHash: await hashPassword(testPasswords[account.accountCode]), accountStatus: "ACTIVE" as const,
     email: null, emailVerifiedAt: new Date("2026-11-20T00:00:00.000Z"), closedAlphaConsentAcceptedAt: null, closedAlphaConsentVersion: null,
     sessionVersion: 0, deletedAt: null, demoLabel: "DEMO - SYNTHETIC", isSyntheticFixture: true, createdAt: new Date(), updatedAt: new Date(),

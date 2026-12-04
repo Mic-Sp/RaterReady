@@ -51,7 +51,7 @@ async function eraseAccount(tx: Prisma.TransactionClient, target: string, actor:
     const deletedAt = await capstoneDatabaseNow(tx);
     // The security trigger pins the increment to one when identity or status changes.
     await tx.user.update({ where: { id: target }, data: {
-      email: null, emailVerifiedAt: null, name: "Deleted account", passwordHash: null,
+      email: null, googleSubject: null, emailVerifiedAt: null, name: "Deleted account", passwordHash: null,
       closedAlphaConsentAcceptedAt: null, closedAlphaConsentVersion: null, accountStatus: "REVOKED", deletedAt,
       sessionVersion: { increment: 1 },
     } });

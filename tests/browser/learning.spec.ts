@@ -1,9 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { generalistPracticeCompetencies } from "../../src/lib/generalist-competencies";
+import { clearCapstones, setCoverage } from "./capstone-fixture";
 import { diagnosticTasks } from "../../src/lib/learning-content";
 
 /** Config permits only disposable local databases; resets synthetic learning fixtures, never Neon. */
@@ -50,6 +51,8 @@ test("direct advanced entry, optional reference and progress-preserving level sw
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
     const candidateId = await resetLearner(db, "demo-marcus");
+    await clearCapstones(db, candidateId);
+    await setCoverage(db, candidateId, false);
     await signIn(page, "demo-marcus");
     await expect(page.getByRole("button", { name: "Take the optional skills check", exact: true })).toBeVisible();
     for (const level of ["Foundations", "Intermediate Practice", "Advanced Calibration"]) {

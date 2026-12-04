@@ -1,3 +1,4 @@
+import { resolveGoogleCandidate } from "../src/server/auth/google";
 import { readGradingTelemetry } from "../src/server/ai/grading-telemetry";
 import { consumeJudgeHealthCheckBudget, consumeLoginBudget } from "../src/server/auth/registration-rate-limit";
 import * as capstoneClock from "../src/server/capstone/clock";
@@ -1134,23 +1135,29 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await prisma.assessmentAttempt.count({ where: { candidateId } })).toBe(attemptsBefore);
   });
 
+  // SQL relation reads have no implicit order. Compare the complete record sets for mutations.
+  async function learningEvidence() {
+    const snapshot = await getLearningSnapshot(prisma, candidateId);
+    return { ...snapshot, practiceProgress: new Set(snapshot.practiceProgress), moduleProgress: new Set(snapshot.moduleProgress) };
+  }
+
   it("seeds five published Technical Preview exercises twice without rewriting pinned content or Generalist progress", async () => {
     const where = { track: "TECHNICAL_PREVIEW" as const, bank: "PRACTICE" as const };
     const before = await prisma.scenario.findMany({ where, orderBy: { id: "asc" }, include: { rubric: true } });
-    const learning = await getLearningSnapshot(prisma, candidateId);
+    const learning = await learningEvidence();
     await seedSyntheticData(prisma, testPasswords);
     await seedSyntheticData(prisma, testPasswords);
     expect(await prisma.scenario.findMany({ where, orderBy: { id: "asc" }, include: { rubric: true } })).toEqual(before);
     expect(before).toHaveLength(5);
     for (const item of before) expect(item).toMatchObject({ status: "PUBLISHED", isSyntheticFixture: true, rubric: { code: technicalRubric.code, version: 1 } });
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-technical-preview-v1" } })).toBe(1);
-    expect(await getLearningSnapshot(prisma, candidateId)).toEqual(learning);
+    expect(await learningEvidence()).toEqual(learning);
     expect((await listPracticeScenarios(prisma)).every((item) => !before.some((technical) => technical.id === item.id))).toBe(true);
   });
 
   it.each(technicalPreviewScenarios)("evaluates $familyCode through the shared draft flow without Generalist or credential mutations", async (fixture) => {
     const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, track: "TECHNICAL_PREVIEW", bank: "PRACTICE", version: 1 } });
-    const learning = await getLearningSnapshot(prisma, candidateId);
+    const learning = await learningEvidence();
     const exposures = await prisma.scenarioExposure.findMany({ where: { candidateId }, orderBy: { familyId: "asc" } });
     const credentials = await prisma.credential.findMany({ where: { attempt: { candidateId } } });
     const capstones = await prisma.assessmentAttempt.findMany({ where: { candidateId, mode: "CAPSTONE" } });
@@ -1168,7 +1175,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     const attempt = await prisma.assessmentAttempt.findUniqueOrThrow({ where: { id: result.result!.attemptId }, include: { credential: true, reviewCase: true, responses: true } });
     expect(attempt).toMatchObject({ mode: "PRACTICE", track: "TECHNICAL_PREVIEW", status: "SUBMITTED", passed: null, finalScore: null, writtenScore: null, credential: null, reviewCase: null });
     expect(attempt.responses[0].writtenJustification).toBe(data.writtenJustification);
-    expect(await getLearningSnapshot(prisma, candidateId)).toEqual(learning);
+    expect(await learningEvidence()).toEqual(learning);
     expect(await prisma.scenarioExposure.findMany({ where: { candidateId }, orderBy: { familyId: "asc" } })).toEqual(exposures);
     expect(await prisma.credential.findMany({ where: { attempt: { candidateId } } })).toEqual(credentials);
     expect(await prisma.assessmentAttempt.findMany({ where: { candidateId, mode: "CAPSTONE" } })).toEqual(capstones);
@@ -2169,4 +2176,60 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(finalized.demo.skills).toEqual(before.demo.skills);
     expect(JSON.stringify(finalized)).not.toMatch(/answerKeyJson|allowedAlternativesJson|rationale|candidate-/);
   });
+
+  it("provisions one invited Google learner after verification and explicit consent, including simultaneous returns", async () => {
+    vi.stubEnv("ALLOW_PUBLIC_REGISTRATION", "false");
+    const email = `google-${randomUUID()}@example.invalid`;
+    const profile = { sub: randomUUID(), email: email.toUpperCase(), email_verified: true, hd: "example.invalid" };
+    const accepted = { consent: true };
+    expect(await resolveGoogleCandidate(prisma, profile, accepted)).toEqual({ error: "GoogleEnrollmentClosed" });
+    vi.stubEnv("GOOGLE_ALPHA_INVITED_EMAILS", email);
+    expect(await resolveGoogleCandidate(prisma, profile, { consent: false })).toEqual({ error: "GoogleConsent" });
+    expect(await resolveGoogleCandidate(prisma, { ...profile, email_verified: false }, accepted)).toEqual({ error: "GoogleVerification" });
+    expect(await prisma.user.count({ where: { email } })).toBe(0);
+    const results = await Promise.all([1, 2].map(() => resolveGoogleCandidate(prisma, profile, accepted)));
+    const user = await prisma.user.findUniqueOrThrow({ where: { email }, include: { candidateProfile: true } });
+    for (const result of results) expect(result).toMatchObject({ identity: { id: user.id } });
+    expect(user).toMatchObject({ googleSubject: profile.sub, role: "CANDIDATE", passwordHash: null,
+      candidateProfile: { userId: user.id }, closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION });
+    expect(await resolveGoogleCandidate(prisma, { ...profile, email: `renamed-${email}` }, accepted)).toMatchObject({ identity: { id: user.id } });
+    await prisma.user.update({ where: { id: user.id }, data: { accountStatus: "DISABLED" } });
+    expect(await resolveGoogleCandidate(prisma, profile, accepted)).toEqual({ error: "AccessDenied" });
+  });
+
+  it("links a matching verified local learner in place with their existing password, modules and attempts", async () => {
+    const email = `local-${randomUUID()}@example.invalid`;
+    const accepted = { consent: true };
+    const local = await prisma.user.create({ data: { email, name: "Learner", accountCode: randomUUID(),
+      role: "CANDIDATE", passwordHash: await hashPassword("Existing8!"), emailVerifiedAt: new Date(),
+      closedAlphaConsentAcceptedAt: new Date(), closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION,
+      candidateProfile: { create: { moduleProgress: { create: { level: "FOUNDATIONS", competency: "G1" } } } } } });
+    capstoneCandidateIds.push(local.id);
+    const previousAttempt = await prisma.assessmentAttempt.create({ data: { candidateId: local.id, mode: "PRACTICE", track: "GENERALIST", level: "FOUNDATIONS" } });
+    const localProfile = { sub: randomUUID(), email, email_verified: true, hd: "example.invalid" };
+    expect(await resolveGoogleCandidate(prisma, { ...localProfile, hd: undefined }, accepted)).toMatchObject({ error: "GoogleLocalVerification" });
+    expect(await resolveGoogleCandidate(prisma, localProfile, { consent: false })).toMatchObject({ identity: { id: local.id } });
+    const linked = await prisma.user.findUniqueOrThrow({ where: { id: local.id }, include: { candidateProfile: { include: { moduleProgress: true } } } });
+    expect(await resolveGoogleCandidate(prisma, localProfile, { consent: false, local: { ...local, id: "other-account" } })).toEqual({ error: "GoogleMismatch" });
+    expect(linked.passwordHash).toBe(local.passwordHash);
+    expect(linked.candidateProfile?.moduleProgress).toHaveLength(1);
+    expect(await prisma.assessmentAttempt.findMany({ where: { candidateId: local.id } })).toEqual([previousAttempt]);
+    expect(await resolveGoogleCandidate(prisma, { ...localProfile, sub: randomUUID() }, accepted)).toEqual({ error: "AccessDenied" });
+  });
+  it("requires a current local session to attach a third-party Google email to a pending password account", async () => {
+    const email = `pending-${randomUUID()}@example.invalid`;
+    const profile = { email, sub: randomUUID(), email_verified: true };
+    const local = await prisma.user.create({ data: { email, name: "Learner", accountCode: randomUUID(), role: "CANDIDATE",
+      passwordHash: await hashPassword("Previous9!"), closedAlphaConsentAcceptedAt: new Date(), closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION } });
+    expect(await resolveGoogleCandidate(prisma, profile, { consent: true })).toEqual({ error: "GoogleLocalVerification" });
+    expect(await resolveGoogleCandidate(prisma, profile, { consent: false, local })).toMatchObject({ identity: { id: local.id } });
+    expect(await prisma.user.findUnique({ where: { id: local.id }, include: { candidateProfile: true } })).toMatchObject({
+      googleSubject: profile.sub, emailVerifiedAt: null, candidateProfile: { userId: local.id },
+    });
+    const reset = await prisma.$transaction(tx => issueAuthToken(tx, local.id, "PASSWORD_RESET"));
+    expect(await completeAccountLink(prisma, "PASSWORD_RESET", reset.rawToken, "Updated9!", randomUUID())).toMatchObject({ ok: true });
+    expect(await prisma.user.findUnique({ where: { id: local.id } })).toMatchObject({ googleSubject: null });
+    expect(await resolveGoogleCandidate(prisma, profile, { consent: false, local })).toEqual({ error: "GoogleMismatch" });
+  });
+
 });

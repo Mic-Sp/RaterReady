@@ -898,3 +898,28 @@ html:has(.workspace-status-bar) { scroll-padding-top: var(--workspace-sticky-hei
 .research-results p, .research-drawer dd { margin-bottom: .5rem; }
 .capstone-exam[data-shielded] .research-drawer { visibility: hidden; }
 .capstone-exam[data-shielded] .research-drawer::backdrop { background: transparent; }
+
+.google-sign-in {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid currentColor;
+}
+.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .625rem;
+  border: 1px solid #747775;
+  border-radius: .5rem;
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: 600;
+  cursor: pointer;
+}
+.google-button svg { flex-shrink: 0; }
+.google-consent { display: block; margin-block: .75rem; }
+.google-sign-in p { margin-block: .75rem; }
+.google-sign-in summary { cursor: pointer; }

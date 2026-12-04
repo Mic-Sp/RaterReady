@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { testPasswords } from "../../prisma/test-helpers";
 
@@ -23,7 +23,7 @@ async function signIn(page: Page, account: "demo-marcus" | "admin-michael") {
   await expect(page).toHaveURL(account === "demo-marcus" ? "/dashboard" : "/admin");
 }
 
-test("theme follows the OS, persists keyboard choices, and applies before hydration", async ({ page }) => {
+test("theme follows the OS, persists keyboard choices, and applies before hydration", async ({ page, browser }) => {
   const hydrationErrors: string[] = [];
   page.on("console", message => {
     if (message.type() === "error" && /hydrat|did not match/i.test(message.text())) hydrationErrors.push(message.text());
@@ -53,14 +53,17 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
   await expect(light).toHaveCSS("outline-width", "3px");
   await expectTheme(page, "light");
 
-  // Block the framework bundles to verify an opposite-OS override without React.
-  const scripts = "**/_next/static/**/*.js";
-  await page.route(scripts, route => route.abort());
-  await page.reload();
-  await expectTheme(page, "light");
-  await page.unroute(scripts);
+  // Block bundles in a separate document so the hydrated page keeps its router and HMR connection.
+  const context = await browser.newContext({ storageState: await page.context().storageState(), colorScheme: "dark" });
+  try {
+    const unhydrated = await context.newPage();
+    await unhydrated.route("**/_next/static/**/*.js", route => route.abort());
+    await unhydrated.goto(page.url());
+    await expectTheme(unhydrated, "light");
+  } finally {
+    await context.close();
+  }
 
-  await page.reload();
   await expect(light).toHaveAttribute("aria-pressed", "true");
   await page.emulateMedia({ colorScheme: "light" });
   await dark.press("Space");

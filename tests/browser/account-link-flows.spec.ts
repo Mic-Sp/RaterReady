@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { testPasswords } from "../../prisma/test-helpers";
 import { AUTH_LINK_UNAVAILABLE, RESET_REQUEST_RECEIVED } from "../../src/lib/account-lifecycle";

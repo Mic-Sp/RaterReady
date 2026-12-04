@@ -131,6 +131,10 @@ export async function completeAccountLink(db: PrismaClient, purpose: AuthTokenPu
       const consumed = await consumeAuthToken(tx, token, purpose);
       if (!consumed) return unavailable;
       const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT date_trunc('milliseconds', clock_timestamp()) AS now`;
+      // A mailbox recovery supersedes any Google identity attached before local inbox verification.
+      if (purpose === "PASSWORD_RESET") await tx.user.updateMany({
+        where: { id: consumed.userId, emailVerifiedAt: null, googleSubject: { not: null } }, data: { googleSubject: null },
+      });
       await tx.user.update({ where: { id: consumed.userId }, data: purpose === "EMAIL_VERIFICATION" ? { emailVerifiedAt: clock.now } : { passwordHash: passwordHash! } });
       const issuance = await tx.auditEvent.findUnique({ where: { eventKey: `auth-link:${receipt.id}:issued` }, select: { metadataJson: true } });
       const metadata = issuance?.metadataJson;

@@ -160,6 +160,8 @@ model User {
   demoLabel                    String?
   /// Optional for seeded demos; live email addresses are normalized before persistence.
   email                        String?           @unique
+  /// Verified Google OIDC subject. Tokens and provider profile data are never persisted.
+  googleSubject                 String?           @unique
   /// NULL means unverified; demo pre-verification is not real email delivery or consent.
   emailVerifiedAt              DateTime?         @db.Timestamptz(3)
   closedAlphaConsentAcceptedAt DateTime?         @db.Timestamptz(3)

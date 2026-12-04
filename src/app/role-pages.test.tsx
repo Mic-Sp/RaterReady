@@ -26,6 +26,7 @@ vi.mock("../server/capstone/service", () => ({ getCapstoneReadiness: async () =>
 vi.mock("../server/credentials/service", () => ({ listCandidateCredentials: async () => [], listAdminCredentials: async () => [] }));
 vi.mock("../server/opportunities/service", () => ({ getCandidateOpportunities: async () => ({ unlocked: false, listings: [] }) }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound, usePathname: () => "/dashboard" }));
+vi.mock("./login/google-action", () => ({ startGoogleSignIn: vi.fn() }));
 vi.mock("./login/sign-in-form", () => ({ SignInForm: () => <form aria-label="Sign in to RaterReady" /> }));
 vi.mock("./register/registration-form", () => ({ RegistrationForm: () => null }));
 vi.mock("./components/account-link-forms", () => ({ VerificationRequestForm: () => <button>Send / resend verification link</button> }));

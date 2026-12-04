@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { CLOSED_ALPHA_TERMS_VERSION, REGISTRATION_LIMITED } from "../../src/lib/registration";
 import { expectSyntheticBadges } from "./presentation";
