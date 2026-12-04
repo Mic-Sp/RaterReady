@@ -9,6 +9,7 @@ import { AuthenticatedNavigation } from "./components/authenticated-navigation";
 import { LearningActivity } from "./components/learning-activity";
 import { FeedbackWidget } from "./components/feedback-widget";
 import { themeBootstrap } from "./components/theme-preference";
+import { SiteHeader } from "./components/site-header";
 import { ThemeSwitcher } from "./components/theme-switcher";
 import "./globals.css";
 
@@ -30,26 +31,31 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }} /></head>
       <body>
         <a href="#main-content" className="skip-link">Skip to main content</a>
-        <div className={`app-shell${user ? ` authenticated-shell ${operator ? "operator-shell" : "learner-shell"}` : ""}`}>
-          <header className="site-header">
+        <div className={`site-frame${user ? ` authenticated-shell ${operator ? "operator-shell" : "learner-shell"}` : ""}`}>
+          <SiteHeader>
             <div className="navigation-chrome">
               <div className="brand-lockup">
-                <Link href="/" className="brand" aria-label="RaterReady home">
-                  <BrandMark />
-                  RaterReady
-                </Link>
+                <div className="brand-identity">
+                  <Link href="/" className="brand" aria-label="RaterReady home">
+                    <BrandMark />
+                    RaterReady
+                  </Link>
+                  <small className="brand-tagline">RLHF Training Simulator</small>
+                </div>
                 {!user && <span className="role-badge">Closed Alpha</span>}
                 {operator && <span className="operator-mode">Operator Console</span>}
                 <ThemeSwitcher />
               </div>
               {user && <AuthenticatedNavigation user={user} />}
             </div>
+          </SiteHeader>
+          <div className="app-shell">
             <AccountBanner user={user} delivery={delivery?.action} />
-          </header>
-          <main id="main-content" tabIndex={-1}>{children}</main>
-          {user?.role === "CANDIDATE" && <LearningActivity />}
-          {user?.role === "CANDIDATE" && !activeExam && <FeedbackWidget />}
-          <footer className="site-footer">{operator ? "RaterReady · Reviewer operations" : "RaterReady · Free, independent AI evaluation training"}</footer>
+            <main id="main-content" tabIndex={-1}>{children}</main>
+            {user?.role === "CANDIDATE" && <LearningActivity />}
+            {user?.role === "CANDIDATE" && !activeExam && <FeedbackWidget />}
+            <footer className="site-footer">{operator ? "RaterReady · Reviewer operations" : "RaterReady · Free, independent AI evaluation training"}</footer>
+          </div>
         </div>
       </body>
     </html>

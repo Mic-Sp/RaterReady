@@ -32,25 +32,22 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await expectTheme(page, "dark");
-  const options = page.getByRole("group", { name: "Color theme" });
-  const light = options.getByRole("button", { name: "Light", exact: true });
-  const dark = options.getByRole("button", { name: "Dark", exact: true });
-  await expect(options.getByRole("button")).toHaveText(["Light", "Dark"]);
-  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  const toggle = page.getByRole("button", { name: /^Switch to (light|dark) theme$/ });
+  await expect(toggle).toHaveCount(1);
+  await expect(toggle).toHaveAccessibleName("Switch to light theme");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.emulateMedia({ colorScheme: "light" });
   await expectTheme(page, "light");
-  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Switch to dark theme");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Switch to light theme");
   expect(await page.evaluate(() => localStorage.getItem("raterready-theme"))).toBeNull();
-  for (const control of [light, dark]) {
-    const bounds = (await control.boundingBox())!;
-    expect(bounds.width).toBeGreaterThanOrEqual(44);
-    expect(bounds.height).toBeGreaterThanOrEqual(44);
-  }
-  await light.press("Enter");
-  await expect(light).toHaveAttribute("aria-pressed", "true");
-  await expect(light).toHaveCSS("outline-width", "3px");
+  const bounds = (await toggle.boundingBox())!;
+  expect(bounds.width).toBeGreaterThanOrEqual(44);
+  expect(bounds.height).toBeGreaterThanOrEqual(44);
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).toHaveCSS("outline-width", "3px");
   await expectTheme(page, "light");
 
   // Block bundles in a separate document so the hydrated page keeps its router and HMR connection.
@@ -64,16 +61,16 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
     await context.close();
   }
 
-  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await page.emulateMedia({ colorScheme: "light" });
-  await dark.press("Space");
-  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await toggle.press("Space");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/login");
   await expectTheme(page, "dark");
   await page.reload();
   await expectTheme(page, "dark");
-  await expect(dark).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.emulateMedia({ colorScheme: "light" });
@@ -84,11 +81,13 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
   await page.evaluate(() => localStorage.setItem("raterready-theme", "system"));
   await page.reload();
   await expectTheme(page, "light");
-  await expect(light).toHaveAttribute("aria-pressed", "true");
-  await light.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.press("Enter");
+  await expectTheme(page, "dark");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expectTheme(page, "light");
-  expect(await page.evaluate(() => localStorage.getItem("raterready-theme"))).toBe("light");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectTheme(page, "dark");
+  expect(await page.evaluate(() => localStorage.getItem("raterready-theme"))).toBe("dark");
   expect(hydrationErrors).toEqual([]);
 });
 
@@ -103,14 +102,19 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
   const shell = page.locator(".page-card");
   const card = shell.locator(".learning-card").first();
   const feedback = page.getByRole("button", { name: "Feedback", exact: true });
-  for (const [label, theme] of [["Light", "light"], ["Dark", "dark"]] as const) {
+  for (const [label, theme] of [["Switch to light theme", "light"], ["Switch to dark theme", "dark"]] as const) {
     await page.goto("/practice");
-    await page.getByRole("group", { name: "Color theme" }).getByRole("button", { name: label }).click();
+    await page.getByRole("button", { name: label }).click();
     await expectTheme(page, theme);
     const shellFill = await shell.evaluate(node => getComputedStyle(node).backgroundColor);
     const cardFill = await card.evaluate(node => getComputedStyle(node).backgroundColor);
     expect(new Set([canvas[theme], shellFill, cardFill]).size).toBe(3);
-    await expect(page.locator(".navigation-chrome")).toHaveCSS("background-color", shellFill);
+    const header = page.getByRole("banner");
+    const headerFill = await header.evaluate(node => getComputedStyle(node).backgroundColor);
+    expect(new Set([canvas[theme], shellFill, cardFill, headerFill]).size).toBe(4);
+    await expect(header).toHaveCSS("border-bottom-color", theme === "light" ? "rgb(199, 210, 254)" : "rgb(83, 97, 133)");
+    await expect(header).toHaveCSS("box-shadow", /0px 2px 10px/);
+    await expect(header).toHaveCSS("backdrop-filter", "blur(12px)");
     await expect(card).toHaveCSS("border-top-width", "1px");
     await expect(card).toHaveCSS("transform", "none");
     const rest = await card.evaluate(node => {

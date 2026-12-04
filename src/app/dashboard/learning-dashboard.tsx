@@ -12,6 +12,8 @@ import { reviewTimestamp } from "../../lib/review-presentation";
 import { RubricGuide } from "../components/rubric-guide";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { CandidateCredentials } from "../components/candidate-credentials";
+import { WorkflowBanner } from "../components/workflow-banner";
+import { trackSubtitles } from "../components/track-subtitles";
 import { LearningCard } from "../components/learning-card";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
 import { chooseLevel, beginSkillsCheck } from "../learning/actions";
@@ -74,6 +76,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
 
   const practice = <section className="learning-section dashboard-wide" aria-labelledby="practice-progress-heading">
     <div className="learning-section-title"><h2 id="practice-progress-heading">Generalist practice progress</h2><DemoBadge /></div>
+    <p className="track-subtitle">{trackSubtitles.calibration}</p>
     <p className="progress-metric">{practiceAreas.size} of 6 competency areas practiced</p>
     <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
     <p>{remainingPractice ? "Send a practice submission to check off a skill area." : "You’ve submitted practice in all six skill areas."} You can revisit any exercise.</p>
@@ -92,6 +95,8 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
     <h1 id="landing-heading">Your candidate dashboard</h1>
     <p className="page-intro">Welcome, <SyntheticText>{user.name}</SyntheticText>.</p>
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
+
+    <WorkflowBanner />
 
     <section className="dashboard-next" aria-labelledby="dashboard-next-heading">
       <h2 id="dashboard-next-heading">What’s next</h2>
@@ -126,10 +131,11 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
       </section>
       <section className="learning-section readiness-card" aria-labelledby="readiness-heading">
         <h2 id="readiness-heading">Generalist Qualification Exam readiness</h2>
+        <p className="track-subtitle">{trackSubtitles.exam}</p>
         <p><strong>{readiness ? examStatus[readiness.kind] : "Not yet assessed"}</strong></p>
         {readiness?.latestFinalized && <p>Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View score and feedback</Link></p>}
         {readiness?.cooldownUntil && <p>Next attempt available after <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
-        <p>Review the practice and timing requirements before starting. A reviewed score of 85% or higher passes.</p>
+        <p>Review the practice and timing requirements before starting.</p>
         <Link href="/capstone" className="secondary-button button-link">View exam readiness</Link>
       </section>
       <section className="learning-section" aria-labelledby="opportunity-access-heading">
@@ -148,7 +154,10 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
       <section className="learning-section" aria-labelledby="optional-heading">
         <h2 id="optional-heading">Optional explorations</h2>
         <ul><li><Link href="/workflow-lab">Workflow Skills Lab</Link> · Set up your workspace</li>
-          <li><Link href="/technical-preview">Technical Preview</Link> · Try technical evaluation</li></ul>
+          <li>
+            <h3><Link href="/technical-preview">Technical Preview</Link></h3>
+            <p className="track-subtitle">T1–T5 · {trackSubtitles.technical}</p>
+          </li></ul>
       </section>
     </div>
 

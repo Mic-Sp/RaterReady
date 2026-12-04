@@ -41,6 +41,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
       ["/capstone", [".exam-overview", ".capstone-start-form", ".exam-start-warning", ".exam-details"]],
       ["/opportunities", []],
       ["/account", []],
+      ["/technical-preview", [".practice-catalog"]],
     ] as const;
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
@@ -48,15 +49,51 @@ test("learner routes share one header and card frame at desktop and mobile text 
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/dashboard");
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
+        await expect(page.getByRole("banner").getByText("RLHF Training Simulator")).toBeVisible();
+        const workflow = page.locator(".workflow-banner");
+        const toggle = workflow.locator("summary");
+        await expect(workflow).toHaveAttribute("open", "");
+        await expect(workflow.getByRole("listitem")).toHaveText([
+          "1Practice on Calibration Scenarios",
+          "2Pass the Timed 85%+ Qualification Exam",
+          "3Earn Verified AI Rater Credentials",
+        ]);
+        await toggle.press("Enter");
+        await expect(workflow.getByRole("list")).toBeHidden();
+        await toggle.press("Space");
+        await expect(workflow.getByRole("list")).toBeVisible();
+        await accessible(page);
+        const header = page.getByRole("banner");
+        const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
+        const headerBounds = (await header.boundingBox())!;
+        expect(headerBounds.x).toBe(0);
+        expect(headerBounds.width).toBe(viewportWidth);
+        if (width === 1440) {
+          const brand = await header.locator(".brand-identity").boundingBox();
+          const toggle = await header.getByRole("button", { name: /^Switch to (light|dark) theme$/ }).boundingBox();
+          expect(Math.abs(brand!.y + brand!.height / 2 - toggle!.y - toggle!.height / 2)).toBeLessThan(2);
+          await expect(header).toHaveCSS("position", "sticky");
+          await page.evaluate(() => window.scrollTo(0, 650));
+          await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.getByRole("link", { name: "Skip to main content" }).press("Enter");
+          await expect(page.getByRole("main")).toBeFocused();
+          expect((await page.getByRole("main").boundingBox())!.y).toBeGreaterThanOrEqual((await header.boundingBox())!.height);
+        }
         const baseline = await learnerFrame(page);
         expect(baseline.header).toEqual(baseline.shell);
         expect(baseline.card).toEqual(baseline.shell);
+        if (width === 1440) expect(baseline.shell.right - baseline.shell.left).toBe(1152);
         for (const [path, sections] of routes) {
           await test.step(`${theme} · ${width}px · ${path}`, async () => {
             await page.goto(path);
             await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
             await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
             expect(await learnerFrame(page)).toEqual(baseline);
+            if (path === "/dashboard") await expect(page.locator(".track-subtitle")).toHaveCount(3);
+            if (path === "/practice" || path === "/capstone" || path === "/technical-preview") {
+              await expect(page.locator("h1 + .track-subtitle")).toBeVisible();
+            }
             for (const selector of sections) {
               const bounds = await page.locator(selector).evaluate((element) => {
                 const { left, right } = element.getBoundingClientRect();

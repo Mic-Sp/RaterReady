@@ -1,3 +1,4 @@
+import { trackSubtitles } from "../components/track-subtitles";
 import { DemoBadge } from "../components/demo-badge";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -22,7 +23,8 @@ export default async function TechnicalPreviewPage() {
     return scenario ? [{ scenario, competency }] : [];
   });
   return <article className="page-card learning-page" aria-labelledby="technical-heading"><p className="eyebrow"><DemoBadge /> · optional · untimed</p><h1 id="technical-heading">Technical Preview</h1>
-    <p className="page-intro">Build technical evaluation skills across T1–T5 with original JavaScript exercises. Work through the sequence or start with any exercise. You can save a draft and retry as often as you like.</p>
+    <p className="track-subtitle">T1–T5 · {trackSubtitles.technical}</p>
+    <p className="page-intro">Start with any JavaScript exercise. You can save a draft and retry as often as you like.</p>
     <TechnicalPreviewNotice />
     {!catalog.length && <p role="status">No Technical Preview exercises are available yet. Check back later.</p>}
     <ul className="practice-catalog learning-card-grid" role="list">{catalog.map(({ scenario, competency }) => <li key={scenario.id}>

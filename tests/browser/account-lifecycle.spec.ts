@@ -20,6 +20,27 @@ test("a provisioned live candidate has Closed Alpha account labels and separate 
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
     await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
+    const account = page.getByRole("link", { name: "Your account" });
+    const signOut = page.getByRole("button", { name: "Sign out" });
+    await expect(account).toHaveAttribute("href", "/account");
+    await expect(account).toHaveCSS("text-decoration-line", "none");
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.mouse.move(0, 0);
+      for (const property of ["height", "border-radius", "border-top-color", "padding-inline-start"]) {
+        await expect(account).toHaveCSS(property, await signOut.evaluate((node, key) => getComputedStyle(node).getPropertyValue(key), property));
+      }
+      await account.hover();
+      const hoverFill = await account.evaluate(node => getComputedStyle(node).backgroundColor);
+      await signOut.hover();
+      await expect(signOut).toHaveCSS("background-color", hoverFill);
+      await signOut.focus();
+      await page.keyboard.press("Shift+Tab");
+      await expect(account).toBeFocused();
+      await expect(account).toHaveCSS("outline-width", "3px");
+      expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+    }
     await expect(page.locator(".account-controls [data-synthetic-badge]")).toHaveCount(0);
     await expect(page.getByLabel("Closed alpha account access")).toHaveCount(0);
     await expect(page.getByLabel("Synthetic demonstration access")).toHaveCount(0);

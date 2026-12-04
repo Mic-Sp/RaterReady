@@ -21,6 +21,14 @@ test("public landing explains the mission and gives keyboard access to registrat
   await expect(page.locator(".site-header > aside")).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText("justice-impacted and nontraditional talent");
   await expect(page.getByRole("main").getByText("DEMO - SYNTHETIC", { exact: true })).toHaveCount(1);
+  const header = page.getByRole("banner");
+  await expect(header).toHaveAttribute("data-sticky", "true");
+  expect((await header.boundingBox())!.x).toBe(0);
+  expect((await header.boundingBox())!.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+  await page.evaluate(() => window.scrollTo(0, 400));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await checkPublicReflow(page);
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");

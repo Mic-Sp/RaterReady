@@ -1,3 +1,4 @@
+import { trackSubtitles } from "../components/track-subtitles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePageRole } from "../../server/auth/page-access";
@@ -100,6 +101,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
     <header>
       <p className="eyebrow"><DemoBadge /></p>
       <h1 id="capstone-heading">Generalist Qualification Exam</h1>
+      <p className="track-subtitle">{trackSubtitles.exam}</p>
     </header>
     {blueprint && <div className="exam-overview">
       <p>{duration(blueprint.baseDurationSeconds)} · {blueprint.questionCount} scenarios ({blueprint.writtenPromptCount} with short written answers) · Pass at {blueprint.scoringPolicy.passingThreshold}% · Retakes allowed after {blueprint.retakeCooldownHours} hours.</p>

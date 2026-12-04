@@ -229,7 +229,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id, track: "TECHNICAL_PREVIEW" } });
     await signIn(page, "demo-elena");
     await page.getByRole("main").getByRole("link", { name: "Technical Preview", exact: true }).click();
-    await expect(page.getByRole("main").locator(".page-intro")).toContainText("Build technical evaluation skills across T1–T5");
+    await expect(page.getByRole("main").locator("h1 + .track-subtitle")).toContainText("T1–T5 · Build technical evaluation skills across five tiers");
     await expectNoFixtureSlugs(page);
     const cards = page.locator(".practice-catalog .learning-card");
     await expect(cards.getByRole("heading")).toHaveText([
