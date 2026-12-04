@@ -59,7 +59,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
       await page.getByRole("link", { name: "Read lesson 1", exact: true }).click();
       const lessons = curriculumLessons.filter((item) => item.level === level.code);
       for (let index = 0; index < lessons.length; index++) {
-        const { content } = lessons[index];
+        const { competency, content } = lessons[index];
         await expect(page.getByRole("heading", { name: content.title, exact: true })).toBeVisible();
         await expectNoFixtureSlugs(page);
         await expect(page.getByRole("region", { name: "Learning objectives" })).toContainText(content.objectives[0]);
@@ -68,6 +68,18 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
         if (index === 0 && level.code === "FOUNDATIONS") await expectSyntheticLayoutInThemes(page, example.locator(".synthetic-block"));
         await expect(example).toContainText(content.example.responseA);
         await expect(example).toContainText(content.example.responseB);
+        await expect(example.getByRole("heading", { name: "Reason through the comparison" })).toBeHidden();
+        const advancedOptions: Partial<Record<typeof competency, string>> = {
+          G3: "Both unacceptable", G5: "Rubric needs clarification",
+        };
+        const additionalChoice = level.code === "ADVANCED" ? advancedOptions[competency]
+          : undefined;
+        await expect(example.locator('button[aria-pressed="false"]')).toHaveCount(additionalChoice ? 4 : 3);
+        if (additionalChoice) {
+          await example.getByRole("button", { name: additionalChoice, exact: true }).click();
+          await expect(example.getByText("Aligned with rubric", { exact: true })).toBeVisible();
+          for (const paragraph of content.example.reasoning) await expect(example.getByText(paragraph)).toBeVisible();
+        }
         await expect(page.getByRole("link", { name: "Practice this skill" })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}`);
         await expect(page.getByRole("link", { name: /^Open practice:/ }).first()).toHaveAttribute("href", /^\/practice\/[^?]+$/);
         const previous = page.getByRole("link", { name: /^Previous lesson:/ });
@@ -147,6 +159,10 @@ test("completes each level in sequence, then preserves reading across reloads an
       const complete = page.getByRole("button", { name: "Complete & continue", exact: true });
       const lessons = curriculumLessons.filter((item) => item.level === level.code);
       for (const [index, lesson] of lessons.slice(1).entries()) {
+        if (index === 1) {
+          await page.getByRole("button", { name: "Prefer Response A" }).click();
+          await expect(page.getByRole("heading", { name: "Reason through the comparison" })).toBeVisible();
+        }
         await complete.focus();
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(`/learn/${lesson.competency}?level=${level.code}`);
@@ -317,6 +333,70 @@ test("reader and catalog pass accessibility, keyboard disclosures and 320px/200%
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.evaluate(() => { document.documentElement.style.fontSize = "100%"; });
     }
+  } finally { await db.$disconnect(); }
+});
+
+test("worked comparison supports keyboard revisions and readable feedback in both themes", async ({ page }) => {
+  test.setTimeout(120000);
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await enterCurriculum(page, db);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const [width, textSize] of [[1440, "100%"], [320, "200%"]] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/learn/G3?level=FOUNDATIONS");
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, textSize);
+        const card = page.getByRole("region", { name: "Worked comparison" });
+        const button = (name: string) => card.getByRole("button", { name, exact: true });
+        const feedback = card.locator('[aria-live="polite"]');
+        const heading = card.getByRole("heading", { name: "Reason through the comparison" });
+        await expect(heading).toBeHidden();
+        await button("Prefer Response A").focus();
+        for (const [name, key] of [["Prefer Response A", "Space"], ["Prefer Response B", "Enter"], ["Valid Tie", "Space"], ["Reveal walkthrough", "Enter"]]) {
+          const control = button(name);
+          await expect(control).toBeFocused();
+          await expect(control).toHaveCSS("outline-width", "3px");
+          await page.keyboard.press(key);
+          await expect(heading).toBeVisible();
+          if (name === "Reveal walkthrough") {
+            await expect(card.getByRole("button", { pressed: true })).toHaveCount(0);
+            await expect(feedback).toHaveText("Walkthrough revealed.");
+          } else {
+            await expect(control).toHaveAttribute("aria-pressed", "true");
+            await expect(feedback).toContainText(name === "Valid Tie" ? "Aligned with rubric" : "Not quite — check the rubric");
+            if (name !== "Valid Tie") await expect(feedback).toContainText("Valid Tie");
+            if (name !== "Prefer Response B") {
+              const audit = await new AxeBuilder({ page }).include(".lesson-example")
+                .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+              expect(audit.violations).toEqual([]);
+              expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            }
+          }
+          await page.keyboard.press("Tab");
+        }
+      }
+    }
+  } finally { await db.$disconnect(); }
+});
+
+test("provides the full worked comparison when JavaScript is disabled", async ({ page, browser }) => {
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await enterCurriculum(page, db);
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+    try {
+      const reader = await context.newPage();
+      await reader.goto(new URL("/learn/G1?level=FOUNDATIONS", page.url()).href);
+      const example = reader.getByRole("region", { name: "Worked comparison" });
+      await expect(example.getByRole("heading", { name: "Reason through the comparison" })).toBeVisible();
+      await expect(example.getByRole("button", { name: "Reveal walkthrough" })).toBeHidden();
+      // Playwright's text selector skips noscript subtrees, even when their contents render.
+      const paragraphs = example.locator("noscript > p");
+      await expect(paragraphs).toHaveText(curriculumLessons[0].content.example.reasoning);
+      for (const paragraph of await paragraphs.all()) await expect(paragraph).toBeVisible();
+    } finally { await context.close(); }
   } finally { await db.$disconnect(); }
 });
 

@@ -26,6 +26,31 @@ describe("accessible curriculum reader boundaries", () => {
     expect(document.querySelectorAll('input:not([type="hidden"]),textarea,select')).toHaveLength(0);
   });
 
+  it("reveals the full walkthrough neutrally or with revisable rubric feedback", async () => {
+    const lesson = lessons[0];
+    render(<LessonReader lesson={lesson} lessons={lessons} completed={false} completedCount={0} />);
+    const user = userEvent.setup();
+    const card = within(screen.getByRole("region", { name: "Worked comparison" }));
+    const choices = ["Prefer Response A", "Prefer Response B", "Valid Tie"].map((name) => card.getByRole("button", { name }));
+    const reveal = card.getByRole("button", { name: "Reveal walkthrough" });
+    expect(card.queryByRole("heading", { name: "Reason through the comparison" })).toBeNull();
+    for (const reason of lesson.example.reasoning) expect(card.queryByText(reason)).toBeNull();
+    await user.click(reveal);
+    for (const reason of lesson.example.reasoning) expect(card.getByText(reason)).toBeDefined();
+    for (const choice of choices) expect(choice.getAttribute("aria-pressed")).toBe("false");
+    await user.click(choices[1]);
+    expect(card.getByText("Not quite — check the rubric").parentElement?.textContent).toContain("Prefer Response A");
+    expect(choices[1].getAttribute("aria-pressed")).toBe("true");
+    await user.click(choices[0]);
+    expect(card.getByText("Aligned with rubric")).toBeDefined();
+    expect(choices[0].getAttribute("aria-pressed")).toBe("true");
+    expect(choices[1].getAttribute("aria-pressed")).toBe("false");
+    await user.click(reveal);
+    expect(card.queryByText("Aligned with rubric")).toBeNull();
+    for (const choice of choices) expect(choice.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Complete & continue" }).hasAttribute("disabled")).toBe(false);
+  });
+
   it("lets users reveal or skip the self-check without enabling a completion gate", async () => {
     render(<LessonReader lesson={lessons[0]} lessons={lessons} completed={false} completedCount={0} />);
     const user = userEvent.setup();

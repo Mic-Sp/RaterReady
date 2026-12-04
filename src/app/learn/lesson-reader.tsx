@@ -1,3 +1,5 @@
+import { workedComparisonJudgments } from "../../lib/curriculum";
+import { WorkedComparisonCheck } from "./worked-comparison-check";
 import Link from "next/link";
 import type { getCurriculumLessons } from "../../server/learning/service";
 import { learningLevels } from "../../lib/learning-content";
@@ -20,6 +22,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
   const next = lessons[index + 1];
   const level = learningLevels.find((item) => item.code === lesson.level)!;
   const example = lesson.example;
+  const judgment = workedComparisonJudgments[lesson.level][lesson.competency];
   const [primarySkill, ...otherSkills] = lesson.relatedPractice;
   const catalog = `/learn?level=${lesson.level}`;
 
@@ -46,7 +49,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         <section aria-labelledby="example-response-a"><h3 id="example-response-a">Response A · simulated</h3><p>{example.responseA}</p></section>
         <section aria-labelledby="example-response-b"><h3 id="example-response-b">Response B · simulated</h3><p>{example.responseB}</p></section>
       </div>
-      <h3>Reason through the comparison</h3>{example.reasoning.map((reason) => <p key={reason}>{reason}</p>)}
+      <WorkedComparisonCheck key={`${lesson.level}-${lesson.competency}`} judgment={judgment} reasoning={example.reasoning} />
     </section>
     <section className="learning-section" aria-labelledby="takeaways-heading">
       <h2 id="takeaways-heading">Key takeaways</h2>

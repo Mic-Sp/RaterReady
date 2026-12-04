@@ -1,3 +1,4 @@
+import type { Competency, LearningLevel } from "@prisma/client";
 import { z } from "zod";
 
 const text = z.string().min(1);
@@ -13,3 +14,12 @@ export const curriculumContentSchema = z.object({
 }).strict();
 
 export type CurriculumContent = z.infer<typeof curriculumContentSchema>;
+
+export type WorkedJudgment = "A" | "B" | "TIE" | "BOTH_UNACCEPTABLE" | "NEEDS_CLARIFICATION";
+
+// Stable reading slots identify public examples independently of practice and exam keys.
+export const workedComparisonJudgments = {
+  FOUNDATIONS: { G1: "A", G2: "B", G3: "TIE", G4: "B", G5: "B", G6: "A" },
+  INTERMEDIATE: { G1: "B", G2: "B", G3: "B", G4: "B", G5: "B", G6: "B" },
+  ADVANCED: { G1: "TIE", G2: "B", G3: "BOTH_UNACCEPTABLE", G4: "B", G5: "NEEDS_CLARIFICATION", G6: "A" },
+} as const satisfies Record<LearningLevel, Record<Competency, WorkedJudgment>>;
