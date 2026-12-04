@@ -22,7 +22,7 @@ describe("accessible curriculum reader boundaries", () => {
     expect(screen.getByRole("link", { name: /Open practice: comparison/ }).getAttribute("href")).toBe("/practice/published-example");
     expect(screen.getByRole("progressbar", { name: "Lessons completed at this level" }).getAttribute("value")).toBe("2");
     expect(screen.getByText(/It doesn’t affect your exam score/)).toBeDefined();
-    expect(screen.getByRole("button", { name: "Mark lesson complete" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Complete & continue" })).toBeDefined();
     expect(document.querySelectorAll('input:not([type="hidden"]),textarea,select')).toHaveLength(0);
   });
 
@@ -35,19 +35,41 @@ describe("accessible curriculum reader boundaries", () => {
     expect(summary.closest("details")?.open).toBe(true);
     await user.click(summary);
     expect(summary.closest("details")?.open).toBe(false);
-    expect(screen.getByRole("button", { name: "Mark lesson complete" }).hasAttribute("disabled")).toBe(false);
+    const complete = screen.getByRole("button", { name: "Complete & continue" });
+    expect(complete.hasAttribute("disabled")).toBe(false);
+    expect(complete.closest("form")).not.toBeNull();
     expect(screen.queryByRole("link", { name: /^Previous lesson:/ })).toBeNull();
-    const next = screen.getByRole("link", { name: "Next lesson" });
+    const next = screen.getByRole("link", { name: "Skip to next lesson" });
     expect(next.getAttribute("href")).toBe("/learn/G2?level=FOUNDATIONS");
-    expect(next.parentElement?.contains(screen.getByRole("button", { name: "Mark lesson complete" }))).toBe(true);
+    expect(next.closest("form")).toBeNull();
+    expect(screen.getByRole("link", { name: "Return to dashboard" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.getByText("Background").closest("details")?.open).toBe(false);
+  });
+
+  it("offers dashboard completion on the final unread lesson", () => {
+    render(<LessonReader lesson={lessons[5]} lessons={lessons} completed={false} completedCount={2} />);
+    expect(screen.getByRole("button", { name: "Complete & return to dashboard" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Skip to next lesson" })).toBeNull();
+  });
+
+  it("makes the next lesson the primary link on a completed lesson", () => {
+    render(<LessonReader lesson={lessons[0]} lessons={lessons} completed completedCount={1} />);
+    expect(screen.getByText("Completed")).toBeDefined();
+    const progress = within(screen.getByRole("region", { name: "Your reading progress" }));
+    expect(progress.queryByRole("button")).toBeNull();
+    const next = progress.getByRole("link", { name: "Next lesson" });
+    expect(next.getAttribute("href")).toBe("/learn/G2?level=FOUNDATIONS");
+    expect(next.classList.contains("primary-button")).toBe(true);
   });
 
   it("keeps completed lessons readable and the final lesson navigation bounded", async () => {
     render(<LessonReader lesson={lessons[5]} lessons={lessons} completed completedCount={1} />);
-    expect(screen.queryByRole("button", { name: "Mark lesson complete" })).toBeNull();
-    expect(screen.getByText(/Reading complete at this level/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: /^Complete &/ })).toBeNull();
+    expect(screen.getByText("Completed")).toBeDefined();
     expect(screen.queryByRole("link", { name: "Next lesson" })).toBeNull();
+    const dashboard = screen.getByRole("link", { name: "Return to dashboard" });
+    expect(dashboard.getAttribute("href")).toBe("/dashboard");
+    expect(dashboard.classList.contains("primary-button")).toBe(true);
     expect(screen.getByRole("link", { name: /^Previous lesson:/ }).getAttribute("href")).toBe("/learn/G5?level=FOUNDATIONS");
     const footer = screen.getByText("Lesson navigation and reference", { exact: true });
     expect(footer.closest("details")?.open).toBe(false);

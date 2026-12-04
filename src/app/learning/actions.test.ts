@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chooseLevel, beginSkillsCheck, skipSkillsCheck, markLessonComplete } from "./actions";
 import { submitDiagnostic } from "../diagnostic/actions";
 
-const mocks = vi.hoisted(() => ({ requireCandidate: vi.fn(), selectLearningLevel: vi.fn(), startDiagnostic: vi.fn(), skipDiagnostic: vi.fn(), completeLesson: vi.fn(), saveDiagnostic: vi.fn(), redirect: vi.fn(), revalidatePath: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireCandidate: vi.fn(), selectLearningLevel: vi.fn(), startDiagnostic: vi.fn(), skipDiagnostic: vi.fn(), completeLesson: vi.fn(), getCurriculumLessons: vi.fn(), saveDiagnostic: vi.fn(), redirect: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../lib/auth", () => ({ requireCandidate: mocks.requireCandidate }));
 vi.mock("../../lib/prisma", () => ({ prisma: "TEST_DB" }));
@@ -60,11 +60,24 @@ describe("candidate learning Server Action boundaries", () => {
   });
 
   it("records only guarded reading progress, ignoring posted certification claims or self-check answers", async () => {
+    mocks.completeLesson.mockResolvedValue({ level: "INTERMEDIATE", competency: "G4" });
+    mocks.getCurriculumLessons.mockResolvedValue([{ competency: "G4" }, { competency: "G5" }, { competency: "G6" }]);
     const form = new FormData();
     form.set("level", "INTERMEDIATE"); form.set("competency", "G4");
     form.set("candidateId", "another-user"); form.set("passed", "true"); form.set("finalScore", "100"); form.set("selfCheck", "wrong");
-    await expect(markLessonComplete(form)).rejects.toThrow("REDIRECT:/dashboard?notice=lesson-saved");
+    form.set("next", "https://example.invalid");
+    await expect(markLessonComplete(form)).rejects.toThrow("REDIRECT:/learn/G5?level=INTERMEDIATE");
     expect(mocks.completeLesson).toHaveBeenCalledWith("TEST_DB", "authenticated-candidate", "INTERMEDIATE", "G4");
+    expect(mocks.getCurriculumLessons).toHaveBeenCalledWith("TEST_DB", "INTERMEDIATE");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/learn", "layout");
+  });
+
+  it("returns to the dashboard after saving the last published lesson", async () => {
+    mocks.completeLesson.mockResolvedValue({ level: "ADVANCED", competency: "G6" });
+    mocks.getCurriculumLessons.mockResolvedValue([{ competency: "G5" }, { competency: "G6" }]);
+    const form = new FormData();
+    form.set("level", "ADVANCED"); form.set("competency", "G6");
+    await expect(markLessonComplete(form)).rejects.toThrow("REDIRECT:/dashboard?notice=lesson-saved&lessonLevel=ADVANCED");
   });
 });

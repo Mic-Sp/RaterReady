@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCandidate } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
-import { completeLesson, learningLevelSchema, selectLearningLevel, skipDiagnostic, startDiagnostic } from "../../server/learning/service";
+import { completeLesson, getCurriculumLessons, learningLevelSchema, selectLearningLevel, skipDiagnostic, startDiagnostic } from "../../server/learning/service";
 
 /** Candidate-only explicit placement/override. A client can select a level, never another learner. */
 export async function chooseLevel(formData: FormData): Promise<void> {
@@ -35,11 +35,13 @@ export async function skipSkillsCheck(): Promise<void> {
   redirect(profile.onboardingCompletedAt ? "/dashboard?notice=diagnostic-skipped" : "/onboarding?notice=diagnostic-skipped");
 }
 
-/** Candidate-only self-marked lesson completion; it never creates assessment scores or credentials. */
+/** Save reading progress only and redirect within the published curriculum for that level. */
 export async function markLessonComplete(formData: FormData): Promise<void> {
   const user = await requireCandidate();
-  await completeLesson(prisma, user.id, formData.get("level"), formData.get("competency"));
+  const { level, competency } = await completeLesson(prisma, user.id, formData.get("level"), formData.get("competency"));
+  const lessons = await getCurriculumLessons(prisma, level);
+  const next = lessons[lessons.findIndex((lesson) => lesson.competency === competency) + 1];
   revalidatePath("/dashboard");
   revalidatePath("/learn", "layout");
-  redirect("/dashboard?notice=lesson-saved");
+  redirect(next ? `/learn/${next.competency}?level=${level}` : `/dashboard?notice=lesson-saved&lessonLevel=${level}`);
 }

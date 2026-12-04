@@ -36,10 +36,11 @@ const examStatus = {
 } satisfies Record<CapstoneReadiness["kind"], string>;
 
 /** Present saved reading, practice and exam progress without treating suggestions as prerequisites. */
-export function LearningDashboard({ user, profile, notice, readiness, credentials = [], opportunities }: {
+export function LearningDashboard({ user, profile, notice, readingSummary, readiness, credentials = [], opportunities }: {
   user: AuthIdentity;
   profile: Awaited<ReturnType<typeof getLearningSnapshot>>;
   notice?: string;
+  readingSummary?: string;
   readiness?: CapstoneReadiness;
   credentials?: CandidateCredential[];
   opportunities?: Pick<Awaited<ReturnType<typeof getCandidateOpportunities>>, "unlocked" | "reason">;
@@ -90,7 +91,7 @@ export function LearningDashboard({ user, profile, notice, readiness, credential
   return <section className="page-card learning-page learning-dashboard" aria-labelledby="landing-heading">
     <h1 id="landing-heading">Your candidate dashboard</h1>
     <p className="page-intro">Welcome, <SyntheticText>{user.name}</SyntheticText>.</p>
-    {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}</p>}
+    {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
 
     <section className="dashboard-next" aria-labelledby="dashboard-next-heading">
       <h2 id="dashboard-next-heading">What’s next</h2>

@@ -18,7 +18,10 @@ vi.mock("../lib/auth", () => mocks);
 vi.mock("../lib/prisma", () => ({
   prisma: { auditEvent: { findFirst: async () => null }, assessmentAttempt: { findFirst: async () => null } },
 }));
-vi.mock("../server/learning/service", () => ({ getLearningSnapshot: async () => ({ onboardingCompletedAt: new Date() }) }));
+vi.mock("../server/learning/service", async (original) => ({
+  ...await original<typeof import("../server/learning/service")>(),
+  getLearningSnapshot: async () => ({ onboardingCompletedAt: new Date() }),
+}));
 vi.mock("../server/capstone/service", () => ({ getCapstoneReadiness: async () => ({ latestFinalized: null }) }));
 vi.mock("../server/credentials/service", () => ({ listCandidateCredentials: async () => [], listAdminCredentials: async () => [] }));
 vi.mock("../server/opportunities/service", () => ({ getCandidateOpportunities: async () => ({ unlocked: false, listings: [] }) }));

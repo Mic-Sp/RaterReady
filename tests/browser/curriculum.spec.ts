@@ -70,9 +70,27 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
         await expect(example).toContainText(content.example.responseB);
         await expect(page.getByRole("link", { name: "Practice this skill" })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}`);
         await expect(page.getByRole("link", { name: /^Open practice:/ }).first()).toHaveAttribute("href", /^\/practice\/[^?]+$/);
-        if (index === 0) await expect(page.getByRole("link", { name: /^Previous lesson:/ })).toHaveCount(0);
-        if (index < 5) await page.getByRole("link", { name: "Next lesson", exact: true }).click();
-        else await expect(page.getByRole("link", { name: "Next lesson", exact: true })).toHaveCount(0);
+        const previous = page.getByRole("link", { name: /^Previous lesson:/ });
+        if (index === 0) await expect(previous).toHaveCount(0);
+        else await expect(previous).toHaveAttribute("href", `/learn/${lessons[index - 1].competency}?level=${level.code}`);
+        const skip = page.getByRole("link", { name: "Skip to next lesson", exact: true });
+        if (index < 5) {
+          await expect(skip).toHaveAttribute("href", `/learn/${lessons[index + 1].competency}?level=${level.code}`);
+          if (index === 0 && level.code === "FOUNDATIONS") {
+            await page.locator("summary", { hasText: "Reveal self-check explanation" }).focus();
+            await page.keyboard.press("Tab");
+            await expect(page.getByRole("button", { name: "Complete & continue", exact: true })).toBeFocused();
+            await page.keyboard.press("Tab");
+            await expect(skip).toBeFocused();
+            await expect(skip).toHaveCSS("outline-width", "3px");
+            await page.keyboard.press("Enter");
+          } else {
+            await skip.click();
+          }
+        } else {
+          await expect(skip).toHaveCount(0);
+          await expect(page.getByRole("button", { name: "Complete & return to dashboard", exact: true })).toBeVisible();
+        }
       }
     }
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: id } })).selectedLevel).toBe("FOUNDATIONS");
@@ -84,8 +102,8 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
   } finally { await db.$disconnect(); }
 });
 
-test("completion skips or reveals the check, resumes the next unread lesson and survives every level switch", async ({ page }) => {
-  test.setTimeout(90000);
+test("completes each level in sequence, then preserves reading across reloads and level switches", async ({ page }) => {
+  test.setTimeout(150000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   let learnerId: string | undefined;
   try {
@@ -102,40 +120,83 @@ test("completion skips or reveals the check, resumes the next unread lesson and 
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: id } });
     const credentials = await db.credential.count({ where: { attempt: { candidateId: id } } });
     const practice = await db.practiceProgress.findMany({ where: { candidateId: id }, orderBy: [{ competency: "asc" }, { level: "asc" }] });
+    const progress = page.getByRole("progressbar", { name: "Lessons completed at this level" });
+    const next = page.getByRole("region", { name: "What’s next" });
     for (const level of learningLevels) {
-      await page.getByLabel("Learning level", { exact: true }).selectOption(level.code);
-      await page.getByRole("button", { name: "Save learning level", exact: true }).click();
-      const next = page.getByRole("region", { name: "What’s next" });
-      const start = next.getByRole("link", { name: "Start Lesson 1", exact: true });
-      await expect(start).toBeVisible();
-      await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
-      await expect(page.locator("main .primary-button")).toHaveCount(1);
-      await expect(page.getByRole("region", { name: "Generalist practice progress" }).locator("[data-synthetic-badge]")).toHaveCount(1);
-      const curriculum = page.getByRole("region", { name: "Six-module curriculum" });
-      expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist practice progress" }).boundingBox())!.y);
-      await start.click();
+      if (level.code === "ADVANCED") {
+        // Finish a browsed level while keeping Intermediate Practice selected.
+        await page.goto("/learn/G1?level=ADVANCED");
+      } else {
+        await page.getByLabel("Learning level", { exact: true }).selectOption(level.code);
+        await page.getByRole("button", { name: "Save learning level", exact: true }).click();
+        const start = next.getByRole("link", { name: "Start Lesson 1", exact: true });
+        await expect(start).toBeVisible();
+        await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
+        await expect(page.locator("main .primary-button")).toHaveCount(1);
+        await expect(page.getByRole("region", { name: "Generalist practice progress" }).locator("[data-synthetic-badge]")).toHaveCount(1);
+        const curriculum = page.getByRole("region", { name: "Six-module curriculum" });
+        expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist practice progress" }).boundingBox())!.y);
+        await start.click();
+      }
       const summary = page.locator("summary", { hasText: "Reveal self-check explanation" });
       await expect(summary.locator("..")).not.toHaveAttribute("open");
       if (level.code === "INTERMEDIATE") {
         await summary.focus(); await page.keyboard.press("Enter");
         await expect(summary.locator("..")).toHaveAttribute("open", "");
       }
-      await page.getByRole("button", { name: "Mark lesson complete", exact: true }).click();
+      const complete = page.getByRole("button", { name: "Complete & continue", exact: true });
+      const lessons = curriculumLessons.filter((item) => item.level === level.code);
+      for (const [index, lesson] of lessons.slice(1).entries()) {
+        await complete.focus();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(`/learn/${lesson.competency}?level=${level.code}`);
+        await expect(progress).toHaveAttribute("value", String(index + 1));
+      }
+      const final = page.getByRole("button", { name: "Complete & return to dashboard", exact: true });
+      await expect(final).toBeVisible();
+      if (level.code === "FOUNDATIONS") {
+        await page.setViewportSize({ width: 320, height: 900 });
+        await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+        for (const colorScheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme });
+          await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+          await checkReader(page);
+        }
+      }
+      await final.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/dashboard\?notice=lesson-saved/);
       await expect(page.getByRole("main").getByRole("status")).toContainText("Lesson completion saved");
-      await expect(next.getByRole("link", { name: "Resume Lesson 2", exact: true })).toBeVisible();
+      if (level.code === "ADVANCED") {
+        await expect(page.getByRole("main").getByRole("status")).toContainText("Advanced Calibration · 6 of 6 lessons marked complete");
+        await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("INTERMEDIATE");
+      } else {
+        await expect(page.getByRole("progressbar", { name: "Lessons marked complete at the current level" })).toHaveAttribute("value", "6");
+      }
+      await expect(next.locator('[aria-current="step"]')).toContainText("Practice");
+      await expect(page.getByRole("progressbar", { name: "Competency areas with submitted practice" })).toHaveAttribute("value", "0");
+      await expect(page.getByText("Practice needed before the exam", { exact: true })).toBeVisible();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     }
     const saved = await db.moduleProgress.findMany({ where: { candidateId: id }, orderBy: { id: "asc" } });
-    expect(saved).toHaveLength(3);
+    expect(saved).toHaveLength(18);
     for (const level of learningLevels) {
       await page.getByLabel("Learning level", { exact: true }).selectOption(level.code);
       await page.getByRole("button", { name: "Save learning level", exact: true }).click();
-      await expect(page.getByText(`${level.title} · 1 of 6 lessons marked complete`, { exact: false })).toBeVisible();
+      await expect(page.getByText(`${level.title} · 6 of 6 lessons marked complete`, { exact: false })).toBeVisible();
       await page.reload();
       await page.getByRole("link", { name: "Read lesson 1", exact: true }).click();
-      await expect(page.getByText("Reading complete at this level", { exact: false })).toBeVisible();
-      await expect(page.getByRole("progressbar", { name: "Lessons completed at this level" })).toHaveAttribute("value", "1");
-      await expect(page.getByRole("button", { name: "Mark lesson complete", exact: true })).toHaveCount(0);
-      await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
+      await expect(page.locator(".lesson-marked")).toHaveText("✓ Completed");
+      await expect(progress).toHaveAttribute("value", "6");
+      await expect(page.getByRole("button", { name: /^Complete &/ })).toHaveCount(0);
+      await page.getByRole("link", { name: "Next lesson", exact: true }).press("Enter");
+      await expect(page).toHaveURL(`/learn/G2?level=${level.code}`);
+      await page.goto(`/learn/G6?level=${level.code}`);
+      await expect(page.locator(".lesson-marked")).toHaveText("✓ Completed");
+      const dashboard = page.getByRole("region", { name: "Your reading progress" }).getByRole("link", { name: "Return to dashboard", exact: true });
+      await dashboard.press("Enter");
+      await expect(page).toHaveURL("/dashboard");
     }
     expect(await db.moduleProgress.findMany({ where: { candidateId: id }, orderBy: { id: "asc" } })).toEqual(saved);
     expect(await db.assessmentAttempt.count({ where: { candidateId: id } })).toBe(attempts);

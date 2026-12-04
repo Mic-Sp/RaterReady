@@ -62,8 +62,11 @@ test("direct advanced entry, optional reference and progress-preserving level sw
     await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
     await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
     await page.getByRole("region", { name: "Six-module curriculum" }).getByRole("link", { name: "Read lesson 1", exact: true }).click();
-    await page.getByRole("button", { name: "Mark lesson complete", exact: true }).click();
+    await page.getByRole("button", { name: "Complete & continue", exact: true }).click();
+    await expect(page).toHaveURL("/learn/G2?level=ADVANCED");
+    await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
     await expect(page.getByText("Advanced Calibration · 1 of 6 lessons marked complete", { exact: false })).toBeVisible();
+    await expect(page.getByRole("region", { name: "What’s next" }).getByRole("link", { name: "Resume Lesson 2", exact: true })).toBeVisible();
     await page.getByLabel("Learning level", { exact: true }).selectOption("FOUNDATIONS");
     await page.getByRole("button", { name: "Save learning level", exact: true }).click();
     await expect(page.getByText("Foundations · 0 of 6 lessons marked complete", { exact: false })).toBeVisible();

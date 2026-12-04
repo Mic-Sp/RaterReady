@@ -69,15 +69,18 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
     <section className="learning-section" aria-labelledby="completion-heading">
       <h2 id="completion-heading">Your reading progress</h2>
       <p>Marking a lesson complete tracks your reading progress. It doesn’t affect your exam score.</p>
-      {completed && <p className="lesson-marked"><span aria-hidden="true">✓ </span>Reading complete at this level</p>}
+      {completed && <p className="lesson-marked"><span aria-hidden="true">✓ </span>Completed</p>}
       <div className="lesson-action-bar">
         {!completed && <form action={markLessonComplete}>
           <input type="hidden" name="level" value={lesson.level} /><input type="hidden" name="competency" value={lesson.competency} />
-          <button type="submit" className="primary-button">Mark lesson complete</button>
+          <button type="submit" className="primary-button">
+            {next ? <>Complete &amp; continue <span aria-hidden="true">→</span></> : "Complete & return to dashboard"}
+          </button>
         </form>}
-        {next
-          ? <Link href={`/learn/${next.competency}?level=${lesson.level}`} className="secondary-button button-link">Next lesson <span aria-hidden="true">→</span></Link>
-          : <Link href={catalog} className="secondary-button button-link">Return to all {level.title} lessons</Link>}
+        {next && <Link href={`/learn/${next.competency}?level=${lesson.level}`} className={`${completed ? "primary-button" : "secondary-button"} button-link`}>
+          {completed ? "Next lesson" : "Skip to next lesson"} <span aria-hidden="true">→</span>
+        </Link>}
+        {!next && completed && <Link href="/dashboard" className="primary-button button-link">Return to dashboard</Link>}
       </div>
       {previous && <Link href={`/learn/${previous.competency}?level=${lesson.level}`} className="inline-link">Previous lesson: {previous.title}</Link>}
     </section>
@@ -109,7 +112,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         <EvaluationReference />
       </details>
       <p className="learning-independence-note">{learningIndependenceNote}</p>
-      <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
+      {(next || !completed) && <Link href="/dashboard" className="inline-link">Return to dashboard</Link>}
     </footer>
   </article>;
 }
