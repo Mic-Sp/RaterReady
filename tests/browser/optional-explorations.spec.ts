@@ -301,13 +301,13 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
       }
     });
     await page.screenshot({ path: test.info().outputPath("technical-preview-desktop.png"), fullPage: true });
-    await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
     await expect(page.getByText(/^Your selection: Valid Tie — Response \(A\) and Response \(B\)/)).toBeVisible();
     await expect(page.getByText(/^Accepted answer\(s\): Response \(A\); Valid Tie/)).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Submit for evaluation", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Structured practice score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Submit practice evaluation", exact: true })).toHaveCount(0);
+    await expect(page.getByText("Automated checks complete: 95 / 95", { exact: true })).toBeVisible();
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
@@ -330,7 +330,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     await source.check();
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
-    await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
     await expect(page.getByText("Your selection: Response (A)", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Browse Technical Preview exercises", exact: true }).click();

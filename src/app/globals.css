@@ -354,6 +354,48 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 
 /* A/B workspaces use a wide canvas with sequential reading order on narrow screens. */
 .practice-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.5rem; }
+/* Keep each learner materials group full-width. Reviewer adjudication retains its two panes. */
+.evaluation-materials { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+.evaluation-pane { min-width: 0; }
+.learning-page .evaluation-pane-heading {
+  margin-bottom: .75rem;
+  padding: .45rem .75rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: .35rem;
+  background: var(--surface-indigo);
+}
+.evaluation-pane > :nth-child(2) { margin-top: 0; }
+@media (min-width: 64rem) {
+  .reviewer-workspace .evaluation-materials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+:is(.practice-workspace, .capstone-exam) .evaluation-materials { gap: 1rem; margin-block: 1rem; }
+:is(.practice-workspace, .capstone-exam) .evaluation-reference-row,
+:is(.practice-workspace, .capstone-exam) .evaluation-pane > .practice-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+:is(.practice-workspace, .capstone-exam) .evaluation-reference-row > .workspace-card { margin-top: 0; }
+.evaluation-reference-row .research-tool { justify-content: flex-start; }
+.evaluation-reference-row .research-tool > button { width: fit-content; max-width: 100%; }
+@media (min-width: 48rem) {
+  :is(.practice-workspace, .capstone-exam) .evaluation-reference-row,
+  :is(.practice-workspace, .capstone-exam) .evaluation-pane > .practice-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.workspace-page-header { margin-bottom: 1rem; }
+.workspace-page-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-bottom: .55rem; }
+.workspace-page-meta .eyebrow { margin: 0; }
+.automated-checks {
+  margin-block: .9rem;
+  padding: .7rem .9rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: .35rem;
+  background: var(--surface-indigo);
+  color: var(--ink);
+}
 .response-panel { min-width: 0; border: 1px solid var(--border); padding: 1.25rem; border-radius: .65rem; background: var(--surface-muted); }
 /* Task/evidence/rubric cards and A/B surfaces share explicit boundaries, while heading text distinguishes their purpose without color. */
 .workspace-card { min-width: 0; margin-top: 1.75rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--surface-card); }

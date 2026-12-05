@@ -13,12 +13,14 @@ import { EvaluationReference } from "../components/evaluation-reference";
 import { updatePractice, updateTechnicalPreview } from "./actions";
 import { TechnicalPreviewNotice } from "../components/technical-preview-notice";
 import { ResponseComparison } from "../components/response-comparison";
+import { EvaluationMaterials } from "../components/evaluation-materials";
 import { WorkspaceSection } from "../components/workspace-section";
 import { VerificationEvidence } from "../components/verification-evidence";
 import type { PracticeFormState } from "./form-state";
 import { WorkspaceBar } from "../components/workspace-bar";
 import { StatusBadge } from "../components/status-badge";
 import { catalogHeading } from "../../lib/catalog-presentation";
+import { syntheticBody } from "../../lib/synthetic-presentation";
 import { practiceLessonSlots } from "../../lib/learning-content";
 import { TechnicalReference } from "../technical-preview/technical-reference";
 
@@ -44,6 +46,7 @@ function openLearningReference() {
  */
 export function PracticeWorkspace({ scenario, draft, result: savedResult }: WorkspaceData) {
   const technical = scenario.track === "TECHNICAL_PREVIEW";
+  const headingTitle = (syntheticBody(scenario.title) ?? scenario.title).trim() || "Practice scenario";
   const competencyCodes = scenario.competencies.map(({ code }) => code);
   const catalogPath = technical ? "/technical-preview" : "/practice";
   const controls = scenario.rubric.practice!;
@@ -73,27 +76,33 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
   }, [state, showResults]);
 
   return <article className="page-card learning-page practice-workspace" aria-labelledby="workspace-heading">
-    <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<><DemoBadge /><CompetencyTag codes={competencyCodes}>{competencyCodes.join(" · ")} · Untimed</CompetencyTag></>}
+    <header className="workspace-page-header">
+      <div className="workspace-page-meta"><DemoBadge /><p className="eyebrow">Unlimited, untimed practice</p></div>
+      <IconHeading id="workspace-heading" icon={competencyIcon(competencyCodes)}><SyntheticText rebrand>{headingTitle}</SyntheticText></IconHeading>
+      {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
+    </header>
+    <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<CompetencyTag codes={competencyCodes}>{competencyCodes.join(" · ")} · Untimed</CompetencyTag>}
       status={<StatusBadge tone={state.savedAt && !dirty && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Read the supplied evidence before judging either response.</p>
         <button type="button" className="secondary-button" onClick={openLearningReference}>Open learning reference</button></>} />
-    <p className="eyebrow">Unlimited, untimed practice</p><IconHeading id="workspace-heading" icon={competencyIcon(competencyCodes)}><SyntheticText rebrand>{scenario.title}</SyntheticText></IconHeading>
-    <ResearchDrawer />
-    {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
     {/* Source-first DOM order applies at every breakpoint: task, evidence/notes, pinned rubric, outputs, then evaluation controls. */}
     <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
-    <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
-      <VerificationEvidence sources={scenario.evidence} />
-      {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
-        : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}
-    </WorkspaceSection>
-    <WorkspaceSection headingId="rubric-heading" title="Pinned evaluation rubric" kind="rubric">
-      <p><strong>{scenario.rubric.title}</strong>{" "}<StatusBadge>Version {scenario.rubric.version}</StatusBadge></p>
-      <p><SyntheticText rebrand>{controls.description}</SyntheticText></p><p>Evaluation judgment: 40 points · rubric application: 30 points · factual verification: 25 points.</p>
-      <p>Written justifications are retained for practice review. The written five-point component and final score remain unassigned; practice never issues credentials.</p>
-      <ul>{controls.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
-    </WorkspaceSection>
-    <ResponseComparison responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
+    <EvaluationMaterials id="practice-materials" reference={<>
+      <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
+        <VerificationEvidence sources={scenario.evidence} />
+        <ResearchDrawer />
+        {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
+          : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}
+      </WorkspaceSection>
+      <WorkspaceSection headingId="rubric-heading" title="Pinned evaluation rubric" kind="rubric">
+        <p><strong>{scenario.rubric.title}</strong>{" "}<StatusBadge>Version {scenario.rubric.version}</StatusBadge></p>
+        <p><SyntheticText rebrand>{controls.description}</SyntheticText></p><p>Evaluation judgment: 40 points · rubric application: 30 points · factual verification: 25 points.</p>
+        <p>Written justifications are retained for practice review. The written five-point component and final score remain unassigned; practice never issues credentials.</p>
+        <ul>{controls.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
+      </WorkspaceSection>
+    </>}>
+      <ResponseComparison responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
+    </EvaluationMaterials>
       <div ref={status} className="practice-status" role="status" aria-live="polite" aria-atomic="true" tabIndex={-1}>
         <p key={state.sequence} className={state.error ? "form-error" : ""}><SyntheticText rebrand>{pending ? "Saving your request on the server…" : state.error ?? (dirty ? "Unsaved changes. Save a draft or submit when ready." : state.message)}</SyntheticText></p>
         {state.savedAt && <p>Last server-confirmed save: <time dateTime={state.savedAt}><SyntheticText>{serverTime(state.savedAt)}</SyntheticText></time> · revision {state.revision}</p>}
@@ -121,7 +130,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
         </div>
         <p>Save a partial draft without scoring, or submit your completed evaluation for immediate practice feedback.</p>
         <div className="practice-buttons"><button type="submit" className="secondary-button" name="intent" value="save" disabled={pending}>Save draft</button>
-          <button type="submit" className="primary-button" name="intent" value="submit" disabled={pending}>Submit for evaluation</button></div>
+          <button type="submit" className="primary-button" name="intent" value="submit" disabled={pending}>Submit practice evaluation</button></div>
       </form>
       <PracticeScratchpad />
     </section>}
@@ -132,7 +141,13 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
       <p><strong>Your selection: <SyntheticText>{practiceJudgmentLabel(result.feedback.submittedJudgment, result.feedback.judgmentAccepted)}</SyntheticText></strong></p>
       <p><strong>Accepted answer(s): <SyntheticText>{result.feedback.acceptedJudgments.map((judgment) => practiceJudgmentLabel(judgment, true)).join("; ")}</SyntheticText></strong></p>
       <p>Each accepted choice must be supported by a coherent interpretation of the pinned rubric and supplied evidence.</p>
-      <p><strong>Structured practice score: {result.deterministicScore} / {result.deterministicMax}</strong></p>
+      <div className="automated-checks">
+        <p><strong>Automated checks complete: {result.deterministicScore} / {result.deterministicMax}</strong></p>
+        <p>The checks compared your judgment, rubric ratings, and source choices with the accepted answers for this scenario.</p>
+        <p>{result.feedback.verificationAligned
+          ? "Your source choices matched the evidence for an accepted evaluation."
+          : "Your source choices differed from the evidence for the accepted answer used to score your work. Revisit the supplied sources and expert explanation below."}</p>
+      </div>
       <dl className="score-breakdown"><dt>Evaluation judgment</dt><dd>{result.breakdown.evaluationJudgment.earned} / 40</dd><dt>Rubric application</dt><dd>{result.breakdown.rubricApplication.earned} / 30</dd><dt>Factual verification</dt><dd>{result.breakdown.factualVerification.earned} / 25</dd></dl>
       {result.feedback.approvedAlternativeUsed && <div className="success-note"><h3>Approved alternative accepted</h3><p><SyntheticText rebrand>{result.feedback.alternativeExplanation}</SyntheticText></p></div>}
       <h3>Expert explanation</h3><p><SyntheticText rebrand>{result.feedback.expertExplanation}</SyntheticText></p>

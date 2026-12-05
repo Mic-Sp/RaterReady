@@ -77,16 +77,17 @@ describe("source-first practice and explicit results lifecycle", () => {
     const evidence = within(screen.getByRole("region", { name: "Supplied verification evidence" }));
     expect(evidence.getByText(sourceTitle)).toBeDefined();
     await user.click(screen.getByRole("checkbox", { name: `Use source: ${sourceTitle}` }));
-    await user.click(screen.getByRole("button", { name: "Submit for evaluation" }));
+    await user.click(screen.getByRole("button", { name: "Submit practice evaluation" }));
     const results = await screen.findByRole("region", { name: "Results & Feedback" });
     await waitFor(() => expect(document.activeElement).toBe(within(results).getByRole("heading", { name: "Results & Feedback" })));
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: "Submit for evaluation" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
     expect(within(results).getByText("Your selection: Response (B)")).toBeDefined();
     expect(within(results).getByText("Accepted answer(s): Response (B)")).toBeDefined();
     expect((action.mock.calls[0][1] as FormData).getAll("verifiedSourceIds")).toEqual(acknowledgment.values.verifiedSourceIds);
     expect(acknowledgment.result.breakdown.factualVerification.earned).toBe(25);
+    expect(within(results).getByText("Your source choices matched the evidence for an accepted evaluation.")).toBeDefined();
     expect(evidence.getByText(sourceTitle)).toBeDefined();
     expect(results.textContent).not.toMatch(/\bdemo-[a-z0-9-]+/);
     if (track === "TECHNICAL_PREVIEW") {
@@ -111,7 +112,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     render(<PracticeWorkspace {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: 2, revision: 1,
       savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
     expect(screen.getByText(`Your selection: ${label}`)).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Submit for evaluation" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
     expect(screen.getByRole("button", { name: "Start new attempt" })).toBeDefined();
     if (index === 5) expect(screen.getByText(/^Accepted answer/).textContent).toContain("Response (A); Valid Tie");
   });

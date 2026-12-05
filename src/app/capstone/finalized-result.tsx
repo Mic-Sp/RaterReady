@@ -14,7 +14,7 @@ export function FinalizedResult({ result, compact = false }: { result: Finalized
     <p className="success-note" role="status"><strong><SyntheticText>{result.passed ? "Passed" : "Not yet passed"}</SyntheticText> · <SyntheticText>{result.finalScore.toFixed(2)}</SyntheticText> / 100</strong></p>
     <p>The passing standard is 85.00 / 100 after owner review and finalization.</p>
     {result.originalFinalScore != null && <p>Current score includes a resolved appeal adjustment. Original finalized score: <SyntheticText>{result.originalFinalScore.toFixed(2)}</SyntheticText> / 100. Original grading records remain preserved.</p>}
-    <dl className="score-breakdown"><dt>Deterministic subtotal</dt><dd><SyntheticText>{result.deterministicScore.toFixed(2)}</SyntheticText> / 95</dd>
+    <dl className="score-breakdown"><dt>Automated checks for judgment, rubric ratings, and source choices</dt><dd><SyntheticText>{result.deterministicScore.toFixed(2)}</SyntheticText> / 95</dd>
       <dt>Written justification score</dt><dd><SyntheticText>{result.writtenScore.toFixed(2)}</SyntheticText> / 5</dd><dt>Finalized total</dt><dd><SyntheticText>{result.finalScore.toFixed(2)}</SyntheticText> / 100</dd></dl>
     <p>Finalized: <time dateTime={result.finalizedAt}><SyntheticText>{reviewTimestamp(result.finalizedAt)}</SyntheticText></time></p>
     {!result.passed && result.retakeAvailableAfter && <p>Retake policy: cooldown ends <time dateTime={result.retakeAvailableAfter}><SyntheticText>{reviewTimestamp(result.retakeAvailableAfter)}</SyntheticText></time>. The server checks practice coverage and fresh form capacity before a retake can start.</p>}

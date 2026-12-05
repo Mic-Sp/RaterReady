@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
-import { expectSourceFirst } from "./workspace-order";
+import { expectClearWorkspaceHeader, expectSourceFirst } from "./workspace-order";
 import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
 
 /** All fixtures use config-guarded local test DBs. Prefer approved-alternative cases to exercise real final-scoring paths. */
@@ -44,6 +44,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     const attempt = await start(page, db, id);
     await expectResponseDisclosures(page, 2);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
+    await expectClearWorkspaceHeader(page);
     await expectSourceFirst(page, "Supplied source material", "Pinned evaluation rubric");
     const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, orderBy: { position: "asc" }, include: { scenario: { include: { rubric: true } } } });
     const initialHtml = await page.content();
@@ -117,7 +118,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       else await expect(page.getByRole("textbox", { name: /^Written justification/ })).toHaveCount(0);
     }
     expect(alternatives).toBe(2);
-    await page.getByRole("button", { name: "Save now", exact: true }).click();
+    await page.getByRole("button", { name: "Save slot draft", exact: true }).click();
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     await expect(saveStatus).toHaveAttribute("data-save-state", "saved");
     await expect(saveStatus).toContainText(/Saved to server at \d{2}:\d{2}:\d{2} UTC/);
@@ -136,7 +137,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     expect((await workspaceBar.boundingBox())!.height).toBeLessThan(600);
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; }); await page.setViewportSize({ width: 1280, height: 900 });
     const desktopFrame = await learnerFrame(page);
-    for (const selector of [".workspace-status-bar", ".workspace-task", ".practice-columns", ".practice-evaluation-form"]) {
+    for (const selector of [".workspace-status-bar", ".workspace-task", ".evaluation-materials", ".practice-evaluation-form"]) {
       const section = (await page.locator(selector).boundingBox())!;
       expect(section.x).toBeCloseTo(desktopFrame.content.left, 1);
       expect(section.x + section.width).toBeCloseTo(desktopFrame.content.right, 1);
@@ -148,7 +149,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeVisible();
-    await expect(page.getByText("Deterministic subtotal: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.getByText("Automated checks complete: 95 / 95", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);
     await expect(page.getByRole("main").getByRole("status")).toContainText("owner review are pending");
     await expect(page.getByRole("radio")).toHaveCount(0); await expect(page.getByRole("textbox")).toHaveCount(0);
@@ -163,7 +164,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     const statusHtml = await page.content();
     for (const key of ["rawVoteJson", "inputSnapshotJson", "JUDGE_DISAGREEMENT", "gradingReasons", "ownerPreliminaryJson", "answerKeyJson", "allowedAlternativesJson"]) expect(statusHtml).not.toContain(key);
     for (const job of jobs) expect(statusHtml).not.toContain(job.rationale!);
-    await page.reload(); await expect(page.getByText("Deterministic subtotal: 95 / 95", { exact: true })).toBeVisible();
+    await page.reload(); await expect(page.getByText("Automated checks complete: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.getByText("Written grading checks completed. Awaiting owner review.", { exact: true })).toBeVisible(); await accessible(page);
     expect(await learnerFrame(page)).toEqual(desktopFrame);
     await page.setViewportSize({ width: 320, height: 740 });
@@ -276,7 +277,7 @@ test("active exam protects materials and records advisory signals for independen
     const drawer = page.getByRole("dialog", { name: "Fact-Check & Research" });
     await expect(drawer.getByText("site:.gov")).toHaveCount(0);
     await drawer.getByLabel("Web search terms").fill("consumer price index");
-    await drawer.getByRole("button", { name: "Search", exact: true }).click();
+    await drawer.getByRole("button", { name: "Search for verification sources", exact: true }).click();
     await expect(drawer.getByRole("heading", { name: "Consumer Price Index release" })).toBeVisible();
     await drawer.getByRole("button", { name: "Preview source" }).click();
     await expect(drawer.getByText("Sample source text for the exam reader.")).toBeVisible();

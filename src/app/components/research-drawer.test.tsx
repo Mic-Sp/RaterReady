@@ -35,7 +35,7 @@ it.each([403, 502])("keeps an unavailable source preview inside the drawer (%s)"
     render(<ResearchDrawer />);
     screen.getByRole("dialog", { hidden: true }).setAttribute("open", "");
     fireEvent.change(screen.getByLabelText("Web search terms"), { target: { value: "test" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search for verification sources" }));
     fireEvent.click(await screen.findByRole("button", { name: "Preview source" }));
     expect(await screen.findByText(/Preview unavailable/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /Back to results/ }));

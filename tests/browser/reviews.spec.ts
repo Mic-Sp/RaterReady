@@ -87,6 +87,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       for (const field of ["rawVoteJson", "gradingReasons", "answerKeyJson", "allowedAlternativesJson", "finalScoresJson"]) expect(lockedHtml).not.toContain(field);
       await expect(page.getByRole("heading", { name: /^Judge [12] · slot/ })).toHaveCount(0);
       await expect(page.getByRole("heading", { name: /^Frozen written rubric/ })).toHaveCount(3);
+      await expect(page.getByRole("region", { name: "Reference material", exact: true })).toHaveCount(3);
+      await expect(page.getByRole("region", { name: "Candidate justification to review", exact: true })).toHaveCount(3);
       await expectResponseDisclosures(page, 6);
       if (passed) await expectSyntheticLayoutInThemes(page, page.locator(".workspace-card-header .synthetic-block"));
       await accessible(page);

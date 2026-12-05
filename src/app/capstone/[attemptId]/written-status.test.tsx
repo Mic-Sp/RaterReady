@@ -26,6 +26,11 @@ describe("candidate written grading status privacy and accessibility", () => {
     expect(container.innerHTML).not.toContain("answerKeyJson"); expect(container.innerHTML).not.toContain("rationale");
     expect(screen.queryByText(/Retake policy: cooldown ends/) !== null).toBe(!passed);
   });
+  it("explains when the automated score is unavailable", () => {
+    render(<CapstoneExam initial={{ ...initial, snapshot: { ...initial.snapshot, deterministicScore: null } }} />);
+    expect(screen.getByText("Automated checks pending")).toBeTruthy();
+    expect(screen.queryByText(/Automated checks complete/)).toBeNull();
+  });
   it.each([
     ["QUEUED", "Written grading jobs are queued. Owner review is required before any final result."],
     ["EVALUATING", "Written grading checks are being evaluated. Owner review is required before any final result."],
@@ -35,7 +40,7 @@ describe("candidate written grading status privacy and accessibility", () => {
     expect(screen.getByText(message).getAttribute("aria-live")).toBe("polite");
     expect(screen.getByRole("region", { name: "Written grading status" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Refresh grading status" })).toBeTruthy();
-    expect(screen.getByText("Deterministic subtotal: 95 / 95")).toBeTruthy();
+    expect(screen.getByText("Automated checks complete: 95 / 95")).toBeTruthy();
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
     for (const privateField of ["rationale", "JUDGE_DISAGREEMENT", "alignment", "rawVoteJson", "answerKeyJson", "allowedAlternativesJson"]) expect(container.innerHTML).not.toContain(privateField);
     expect(screen.getByText(/final score and pass\/fail decision remain pending/)).toBeTruthy();

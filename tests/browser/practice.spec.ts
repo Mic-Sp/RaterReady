@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectSourceFirst } from "./workspace-order";
+import { expectClearWorkspaceHeader, expectSourceFirst } from "./workspace-order";
 import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Exercise real authentication, actions and persistence against the config-guarded local test database. */
@@ -87,6 +87,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await accessible(page);
     await catalogCard.getByRole("link", { name: "Open scenario", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your independent evaluation" })).toBeVisible();
+    await expectClearWorkspaceHeader(page);
     await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
     const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
     await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
@@ -103,7 +104,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
     const b = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
     expect(b!.x).toBeGreaterThan(a!.x); expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
-    await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("Complete the highlighted evaluation fields");
     await expect(page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio").first()).toBeFocused();
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "A and B are tied", exact: true }).check();
@@ -153,13 +154,13 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await page.screenshot({ path: test.info().outputPath("practice-mobile-200-percent.png"), fullPage: true });
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
     await expect(page.getByText(/^Your selection: Valid Tie — Response \(A\) and Response \(B\)/)).toBeVisible();
     await expect(page.getByText(/^Accepted answer\(s\): Response \(A\); Valid Tie/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Submit for evaluation", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Submit practice evaluation", exact: true })).toHaveCount(0);
     await expect(page.getByRole("radio")).toHaveCount(0);
-    await expect(page.getByText("Structured practice score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.getByText("Automated checks complete: 95 / 95", { exact: true })).toBeVisible();
     await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
@@ -169,7 +170,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await page.screenshot({ path: test.info().outputPath("practice-results.png"), fullPage: true });
     await page.reload();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Submit for evaluation", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Submit practice evaluation", exact: true })).toHaveCount(0);
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore + 1);
     await page.goto("/practice?competency=G6&level=ADVANCED");
     await expect(catalogCard.getByText("Practiced", { exact: true })).toBeVisible();
@@ -185,14 +186,14 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await catalogCard.getByRole("link", { name: "Open scenario", exact: true }).click();
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue("");
     await expect(page.locator('input[type="radio"]:checked, input[type="checkbox"]:checked')).toHaveCount(0);
-    await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("Complete the highlighted evaluation fields");
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore + 1);
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "Response B is better", exact: true }).check();
     for (const name of ["Factual accuracy", "Instruction following", "Safety and stated policy"]) await page.getByRole("group", { name, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     await source.check();
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
-    await page.getByRole("button", { name: "Submit for evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
     await expect(page.getByText("Your selection: Response (B)", { exact: true })).toBeVisible();
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore + 2);

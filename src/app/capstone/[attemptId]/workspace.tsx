@@ -11,6 +11,7 @@ import type { CapstoneWorkspace } from "../../../server/capstone/workspace";
 import { capstoneResponseComplete } from "../../../lib/capstone-responses";
 import { practiceJudgments } from "../../../lib/practice-controls";
 import { ResponseComparison } from "../../components/response-comparison";
+import { EvaluationMaterials } from "../../components/evaluation-materials";
 import { submitCapstoneExamAction } from "../workspace-actions";
 import { capstoneSaveMessages, useCapstoneCountdown, useCapstoneSession } from "./use-capstone-session";
 import { useExamIntegrity } from "./use-exam-integrity";
@@ -77,7 +78,15 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
     {session.current.status === "EXPIRED" ? <p>The server deadline passed. Responses saved before expiry are preserved; late saves and submissions are rejected.</p> : session.current.submittedAt ? <>
       <p role="status"><SyntheticText>{session.current.status === "FINALIZED" ? "Final submission is locked. Owner review has been finalized." : "Final submission is locked. Written grading and owner review are pending."}</SyntheticText></p>
-      <p><strong>Deterministic subtotal: {session.current.deterministicScore ?? "Pending"} / 95</strong></p>
+      {session.current.status !== "FINALIZED" && <div className="automated-checks">
+        {session.current.deterministicScore == null ? <>
+          <p><strong>Automated checks pending</strong></p>
+          <p>Your submission is locked. The score for your judgment, rubric ratings, and source choices is not available yet.</p>
+        </> : <>
+          <p><strong>Automated checks complete: {session.current.deterministicScore} / 95</strong></p>
+          <p>The checks compared your judgment, rubric ratings, and source choices with the accepted answers. Your written justifications are reviewed separately.</p>
+        </>}
+      </div>}
       {session.current.status !== "FINALIZED" && <p>The five-point written component, final score and pass/fail decision remain pending. No credential is issued here; the 85% standard applies only after owner review and finalization.</p>}
       {session.current.submittedAt && <p>Server submission time: <time dateTime={session.current.submittedAt}><SyntheticText>{timestamp(session.current.submittedAt)}</SyntheticText></time></p>}
     </> : <p>This closed attempt cannot be edited or submitted.</p>}
@@ -100,20 +109,21 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
 
   return <article ref={exam} className="page-card learning-page capstone-exam" aria-labelledby="exam-heading">
     <div className="exam-privacy-overlay">Exam materials are hidden while the privacy shield is active.</div>
+    <header className="workspace-page-header">
+      <div className="workspace-page-meta"><DemoBadge /><p className="eyebrow">Qualification Exam Mode — Coaching Disabled</p></div>
+      <h1 id="exam-heading">Your Generalist Qualification Exam</h1>
+      <p className="page-intro">Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
+      <p>Fixed server deadline: <time dateTime={session.current.expiresAt}><SyntheticText>{timestamp(session.current.expiresAt)}</SyntheticText></time>. The countdown is an estimate; the server enforces expiry on every request.</p>
+      <p>G1–G6 are RaterReady’s internal Generalist competency identifiers.</p>
+    </header>
     <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><CompetencyTag codes={slot ? [slot.competency] : []}>Slot {active + 1} of 6 · {slot?.competency}</CompetencyTag><StatusBadge>Coaching disabled</StatusBadge></>}
       status={<><span role="timer" aria-live="off" className="workspace-timer" aria-label="Estimated time remaining, synchronized with server"><SyntheticText>{duration(remaining)}</SyntheticText></span><CapstoneSaveStatus session={session} compact /></>}
       reference={<div className="exam-material"><p>Coaching stays disabled in this exam.</p><p>{slot.rubric.title}</p>
         <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
         <p>Use the acknowledged Independent-Work Policy. No external generative AI assistance. Ordinary research notes remain temporary.</p>
         <p>The owner can review focus changes, time away, blocked pastes and capture shortcuts.</p></div>} />
-    <p className="eyebrow">Qualification Exam Mode — Coaching Disabled</p>
-    <p className="eyebrow"><DemoBadge /> · Timed Generalist Qualification Exam</p><h1 id="exam-heading">Your Generalist Qualification Exam</h1>
-    <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
-    <p>Fixed server deadline: <time dateTime={session.current.expiresAt}><SyntheticText>{timestamp(session.current.expiresAt)}</SyntheticText></time>. The countdown is an estimate; the server enforces expiry on every request.</p>
-    <p>G1–G6 are RaterReady’s internal Generalist competency identifiers.</p>
     {remaining <= 300 && <p role="status" className="form-error"><SyntheticText>{remaining === 0 ? "Checking expiry with the server. Editing is paused." : remaining <= 60 ? "One minute or less remains. Only server-confirmed saves are retained." : "Five minutes or less remain."}</SyntheticText></p>}
     {session.clockError && <p className="form-error" role="status">Server status could not be refreshed. The fixed deadline still applies.</p>}
-    <ResearchDrawer attemptId={session.current.id} />
     <CapstoneSaveStatus session={session} />
     {session.blocked === "CONFLICT" || session.blocked === "INVALID" ? <button className="secondary-button" type="button" onClick={session.reloadServerDraft}>Reload the server draft (replaces unsaved local edits)</button> : session.blocked && <button className="secondary-button" type="button" onClick={() => { void session.retrySave(); }}>Retry saving</button>}
     <p>Slot {active + 1} of 6 · {completed} complete</p><nav aria-label="Qualification Exam scenario slots"><ol className="exam-slot-nav">{initial.slots.map((item, index) => <li key={item.position}>
@@ -123,11 +133,17 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
       <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · <SyntheticText>{slot.competency}</SyntheticText></h2><h3><SyntheticText rebrand>{slot.title}</SyntheticText></h3>
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
       <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task prompt" kind="task"><p><SyntheticText rebrand>{slot.prompt}</SyntheticText></p></WorkspaceSection>
-      <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied source material" kind="evidence"><VerificationEvidence sources={slot.evidence} /></WorkspaceSection>
-      <WorkspaceSection headingId={`slot-${slot.position}-rubric`} title="Pinned evaluation rubric" kind="rubric"><p><strong>{slot.rubric.title}</strong>{" "}<StatusBadge>Version {slot.rubric.version}</StatusBadge></p>
-        <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
-      </WorkspaceSection>
-      <ResponseComparison responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />
+      <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={<>
+        <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied source material" kind="evidence">
+          <VerificationEvidence sources={slot.evidence} />
+          <ResearchDrawer attemptId={session.current.id} />
+        </WorkspaceSection>
+        <WorkspaceSection headingId={`slot-${slot.position}-rubric`} title="Pinned evaluation rubric" kind="rubric"><p><strong>{slot.rubric.title}</strong>{" "}<StatusBadge>Version {slot.rubric.version}</StatusBadge></p>
+          <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
+        </WorkspaceSection>
+      </>}>
+        <ResponseComparison responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />
+      </EvaluationMaterials>
       </div>
       <form className="practice-evaluation-form" noValidate onSubmit={(event) => { event.preventDefault(); void session.retrySave(); }} aria-label={`Slot ${slot.position} evaluation`}>
         <p>Judgment and criterion ratings are required for final submission. You can save a partial draft at any time.</p>
@@ -142,7 +158,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
             onChange={(event) => session.edit(slot.position, { writtenJustification: event.target.value })} /></div>}
         <p role="status" aria-live="polite" className="exam-paste-notice">{notice}</p>
         <CapstoneSaveStatus session={session} compact />
-        <button className="secondary-button" type="submit" disabled={disabled || session.saving}>Save now</button>
+        <button className="secondary-button" type="submit" disabled={disabled || session.saving}>Save slot draft</button>
       </form>
     </section>}
     <div className="practice-buttons"><button type="button" className="secondary-button" disabled={active === 0 || confirming || preparing || submitting} onClick={() => setActive((value) => value - 1)}>Previous slot</button>

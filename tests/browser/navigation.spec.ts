@@ -37,7 +37,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
       ["/learn", [".curriculum-list"]],
       ["/learn/G1", [".lesson-mini-header", ".lesson-example"]],
       ["/practice", [".practice-filters", ".practice-catalog"]],
-      [`/practice/${scenario.id}`, [".workspace-status-bar", ".workspace-task", ".practice-columns", ".practice-evaluation-form"]],
+      [`/practice/${scenario.id}`, [".workspace-status-bar", ".workspace-task", ".evaluation-materials", ".practice-evaluation-form"]],
       ["/capstone", [".exam-overview", ".capstone-start-form", ".exam-start-warning", ".exam-details"]],
       ["/opportunities", []],
       ["/account", []],

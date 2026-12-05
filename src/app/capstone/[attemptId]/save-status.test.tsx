@@ -57,7 +57,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
     fireEvent.change(input, { target: { value: "DEMO - SYNTHETIC: revised reasoning" } });
     expect(status.getAttribute("data-save-state")).toBe("unsaved");
     expect(status.textContent).not.toContain("Saved to server at");
-    fireEvent.click(screen.getByRole("button", { name: "Save now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save slot draft" }));
     expect(status.getAttribute("data-save-state")).toBe("saving");
     await act(async () => { acknowledge({ ok: true, code: "SAVED", snapshot: { ...first, revision: 2, savedAt: "2026-11-24T12:00:09.000Z" } }); });
     expect(status.textContent).toContain("Saved to server at 12:00:09 UTC");

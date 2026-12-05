@@ -102,7 +102,7 @@ export async function expectResponseDisclosures(page: Page, count: number) {
   }
 }
 
-/** Each learning surface must own a visible header/body and border; task/evidence/rubric cards retain breathing room in DOM order. */
+/** Each learning surface must own a visible header/body and border; all five cards retain their reading order. */
 export async function expectWorkspaceCards(page: Page) {
   const cards = page.locator("[data-workspace-section]");
   expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-workspace-section")))).toEqual(["task", "evidence", "rubric", "response-a", "response-b"]);
@@ -112,8 +112,5 @@ export async function expectWorkspaceCards(page: Page) {
     return style.borderTopWidth === "1px" && style.boxShadow !== "none" && header !== null
       && getComputedStyle(header).borderBottomStyle === "solid" && element.querySelector(":scope > .workspace-card-content") !== null;
   }))).toBe(true);
-  for (let index = 1; index < 3; index++) {
-    const before = await cards.nth(index - 1).boundingBox(); const after = await cards.nth(index).boundingBox();
-    expect(after!.y - before!.y - before!.height).toBeGreaterThanOrEqual(24);
-  }
+
 }

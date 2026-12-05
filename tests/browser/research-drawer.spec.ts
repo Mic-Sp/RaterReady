@@ -18,7 +18,7 @@ test("practice and Workflow Skills Lab teach operators and display accessible in
       await page.getByRole("button", { name: "Fact-Check & Research" }).click();
       const drawer = page.getByRole("dialog", { name: "Fact-Check & Research" });
       const query = drawer.getByLabel("Web search terms");
-      const search = drawer.getByRole("button", { name: "Search", exact: true });
+      const search = drawer.getByRole("button", { name: "Search for verification sources", exact: true });
       const chips = drawer.getByRole("group", { name: "Insert a search operator" });
       const guide = drawer.getByText("How to use search operators");
       await expect(query).toBeFocused();

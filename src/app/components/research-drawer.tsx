@@ -129,7 +129,7 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
       <div hidden={Boolean(selected)}>
       <p className="demo-notice">Verify primary sources directly — never rely on Google AI summaries or answer boxes for factual verification.</p>
       <form onSubmit={search}>
-        <p id={id + "-scope"} className="field-hint">Search organic web results to verify claims against primary sources. Use public search terms.</p>
+        <p id={id + "-scope"} className="field-hint">Look up primary sources using public search terms. Submit your evaluation separately when you are ready.</p>
         <label htmlFor={id + "-query"}>Web search terms</label>
         <input ref={input} id={id + "-query"} type="text" maxLength={300} required autoComplete="off"
           value={q} onChange={(event) => setQuery(event.target.value)} aria-describedby={id + "-scope"} />
@@ -139,7 +139,7 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
               <button key={op} type="button" className="secondary-button research-chip" onClick={() => insert(op)}>{op}</button>)}
           </div>
         }
-        <button type="submit" className="primary-button" disabled={busy || !q.trim()}>Search</button>
+        <button type="submit" className="primary-button" disabled={busy || !q.trim()}>Search for verification sources</button>
         {!attemptId &&
           <details ref={operatorGuide}><summary>How to use search operators</summary>
             <dl>{Object.entries(operators).map(([op, hint]) => <div key={op}><dt><code>{op}</code></dt><dd>{hint}</dd></div>)}</dl>
