@@ -80,15 +80,26 @@ test("practice and preview sticky references remain keyboard operable without ob
       await page.goto(`${root}/${scenario.id}`);
       const bar = page.getByRole("region", { name: "Evaluation workspace status", exact: true });
       await expect(bar).toHaveCSS("position", "sticky");
-      const toggle = bar.locator("summary");
-      await toggle.focus(); await page.keyboard.press("Enter");
-      await expect(bar.locator("details")).toHaveAttribute("open", "");
-      await bar.getByRole("button", { name: "Open learning reference", exact: true }).click();
-      const learningReference = page.locator("#workspace-learning-reference");
+      const toggle = bar.getByText("Quick reference", { exact: true });
+      const learningReference = bar.locator("#workspace-learning-reference");
+      const evidence = page.getByRole("region", { name: "Supplied verification evidence", exact: true });
+      const evidenceHeight = (await evidence.boundingBox())!.height;
+      await expect(evidence.locator("#workspace-learning-reference")).toHaveCount(0);
+      await toggle.press("Enter");
+      await expect(bar.locator(".workspace-quick-reference")).toHaveAttribute("open", "");
+      await learningReference.locator("summary").press("Enter");
       await expect(learningReference).toHaveAttribute("open", "");
-      await expect(learningReference.locator("summary")).toBeFocused();
-      await expect(bar.locator("details")).not.toHaveAttribute("open", "");
-      await page.keyboard.press("Enter");
+      expect((await evidence.boundingBox())!.height).toBe(evidenceHeight);
+      const panel = bar.locator(".workspace-reference-content");
+      expect((await panel.boundingBox())!.width).toBeGreaterThan((await bar.boundingBox())!.width - 4);
+      if (track === "GENERALIST") {
+        const cards = panel.locator(".rubric-criteria > div");
+        await expect(cards).toHaveCount(3);
+        for (const card of await cards.all()) expect((await card.boundingBox())!.width).toBeGreaterThan(220);
+      }
+      await page.keyboard.press("Escape");
+      await expect(toggle).toBeFocused();
+      await expect(bar.locator(".workspace-quick-reference")).not.toHaveAttribute("open", "");
       for (const width of [1280, 768, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await accessible(page);
@@ -99,7 +110,15 @@ test("practice and preview sticky references remain keyboard operable without ob
         expect((await control.boundingBox())!.y).toBeGreaterThanOrEqual((await bar.boundingBox())!.y + (await bar.boundingBox())!.height);
         expect((await bar.boundingBox())!.height).toBeLessThan(600);
         if (width === 320) await bar.screenshot({ path: test.info().outputPath(`${track.toLowerCase()}-sticky-mobile-zoom.png`) });
-        await toggle.focus(); await page.keyboard.press("Enter"); await page.keyboard.press("Escape");
+        await toggle.press("Enter");
+        if (width === 320) {
+          const panelBounds = (await panel.boundingBox())!;
+          expect(panelBounds.x).toBeGreaterThanOrEqual(0);
+          expect(panelBounds.x + panelBounds.width).toBeLessThanOrEqual(width);
+          expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+          await accessible(page);
+        }
+        await page.keyboard.press("Escape");
         await expect(toggle).toBeFocused();
         await accessible(page);
         await page.evaluate(() => { document.documentElement.style.fontSize = ""; });

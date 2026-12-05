@@ -523,10 +523,11 @@ html:has(.workspace-status-bar) { scroll-padding-top: calc(var(--site-sticky-hei
 .workspace-status-bar .capstone-save-status { max-width: 19rem; margin: 0; padding: .4rem .6rem; border-width: 2px; }
 .workspace-status-bar .capstone-save-status .save-confirmation { font-size: .8125rem; line-height: 1.4; }
 .workspace-quick-reference > summary { cursor: pointer; min-height: 2.75rem; padding: .45rem .65rem; border: 1px solid var(--border); border-radius: .5rem; color: var(--accent-hover); font-size: .875rem; font-weight: 700; }
-.workspace-reference-content { position: absolute; top: calc(100% + .5rem); right: 0; width: min(40rem, 100%); max-height: 45vh; overflow-y: auto; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); box-shadow: var(--shadow-md); }
+.workspace-reference-content { position: absolute; top: calc(100% + .5rem); inset-inline: 0; max-height: 45vh; overflow-y: auto; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); box-shadow: var(--shadow-md); }
 .workspace-reference-content > p, .workspace-reference-content > button { margin-top: .75rem; }
 .workspace-reference-content > :first-child { margin-top: 0; }
 .workspace-reference-content .text-button { display: block; }
+.workspace-reference-content .rubric-criteria { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .practice-workspace [tabindex="-1"], .capstone-exam [tabindex="-1"] { scroll-margin-top: var(--workspace-sticky-height, 12rem); }
 
 .review-prompt-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
@@ -764,12 +765,31 @@ html:has(.workspace-status-bar) { scroll-padding-top: calc(var(--site-sticky-hei
   .workspace-quick-reference > summary { padding: 8px; font-size: .75rem; }
 }
 
-/* Keep Explore in normal flow so the disclosure and its links reflow together. */
-.candidate-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .5rem 1rem; }
+/* Anchor Explore to the nav so opening it cannot shift the sticky header. */
+.candidate-nav { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .5rem 1rem; }
 .candidate-nav > .navigation-links { display: flex; }
 .navigation-explore { min-width: 0; }
 .navigation-explore summary { min-height: 2.75rem; padding: .6rem .85rem; border: 1px solid var(--border); border-radius: .6rem; color: var(--accent-hover); cursor: pointer; font-size: .9375rem; font-weight: 700; }
-.navigation-explore .navigation-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; margin-top: .45rem; }
+.navigation-explore .navigation-links {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + .4rem);
+  inset-inline-end: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .25rem;
+  width: min(100%, 14rem);
+  max-block-size: min(18rem, 36dvh);
+  overflow-y: auto;
+  padding: .4rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+@media (max-width: 40rem) {
+  .navigation-explore .navigation-links { inset-inline: 0; width: auto; }
+}
 .navigation-explore:has([aria-current]) summary { background: var(--surface-indigo); border-color: var(--accent); text-decoration: underline; }
 
 .dashboard-next { margin-top: 1rem; padding: var(--space-card); border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--surface-indigo); }

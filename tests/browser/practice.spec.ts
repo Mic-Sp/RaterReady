@@ -138,6 +138,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     const source = page.getByRole("checkbox", { name: "Use source: Calibration Reference Record", exact: true });
     await expect(source).toHaveValue("demo-calibration-record");
     await source.check();
+    await page.getByText("Quick reference", { exact: true }).press("Enter");
     const reference = page.locator("summary", { hasText: "Seven-Step Independent Evaluation Method" });
     await reference.focus(); await page.keyboard.press("Enter");
     await expect(page.getByText("Read the task and identify the requested outcome.", { exact: true })).toBeVisible();

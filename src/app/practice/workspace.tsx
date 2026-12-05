@@ -34,10 +34,11 @@ function serverTime(value: string): string {
 /** Reveal the in-page learning reference and hand keyboard focus to its native disclosure. */
 function openLearningReference() {
   const reference = document.getElementById("workspace-learning-reference") as HTMLDetailsElement | null;
-  if (!reference) return;
+  const quickReference = reference?.closest<HTMLDetailsElement>(".workspace-quick-reference");
+  if (!reference || !quickReference) return;
+  quickReference.open = true;
   reference.open = true;
   reference.querySelector("summary")?.focus();
-  reference.scrollIntoView({ block: "start" });
 }
 
 /**
@@ -84,15 +85,14 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
     <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<CompetencyTag codes={competencyCodes}>{competencyCodes.join(" · ")} · Untimed</CompetencyTag>}
       status={<StatusBadge tone={state.savedAt && !dirty && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Read the supplied evidence before judging either response.</p>
-        <button type="button" className="secondary-button" onClick={openLearningReference}>Open learning reference</button></>} />
+        {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
+          : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}</>} />
     {/* Source-first DOM order applies at every breakpoint: task, evidence/notes, pinned rubric, outputs, then evaluation controls. */}
     <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <EvaluationMaterials id="practice-materials" reference={<>
       <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
         <VerificationEvidence sources={scenario.evidence} />
         <ResearchDrawer />
-        {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
-          : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}
       </WorkspaceSection>
       <WorkspaceSection headingId="rubric-heading" title="Pinned evaluation rubric" kind="rubric">
         <p><strong>{scenario.rubric.title}</strong>{" "}<StatusBadge>Version {scenario.rubric.version}</StatusBadge></p>

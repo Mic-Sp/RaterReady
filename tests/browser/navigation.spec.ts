@@ -137,12 +137,41 @@ test("candidate navigation persists across all learning views with a keyboard ru
     ];
     const explore = nav.locator("summary", { hasText: "Explore" });
     await expect(nav.getByRole("link", { name: "Workflow Lab", exact: true })).toBeHidden();
-    await explore.press("Enter");
+    const header = page.getByRole("banner");
     const optional = nav.getByRole("list", { name: "Optional tools" });
-    await expect(optional.getByRole("link")).toHaveCount(2);
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      for (const [width, zoom] of [[1440, "100%"], [320, "200%"]] as const) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, zoom);
+        const height = (await header.boundingBox())!.height;
+        await explore.press("Enter");
+        await expect(optional.getByRole("link")).toHaveCount(2);
+        await expect(optional).toHaveCSS("position", "absolute");
+        expect((await header.boundingBox())!.height).toBe(height);
+        const bounds = (await optional.boundingBox())!;
+        expect(bounds.x).toBeGreaterThanOrEqual(0);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+        await page.keyboard.press("Tab");
+        await expect(optional.getByRole("link", { name: "Workflow Lab" })).toBeFocused();
+        await accessible(page);
+        await page.keyboard.press("Escape");
+        await expect(explore).toBeFocused();
+        await expect(optional).toBeHidden();
+        expect((await header.boundingBox())!.height).toBe(height);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+    await page.emulateMedia({ colorScheme: "light" });
+    await explore.press("Enter");
     await optional.getByRole("link", { name: "Workflow Lab" }).click();
     await expect(page).toHaveURL("/workflow-lab");
+    await expect(optional).toBeHidden();
+    await explore.press("Enter");
     await expect(optional.getByRole("link", { name: "Workflow Lab" })).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
     for (const [label, path] of destinations) {
       await nav.getByRole("link", { name: label, exact: true }).click();
       await expect(page).toHaveURL(path);
@@ -180,6 +209,7 @@ test("candidate navigation persists across all learning views with a keyboard ru
     }
     expect((await page.locator(".app-shell").boundingBox())!.width).toBe(1152);
     await expect(nav.getByRole("link", { name: "Practice", exact: true })).toHaveAttribute("aria-current", "location");
+    await page.getByText("Quick reference", { exact: true }).press("Enter");
     const reference = page.locator("summary", { hasText: "Seven-Step Independent Evaluation Method" });
     await reference.focus(); await page.keyboard.press("Enter");
     const guide = page.getByRole("region", { name: "Understanding Rubrics & Evaluation Criteria" });
