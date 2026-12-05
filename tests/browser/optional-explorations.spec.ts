@@ -25,7 +25,7 @@ async function accessible(page: Page) {
 async function expectTechnicalBoundary(page: Page) {
   const main = page.getByRole("main");
   const notice = main.getByRole("complementary", { name: "Technical Preview · non-credentialing" });
-  await expect(notice).toContainText("T1–T5 are RaterReady's internal Technical Preview competency identifiers, not an external industry standard, and do not grant a Technical credential or Generalist exam credit.");
+  await expect(notice).toContainText("T1–T6 are RaterReady's internal Technical Preview competency identifiers, not an external industry standard, and do not grant a Technical credential or Generalist exam credit.");
   await expect(notice).toContainText("optional and untimed");
   await expect(notice).toContainText("does not execute code or automatically grade written justifications");
   expect(await main.textContent()).not.toMatch(/\bG[1-6]\b/);
@@ -229,7 +229,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id, track: "TECHNICAL_PREVIEW" } });
     await signIn(page, "demo-elena");
     await page.getByRole("main").getByRole("link", { name: "Technical Preview", exact: true }).click();
-    await expect(page.getByRole("main").locator("h1 + .track-subtitle")).toContainText("T1–T5 · Build technical evaluation skills across five tiers");
+    await expect(page.getByRole("main").locator("h1 + .track-subtitle")).toContainText("T1–T6 · Build technical evaluation skills across six competencies");
     await expectNoFixtureSlugs(page);
     const cards = page.locator(".practice-catalog .learning-card");
     await expect(cards.getByRole("heading")).toHaveText([
@@ -238,16 +238,26 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
       "Behavior verification: check the empty case",
       "Instruction compliance: preserve the input array",
       "Rank technical solutions: accept an equivalent tie",
+      "Justify a technical verdict with test evidence",
     ]);
     await expect(cards.locator(".competency-tag")).toHaveText([
-      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration",
+      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration", "T6 · Advanced Calibration",
     ]);
     await expect(cards.locator(".learning-card-summary")).toHaveText(technicalPreviewCompetencies.map(({ summary }) => summary));
+    const competencyFilter = page.getByLabel("Technical competency");
+    await competencyFilter.focus();
+    await competencyFilter.selectOption("T6");
+    await expect(competencyFilter).toBeFocused();
+    await expect(page).toHaveURL("/technical-preview?competency=T6");
+    await page.reload();
+    await expect(cards.locator(".competency-tag")).toHaveText(["T6 · Advanced Calibration"]);
+    await competencyFilter.selectOption("");
+    await expect(cards).toHaveCount(6);
     await expectTechnicalBoundary(page);
     const catalogReference = page.locator("summary").filter({ hasText: "Technical Preview reference" });
     await catalogReference.press("Enter");
     await expect(catalogReference).toBeFocused();
-    await expect(catalogReference.locator("..").getByRole("listitem")).toHaveCount(5);
+    await expect(catalogReference.locator("..").getByRole("listitem")).toHaveCount(6);
     await expect(catalogReference.locator("..").getByText("T5 · Comparative Technical Judgment", { exact: true })).toBeVisible();
     await checkTechnicalLayouts(page, async (mobile) => {
       if (mobile) {
@@ -334,7 +344,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
     await expect(page.getByText("Your selection: Response (A)", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Browse Technical Preview exercises", exact: true }).click();
-    await expect(page.locator(".practice-catalog > li")).toHaveCount(5);
+    await expect(page.locator(".practice-catalog > li")).toHaveCount(6);
     await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
     await expect(page.getByRole("link", { name: "View exam readiness", exact: true })).toBeVisible();
     expect(await db.candidateProfile.findUniqueOrThrow(profileQuery)).toEqual(profile);

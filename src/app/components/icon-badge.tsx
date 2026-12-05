@@ -27,7 +27,7 @@ type CompetencyCode = Competency | TechnicalPreviewCompetency["code"];
 
 const competencyIcons = {
   G1: "rubric", G2: "response", G3: "evidence", G4: "compare", G5: "shield", G6: "edit",
-  T1: "code", T2: "bug", T3: "exam", T4: "shield", T5: "compare",
+  T1: "code", T2: "bug", T3: "exam", T4: "shield", T5: "compare", T6: "edit",
 } as const satisfies Record<CompetencyCode, Icon>;
 
 /** Render a theme-aware decorative icon that adds no accessible name or focus stop. */

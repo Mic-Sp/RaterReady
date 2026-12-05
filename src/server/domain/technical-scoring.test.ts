@@ -17,7 +17,7 @@ function submission(index: number) {
 }
 
 describe("non-credentialing deterministic Technical Preview", () => {
-  it.each([0, 1, 2, 3, 4])("evaluates original exercise %i deterministically without finalizing or prose scoring", (index) => {
+  it.each(technicalPreviewScenarios.map((_, index) => index))("evaluates original exercise %i deterministically without finalizing or prose scoring", (index) => {
     const result = evaluatePracticeScenario(scenario(index), submission(index));
     expect(result.deterministicScore).toBe(95);
     expect(result).toMatchObject({ certifying: false, writtenScore: null, finalScore: null });

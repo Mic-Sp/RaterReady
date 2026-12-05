@@ -82,9 +82,19 @@ const definitions = [
     primary: key("A_BETTER", "BOTH_MEET", "BOTH_MEET", "BOTH_MEET", "demo-positive-count-trace"),
     explanation: "Both solutions satisfy the finite-integer contract and explain the same correct behavior. A preference for A's explicit running count is defensible under the optional tracing preference. A tie is equally valid: the primary requirements do not demand that style, and unsupported performance claims should not break the tie.",
   },
+  {
+    family: "evaluation-justification", title: "Justify a technical verdict with test evidence", level: LearningLevel.ADVANCED,
+    competencies: [Competency.G3, Competency.G6], source: "demo-first-reading-trace",
+    prompt: "Review the two evaluations of firstReading. The function must return the first element of a finite-integer array, or null for an empty array. Prefer the evaluation that supports its verdict with the supplied tests and identifies a case those tests leave unverified.",
+    a: "function firstReading(values) {\n  return values[0];\n}\n// Review: [0, 9] returns 0 as required. This proves the function meets the contract for every input, including an empty array.",
+    b: "function firstReading(values) {\n  return values[0];\n}\n// Review: [0, 9] passes, but [] returns undefined instead of null, so the function fails the contract. The supplied tests do not cover negative first readings.",
+    evidence: "Contract: return the first element, or null for an empty array. Test record: [0, 9] expected 0 and returned 0; [] expected null and returned undefined. The record contains no array with a negative first element.",
+    primary: key("B_BETTER", "B_ONLY", "B_ONLY", "B_ONLY", "demo-first-reading-trace"),
+    explanation: "B ties its verdict to the empty-array mismatch and identifies an untested input. A cites the passing zero case while contradicting the recorded empty-array failure. Both show the same function, so the difference is the accuracy and completeness of the two reviews.",
+  },
 ];
 
-/** Five pinned exercises. Legacy tags satisfy the scenario schema; the preview curriculum assigns public competencies by family. */
+/** Pinned exercises use legacy schema tags. The Preview assigns public competencies by family. */
 export const technicalPreviewScenarios = definitions.map((item) => ({
   familyCode: `demo-technical-${item.family}`, version: 1, title: `${demo}: ${item.title}`,
   difficulty: item.level, competencies: item.competencies,

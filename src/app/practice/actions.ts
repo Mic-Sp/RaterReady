@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireCandidate } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
-import { getActiveLevelContinuation } from "../../server/learning/progression";
+import { getActiveLevelContinuation, getNextTechnicalExercise } from "../../server/learning/progression";
 import { loadPracticeScenario, type PracticeTrack } from "../../server/practice/service";
 import { practiceDraftSchema, PracticeDraftConflict, saveOrSubmitPractice } from "../../server/practice/workspace";
 import { PracticeEvaluationError } from "../../server/domain/practice-scoring";
@@ -56,8 +56,11 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     const continuation = saved.submittedAt && track === "GENERALIST"
       ? await getActiveLevelContinuation(prisma, user.id).catch(() => undefined)
       : undefined;
+    const nextTechnicalId = saved.submittedAt && track === "TECHNICAL_PREVIEW"
+      ? await getNextTechnicalExercise(prisma, user.id).catch(() => undefined)
+      : undefined;
     revalidatePath("/dashboard"); revalidatePath(track === "GENERALIST" ? "/practice" : "/technical-preview");
-    return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent, ...(continuation ? { continuation } : {}),
+    return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent, continuation, nextTechnicalId,
       message: intent === "reset" ? "New practice attempt ready. All evaluation inputs are clear; completed practice remains saved."
         : intent === "save" ? "Draft saved on the server. No evaluation was submitted." : "Practice submitted. Your feedback is ready.",
       ...(saved.result ? { result: saved.result } : {}) };

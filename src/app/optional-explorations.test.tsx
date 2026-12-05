@@ -14,7 +14,7 @@ vi.mock("../server/auth/page-access", () => ({ requirePageRole: mocks.guard }));
 vi.mock("../lib/prisma", () => ({ prisma: "TEST_DB" }));
 vi.mock("../server/practice/workspace", () => ({ listPracticeScenarios: mocks.list, loadPracticeWorkspace: mocks.load }));
 vi.mock("./practice/workspace", () => ({ PracticeWorkspace: () => null }));
-vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound, useSearchParams: () => new URLSearchParams() }));
 
 beforeEach(() => { vi.resetAllMocks(); mocks.guard.mockResolvedValue({ id: "guarded-learner" }); mocks.list.mockResolvedValue([]); });
 afterEach(cleanup);
@@ -67,8 +67,10 @@ describe("optional exploration boundaries and semantics", () => {
     const { container } = render(await TechnicalPreviewPage());
     const cards = within(screen.getByRole("article", { name: "Technical Preview" })).getAllByRole("article");
     expect(cards.map((card) => card.querySelector(".competency-tag")?.textContent)).toEqual([
-      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration",
+      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration", "T6 · Advanced Calibration",
     ]);
+    const options = within(screen.getByLabelText("Technical competency")).getAllByRole<HTMLOptionElement>("option");
+    expect(options.map(({ value }) => value)).toEqual(["", "T1", "T2", "T3", "T4", "T5", "T6"]);
     for (const [index, { familyCode, summary }] of technicalPreviewCompetencies.entries()) {
       expect(within(cards[index]).getByText(summary, { exact: true })).toBeDefined();
       expect(within(cards[index]).getByRole("link", { name: "Open scenario" }).getAttribute("href")).toBe(`/technical-preview/${familyCode}`);

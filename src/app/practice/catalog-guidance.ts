@@ -1,8 +1,8 @@
 import type { Competency, LearningLevel } from "@prisma/client";
 import { catalogHeading } from "../../lib/catalog-presentation";
+import { compareGeneralistScenarios } from "../../lib/learning-progression";
 
 export const practiceDifficulties = { FOUNDATIONS: "Foundations", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced" } satisfies Record<LearningLevel, string>;
-const difficultyOrder: Record<LearningLevel, number> = { FOUNDATIONS: 0, INTERMEDIATE: 1, ADVANCED: 2 };
 const practiceSummaries: Readonly<Record<string, string>> = {
   "demo-generalist-g1": "Check which reply distinguishes the last sign-in time from building closing.",
   "demo-pass-zone": "Apply a transit pass exception and compare the actions each reply recommends.",
@@ -40,7 +40,7 @@ export function buildPracticeCatalog(scenarios: readonly Scenario[], activity: A
       summary: practiceSummaries[scenario.family.code] ?? `Compare two responses to the “${title}” task using the provided rubric.`,
       status: submitted ? (activity.openDrafts.has(scenario.id) ? "Retry" : "Practiced") : "New",
     };
-  }).sort((a, b) => difficultyOrder[a.difficulty] - difficultyOrder[b.difficulty] || a.title.localeCompare(b.title));
+  }).sort(compareGeneralistScenarios);
 
   return cards;
 }

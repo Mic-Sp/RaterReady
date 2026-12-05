@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
-import { listGeneralistCatalogActivity, listPracticeScenarios } from "../../server/practice/workspace";
+import { listPracticeCatalogActivity, listPracticeScenarios } from "../../server/practice/workspace";
 import { competencySchema, learningLevelSchema } from "../../server/learning/service";
 import { getLevelContinuation } from "../../server/learning/progression";
 import { EvaluationReference } from "../components/evaluation-reference";
@@ -24,7 +24,7 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
     listPracticeScenarios(prisma),
     prisma.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, select: { selectedLevel: true } }),
   ]);
-  const activity = await listGeneralistCatalogActivity(prisma, user.id, scenarios);
+  const activity = await listPracticeCatalogActivity(prisma, user.id, scenarios);
   const cards = buildPracticeCatalog(scenarios, activity);
   const levelCards = cards.filter((card) => card.difficulty === profile.selectedLevel);
   const continuation = levelCards.length && levelCards.every((card) => card.status !== "New")

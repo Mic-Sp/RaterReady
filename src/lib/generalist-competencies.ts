@@ -9,3 +9,5 @@ export const generalistPracticeCompetencies = {
   G5: "Safety & Policy Awareness",
   G6: "Evaluation Justification & Calibration",
 } as const satisfies Record<Competency, string>;
+
+export const generalistCompetencyOrder = Object.keys(generalistPracticeCompetencies) as Competency[];

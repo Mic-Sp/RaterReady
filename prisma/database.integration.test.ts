@@ -1142,16 +1142,17 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     return { ...snapshot, practiceProgress: new Set(snapshot.practiceProgress), moduleProgress: new Set(snapshot.moduleProgress) };
   }
 
-  it("seeds five published Technical Preview exercises twice without rewriting pinned content or Generalist progress", async () => {
+  it("seeds six published Technical Preview exercises twice without rewriting pinned content or Generalist progress", async () => {
     const where = { track: "TECHNICAL_PREVIEW" as const, bank: "PRACTICE" as const };
     const before = await prisma.scenario.findMany({ where, orderBy: { id: "asc" }, include: { rubric: true } });
     const learning = await learningEvidence();
     await seedSyntheticData(prisma, testPasswords);
     await seedSyntheticData(prisma, testPasswords);
     expect(await prisma.scenario.findMany({ where, orderBy: { id: "asc" }, include: { rubric: true } })).toEqual(before);
-    expect(before).toHaveLength(5);
+    expect(before).toHaveLength(6);
     for (const item of before) expect(item).toMatchObject({ status: "PUBLISHED", isSyntheticFixture: true, rubric: { code: technicalRubric.code, version: 1 } });
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-technical-preview-v1" } })).toBe(1);
+    expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-technical-preview-v2" } })).toBe(1);
     expect(await learningEvidence()).toEqual(learning);
     expect((await listPracticeScenarios(prisma)).every((item) => !before.some((technical) => technical.id === item.id))).toBe(true);
   });

@@ -145,9 +145,9 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
       eventKey: "stage-a-practice-seed-v2", action: "SYNTHETIC_PRACTICE_CATALOG_INSTALLED", targetType: "SEED_VERSION", targetId: "stage-a-practice-v2",
       metadataJson: { demoLabel: DEMO_LABEL, newPracticeScenarioCount: expandedPracticeScenarios.length, rubricVersion: practiceRubric.version },
     }], skipDuplicates: true });
-    await tx.auditEvent.createMany({ data: [{
-      eventKey: "stage-a-technical-preview-v1", action: "SYNTHETIC_TECHNICAL_PREVIEW_INSTALLED", targetType: "SEED_VERSION", targetId: "stage-a-technical-v1",
-      metadataJson: { demoLabel: DEMO_LABEL, scenarioCount: technicalPreviewScenarios.length, certifying: false },
-    }], skipDuplicates: true });
+    await tx.auditEvent.createMany({ data: [1, 2].map((version) => ({
+      eventKey: `stage-a-technical-preview-v${version}`, action: "SYNTHETIC_TECHNICAL_PREVIEW_INSTALLED", targetType: "SEED_VERSION", targetId: `stage-a-technical-v${version}`,
+      metadataJson: { demoLabel: DEMO_LABEL, scenarioCount: version === 1 ? 5 : technicalPreviewScenarios.length, certifying: false },
+    })), skipDuplicates: true });
   }, { timeout: 60000 });
 }

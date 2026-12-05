@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma, type LearningLevel, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import { compareGeneralistScenarios } from "../../lib/learning-progression";
 import { loadPracticeScenario, persistPracticeEvaluation, type PracticeTrack } from "./service";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
 
@@ -27,19 +28,20 @@ export async function listPracticeScenarios(db: Prisma.TransactionClient, filter
   const current = await db.scenario.findMany({ where: { bank: "PRACTICE", status: "PUBLISHED", track, isSyntheticFixture: true },
     distinct: ["familyId"], orderBy: { version: "desc" },
     select: { id: true, title: true, version: true, competencies: true, difficulty: true, family: { select: { code: true } } } });
-  return current.filter((item) => (!parsed.competency || item.competencies.includes(parsed.competency))
-    && (!parsed.level || item.difficulty === parsed.level)).sort((a, b) => a.title.localeCompare(b.title));
+  const matches = current.filter((item) => (!parsed.competency || item.competencies.includes(parsed.competency))
+    && (!parsed.level || item.difficulty === parsed.level));
+  return track === "GENERALIST" ? matches.sort(compareGeneralistScenarios) : matches;
 }
 
-/** Match practice participation to the published catalog by family and difficulty across scenario versions. */
-export async function listGeneralistCatalogActivity(db: Prisma.TransactionClient, candidateId: string, catalog: readonly {
+/** Match the learner’s practice participation by track, family and difficulty across scenario versions. */
+export async function listPracticeCatalogActivity(db: Prisma.TransactionClient, candidateId: string, catalog: readonly {
   id: string; difficulty: LearningLevel; family: { code: string };
-}[]) {
+}[], track: PracticeTrack = "GENERALIST") {
   const [submitted, drafts] = await Promise.all([
     db.scenario.findMany({
       where: { family: { code: { in: catalog.map((scenario) => scenario.family.code) } },
-        bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true,
-        responses: { some: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST", status: { in: ["SUBMITTED", "FINALIZED"] } } } } },
+        bank: "PRACTICE", track, isSyntheticFixture: true,
+        responses: { some: { attempt: { candidateId, mode: "PRACTICE", track, status: { in: ["SUBMITTED", "FINALIZED"] } } } } },
       distinct: ["familyId", "difficulty"],
       select: { difficulty: true, family: { select: { code: true } } },
     }),

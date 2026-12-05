@@ -16,6 +16,8 @@ describe("practice catalog guidance", () => {
     expect(cards.map(({ difficulty }) => difficulty)).toEqual([
       ...Array(6).fill("FOUNDATIONS"), ...Array(6).fill("INTERMEDIATE"), ...Array(6).fill("ADVANCED"),
     ]);
+    const order = ["G1", "G2", "G3", "G4", "G5", "G6"];
+    expect(cards.map(({ competencies }) => competencies[0])).toEqual([...order, ...order, ...order]);
     expect(new Set(cards.map(({ summary }) => summary)).size).toBe(18);
     expect(cards.every(({ summary }) => !summary.startsWith("Compare two responses to the “"))).toBe(true);
     expect(nextUnpracticedScenario(cards, "FOUNDATIONS", new Set())?.id).toBe("demo-generalist-g1");

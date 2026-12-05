@@ -75,9 +75,9 @@ describe("Stage A synthetic fixtures", () => {
     expect(expandedPracticeScenarios.some((item) => item.allowedAlternativesJson.some((key) => key.judgment === "TIE"))).toBe(true);
   });
 
-  it("provides five distinct original synthetic coding exercises with a separate pinned rubric and approved tie", () => {
-    expect(technicalPreviewScenarios).toHaveLength(5);
-    expect(new Set(technicalPreviewScenarios.map((item) => item.familyCode)).size).toBe(5);
+  it("provides six distinct original synthetic coding exercises with a separate pinned rubric and approved tie", () => {
+    expect(technicalPreviewScenarios).toHaveLength(6);
+    expect(new Set(technicalPreviewScenarios.map((item) => item.familyCode)).size).toBe(6);
     expect(technicalRubric.code).not.toBe(practiceRubric.code);
     expect(technicalRubric.criteriaJson.deterministicWeights).toEqual(practiceRubric.criteriaJson.deterministicWeights);
     for (const item of technicalPreviewScenarios) {

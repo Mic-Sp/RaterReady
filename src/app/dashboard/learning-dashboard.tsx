@@ -165,7 +165,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <ul><li><Link href="/workflow-lab">Workflow Skills Lab</Link> · Set up your workspace</li>
           <li>
             <h3><Link href="/technical-preview">Technical Preview</Link></h3>
-            <p className="track-subtitle">T1–T5 · {trackSubtitles.technical}</p>
+            <p className="track-subtitle">T1–T6 · {trackSubtitles.technical}</p>
           </li></ul>
       </section>
     </div>

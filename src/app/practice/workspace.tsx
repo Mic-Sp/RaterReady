@@ -1,7 +1,6 @@
 "use client";
 
 import { LevelContinuationAction } from "../components/level-continuation";
-import type { LevelContinuation } from "../../lib/learning-progression";
 import { CompetencyTag, IconHeading, competencyIcon } from "../components/icon-badge";
 
 import { ResearchDrawer } from "../components/research-drawer";
@@ -47,7 +46,8 @@ function openLearningReference() {
  * Accessible A/B workspace: identical DOM reading order at every width, named response
  * regions, grouped native controls, and a polite state region. Only the safe DTO enters this client.
  */
-export function PracticeWorkspace({ scenario, draft, result: savedResult, continuation }: WorkspaceData & { continuation?: LevelContinuation }) {
+export function PracticeWorkspace({ scenario, draft, result: savedResult, continuation, nextTechnicalId }:
+  WorkspaceData & Pick<PracticeFormState, "continuation" | "nextTechnicalId">) {
   const technical = scenario.track === "TECHNICAL_PREVIEW";
   const headingTitle = (syntheticBody(scenario.title) ?? scenario.title).trim() || "Practice scenario";
   const competencyCodes = scenario.competencies.map(({ code }) => code);
@@ -57,7 +57,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
     sequence: 0, revision: draft?.revision ?? 0, savedAt: draft?.savedAt ?? null, submittedAt: draft?.submittedAt ?? null,
     message: draft?.submittedAt ? "Your submitted practice results are loaded. Start a new attempt when you are ready." : draft ? "Your server-saved draft is loaded." : "No saved draft yet.",
     values: { judgment: draft?.judgment, rubricSelections: draft?.rubricSelections ?? {}, verifiedSourceIds: draft?.verifiedSourceIds ?? [], writtenJustification: draft?.writtenJustification ?? "" },
-    result: savedResult, continuation,
+    result: savedResult, continuation, nextTechnicalId,
   };
   const [state, action, pending] = useActionState(technical ? updateTechnicalPreview : updatePractice, initial);
   const [editedSequence, setEditedSequence] = useState<number | null>(null);
@@ -167,6 +167,10 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
         {next.kind === "exam" && <p>You completed Advanced lessons and practice. Check your readiness for the timed exam.</p>}
         {practiceLevel && <p>Continue with your next unpracticed scenario in {practiceLevel}.</p>}
         <LevelContinuationAction continuation={next} practiceLabel="Next practice scenario" />
+      </section>}
+      {technical && state.nextTechnicalId && <section className="learning-section" aria-labelledby="technical-next-heading">
+        <h3 id="technical-next-heading">What’s next</h3>
+        <Link href={`/technical-preview/${state.nextTechnicalId}`} className="primary-button button-link">Next unpracticed exercise</Link>
       </section>}
       {/* Reset uses the acknowledged revision; a stale/failed reset retains this locked result and its feedback. */}
       <form action={action} aria-busy={pending}>

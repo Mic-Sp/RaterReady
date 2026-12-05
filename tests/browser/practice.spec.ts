@@ -37,12 +37,13 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await expect(page.getByLabel("Scenario difficulty")).toHaveValue("ALL");
     await expect(cards).toHaveCount(18);
     await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("link", { name: "Open recommended scenario" })).toHaveAttribute("href", /^\/practice\/[^/]+$/);
-    const difficulties = (await cards.locator(".competency-tag").allTextContents()).map((tag) => tag.split(" · ")[1]);
-    expect(difficulties).toEqual([...Array(6).fill("Foundations"), ...Array(6).fill("Intermediate"), ...Array(6).fill("Advanced")]);
+    const codes = ["G1", "G2", "G3", "G4", "G5", "G6"];
+    await expect(cards.locator(".competency-tag")).toHaveText(["Foundations", "Intermediate", "Advanced"].flatMap((tier) => codes.map((code) => `${code} · ${tier}`)));
     expect(new Set(await cards.locator(".learning-card-summary").allTextContents()).size).toBe(18);
     await expect(cards.locator("[data-synthetic-badge]")).toHaveCount(0);
     await expect(page.getByRole("main").locator("[data-synthetic-badge]")).toHaveCount(1);
     const competency = page.getByLabel("Competency", { exact: true });
+    expect(await competency.locator("option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))).toEqual(["", ...codes]);
     await competency.focus();
     await competency.selectOption("G5");
     await expect(cards).toHaveCount(3);

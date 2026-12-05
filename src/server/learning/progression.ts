@@ -1,12 +1,13 @@
 import "server-only";
 import type { LearningLevel, Prisma } from "@prisma/client";
 import { nextLearningLevel, nextUnpracticedScenario, type LevelContinuation } from "../../lib/learning-progression";
-import { listGeneralistCatalogActivity, listPracticeScenarios } from "../practice/workspace";
+import { orderTechnicalExercises } from "../../lib/technical-preview-content";
+import { listPracticeCatalogActivity, listPracticeScenarios } from "../practice/workspace";
 
 /** Recommend a published exercise or unfinished lesson. Completing both is required for the guided level transition. */
 export async function getLevelContinuation(db: Prisma.TransactionClient, candidateId: string, level: LearningLevel): Promise<LevelContinuation> {
   const catalog = await listPracticeScenarios(db, { level });
-  const activity = await listGeneralistCatalogActivity(db, candidateId, catalog);
+  const activity = await listPracticeCatalogActivity(db, candidateId, catalog);
   const practice = nextUnpracticedScenario(catalog, level, activity.submittedScenarioIds);
   if (practice) return { kind: "practice", scenarioId: practice.id, level };
 
@@ -26,4 +27,12 @@ export async function getLevelContinuation(db: Prisma.TransactionClient, candida
 export async function getActiveLevelContinuation(db: Prisma.TransactionClient, candidateId: string) {
   const { selectedLevel } = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, select: { selectedLevel: true } });
   return getLevelContinuation(db, candidateId, selectedLevel);
+}
+
+/** Recommend the first unpracticed Technical exercise across the optional curriculum. */
+export async function getNextTechnicalExercise(db: Prisma.TransactionClient, candidateId: string) {
+  const scenarios = await listPracticeScenarios(db, {}, "TECHNICAL_PREVIEW");
+  const catalog = orderTechnicalExercises(scenarios).map(({ scenario }) => scenario);
+  const { submittedScenarioIds } = await listPracticeCatalogActivity(db, candidateId, catalog, "TECHNICAL_PREVIEW");
+  return catalog.find(({ id }) => !submittedScenarioIds.has(id))?.id;
 }

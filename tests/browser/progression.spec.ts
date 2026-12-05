@@ -1,12 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
-import { expect, test } from "./test";
+import { expect, test, type Page } from "./test";
 import { expectSyntheticLayoutInThemes } from "./presentation";
 import { testPasswords } from "../../prisma/test-helpers";
 import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
 import { learningLevels } from "../../src/lib/learning-content";
 
-test("guided progression completes each level and recommends the exam only after Advanced", async ({ page }) => {
+/** Submit an owned practice response without requiring a particular score. */
+async function submitEvaluation(page: Page) {
+  const form = page.locator(".practice-evaluation-form");
+  for (const group of await form.locator("fieldset:has(input[type=radio])").all()) {
+    await group.locator("input[type=radio]").first().check();
+  }
+  await page.getByLabel("Written justification", { exact: true }).fill("DEMO - SYNTHETIC: This test submission compares the responses using the supplied criteria.");
+  await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+}
+
+test("Generalist and Technical practice progress in competency order and only Advanced recommends the exam", async ({ page }) => {
   test.setTimeout(240000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   let learnerId: string | undefined;
@@ -49,13 +59,8 @@ test("guided progression completes each level and recommends the exam only after
         const scenarioId = new URL(page.url()).pathname.split("/").pop()!;
         expect(visited.has(scenarioId)).toBe(false);
         visited.add(scenarioId);
-        expect((await db.scenario.findUniqueOrThrow({ where: { id: scenarioId } })).difficulty).toBe(level.code);
-        const form = page.locator(".practice-evaluation-form");
-        for (const group of await form.locator("fieldset:has(input[type=radio])").all()) {
-          await group.locator("input[type=radio]").first().check();
-        }
-        await page.getByLabel("Written justification", { exact: true }).fill("DEMO - SYNTHETIC: This test submission compares the responses using the supplied criteria.");
-        await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+        expect(await db.scenario.findUniqueOrThrow({ where: { id: scenarioId } })).toMatchObject({ difficulty: level.code, competencies: [`G${count + 1}`] });
+        await submitEvaluation(page);
         const next = page.getByRole("region", { name: "What’s next" });
         await expect(next).toBeVisible();
         if (count < 5) {
@@ -90,7 +95,29 @@ test("guided progression completes each level and recommends the exam only after
       }
     }
     expect(await db.moduleProgress.count({ where: { candidateId: learner.id } })).toBe(18);
-    expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(18);
+    const generalist = { candidateId: learner.id, mode: "PRACTICE" as const, track: "GENERALIST" as const };
+    expect(await db.assessmentAttempt.count({ where: generalist })).toBe(18);
+
+    await page.goto("/technical-preview");
+    await page.locator(".practice-catalog").getByRole("link", { name: "Open scenario" }).first().click();
+    const technicalNext = page.getByRole("link", { name: "Next unpracticed exercise" });
+    for (let number = 1; number <= 6; number++) {
+      await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText(`T${number} · Untimed`);
+      await expect(page.getByRole("region", { name: "Your independent evaluation" })).toBeVisible();
+      await submitEvaluation(page);
+      await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();
+      if (number === 1) {
+        await expect(technicalNext).toBeVisible();
+        const href = await technicalNext.getAttribute("href");
+        await page.reload();
+        await expect(technicalNext).toHaveAttribute("href", href!);
+      }
+      if (number < 6) await technicalNext.press("Enter");
+    }
+    await expect(technicalNext).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
+    expect(await db.assessmentAttempt.count({ where: { ...generalist, track: "TECHNICAL_PREVIEW" } })).toBe(6);
+    expect(await db.assessmentAttempt.count({ where: generalist })).toBe(18);
   } finally {
     if (learnerId) {
       const where = { candidateId: learnerId };

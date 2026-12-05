@@ -456,7 +456,7 @@ The seed transaction upserts `demo-marcus` (Marcus Vance, Generalist/Foundations
 (Michael Anthony Sprague, sole owner reviewer). It preserves the two original
 published practice fixtures and rubric v1, and adds six published competency-specific
 Generalist practice families pinned to rubric v2 (eight Generalist practice scenarios),
-plus five Technical Preview practice families pinned to a separate technical rubric v1.
+plus six Technical Preview practice families pinned to a separate technical rubric v1.
 Twelve distinct isolated capstone families provide two fresh six-scenario forms,
 pinned to capstone blueprint v1, capstone rubric v1 and immutable scoring policy v1.
 Approved alternatives include valid ties and alternate preferences. The two
@@ -752,10 +752,10 @@ page memory, announces changes politely, and can be reset. It writes no database
 progress and is never a Generalist credential prerequisite. The visible rules
 notice reminds learners to follow third-party assessment/employer restrictions.
 
-Candidate-only `/technical-preview` lists five original `DEMO - SYNTHETIC`
-JavaScript review exercises: positive-sum comprehension, a strict-boundary bug,
-input-preserving sorting, empty-input behavior, and ranking equivalent solutions.
-The final exercise accepts an explicitly approved tie. Each published scenario
+Candidate-only `/technical-preview` lists six original `DEMO - SYNTHETIC`
+JavaScript review exercises in T1–T6 order. Learners can filter by competency and
+continue to the next unpracticed exercise after submitting. The T5 comparison of
+equivalent solutions accepts an explicitly approved tie. Each published scenario
 pins `demo-technical-evaluation` rubric v1 and supplies a synthetic contract/hand
 trace for verification and expert explanations after submission. Seeding uses
 stable family/version/bank upserts, preserving existing content and learner data.

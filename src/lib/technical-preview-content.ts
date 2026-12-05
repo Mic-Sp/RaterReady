@@ -35,6 +35,22 @@ export const technicalPreviewCompetencies = [
     summary: "Compare two valid, rubric-compliant implementations with different code styles and recognize a defensible tie without imposing unstated stylistic bias.",
     habit: "Apply the same contract and rubric to both solutions. Use the supplied evidence to justify a preference or a tie.",
   },
+  {
+    code: "T6",
+    title: "Technical Evaluation Justification",
+    familyCode: "demo-technical-evaluation-justification",
+    summary: "Compare two reviews of a JavaScript function. Use the test record to justify a verdict and explain what the tests leave unverified.",
+    habit: "Cite the contract and a concrete test result for each finding. Distinguish supported findings from behavior the tests did not cover.",
+  },
 ] as const;
 
 export type TechnicalPreviewCompetency = (typeof technicalPreviewCompetencies)[number];
+
+/** Match published families to their Technical competencies in curriculum order. */
+export function orderTechnicalExercises<T extends { family: { code: string } }>(scenarios: readonly T[]) {
+  const families = new Map(scenarios.map((scenario) => [scenario.family.code, scenario]));
+  return technicalPreviewCompetencies.flatMap((competency) => {
+    const scenario = families.get(competency.familyCode);
+    return scenario ? [{ scenario, competency }] : [];
+  });
+}

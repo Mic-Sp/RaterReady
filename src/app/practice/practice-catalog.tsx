@@ -3,11 +3,11 @@
 import { CompetencyTag } from "../components/icon-badge";
 
 import Link from "next/link";
-import { nextUnpracticedScenario, type LevelContinuation } from "../../lib/learning-progression";
+import type { LevelContinuation } from "../../lib/learning-progression";
 import { useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Competency, LearningLevel } from "@prisma/client";
-import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
+import { generalistCompetencyOrder, generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { LearningCard } from "../components/learning-card";
 import { LevelContinuationAction } from "../components/level-continuation";
 import { StatusBadge } from "../components/status-badge";
@@ -26,7 +26,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
   const matches = cards.filter((card) => (!competency || card.competencies.includes(competency as Competency))
     && (level === "ALL" || card.difficulty === level));
   // Intentional browsing can change the list. Guidance still follows the learner's active level.
-  const recommendation = nextUnpracticedScenario(matches.filter((card) => card.status === "New"), activeLevel, new Set());
+  const recommendation = matches.find((card) => card.status === "New" && card.difficulty === activeLevel);
   const completedPractice = !competency && (level === activeLevel || level === "ALL") && continuation;
 
   function changeFilter(name: "competency" | "level", value: string) {
@@ -56,7 +56,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
         <label htmlFor="competency-filter">Competency</label>
         <select ref={firstFilter} id="competency-filter" name="competency" value={competency} onChange={(event) => changeFilter("competency", event.target.value)}>
           <option value="">All competencies</option>
-          {Object.entries(generalistPracticeCompetencies).map(([code, title]) => <option key={code} value={code}>{code} · {title}</option>)}
+          {generalistCompetencyOrder.map((code) => <option key={code} value={code}>{code} · {generalistPracticeCompetencies[code]}</option>)}
         </select>
       </div>
       <div className="form-field">

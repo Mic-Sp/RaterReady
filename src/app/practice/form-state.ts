@@ -9,5 +9,6 @@ export type PracticeFormState = {
   values: Omit<PracticeDraftInput, "revision" | "scenarioId" | "scenarioVersion" | "rubricVersion">;
   intent?: "save" | "submit" | "reset";
   continuation?: LevelContinuation;
+  nextTechnicalId?: string;
   result?: ReturnType<typeof evaluatePracticeScenario>;
 };
