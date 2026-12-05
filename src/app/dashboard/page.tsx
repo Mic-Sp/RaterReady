@@ -5,6 +5,8 @@ import { prisma } from "../../lib/prisma";
 import { getCurriculumLessons, getLearningSnapshot, learningLevelSchema } from "../../server/learning/service";
 import { learningLevels } from "../../lib/learning-content";
 import { LearningDashboard } from "./learning-dashboard";
+import { getLevelContinuation } from "../../server/learning/progression";
+import { getLatestPracticeDraft } from "../../server/practice/workspace";
 import { getCapstoneReadiness } from "../../server/capstone/service";
 import { listCandidateCredentials } from "../../server/credentials/service";
 import { getCandidateOpportunities } from "../../server/opportunities/service";
@@ -26,8 +28,13 @@ export default async function CandidateDashboardPage({ searchParams }: { searchP
     const title = learningLevels.find((item) => item.code === savedLevel.data)!.title;
     readingSummary = `${title} · ${lessons.filter((lesson) => completed.has(lesson.competency)).length} of ${lessons.length} lessons marked complete.`;
   }
-  const readiness = await getCapstoneReadiness(prisma, user.id);
-  const credentials = await listCandidateCredentials(prisma);
-  const opportunities = await getCandidateOpportunities(prisma, false);
-  return <LearningDashboard user={user} profile={profile} notice={notice} readingSummary={readingSummary} readiness={readiness} credentials={credentials} opportunities={opportunities} />;
+  const [readiness, credentials, opportunities, continuation, activeDraft] = await Promise.all([
+    getCapstoneReadiness(prisma, user.id),
+    listCandidateCredentials(prisma),
+    getCandidateOpportunities(prisma, false),
+    getLevelContinuation(prisma, user.id, profile.selectedLevel),
+    getLatestPracticeDraft(prisma, user.id, profile.selectedLevel),
+  ]);
+  return <LearningDashboard user={user} profile={profile} notice={notice} readingSummary={readingSummary} continuation={continuation}
+    activeDraft={activeDraft} readiness={readiness} credentials={credentials} opportunities={opportunities} />;
 }

@@ -80,7 +80,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
           await expect(example.getByText("Aligned with rubric", { exact: true })).toBeVisible();
           for (const paragraph of content.example.reasoning) await expect(example.getByText(paragraph)).toBeVisible();
         }
-        await expect(page.getByRole("link", { name: "Practice this skill" })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}`);
+        await expect(page.getByRole("link", { name: "Practice this skill" })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}&level=${level.code}`);
         await expect(page.getByRole("link", { name: /^Open practice:/ }).first()).toHaveAttribute("href", /^\/practice\/[^?]+$/);
         const previous = page.getByRole("link", { name: /^Previous lesson:/ });
         if (index === 0) await expect(previous).toHaveCount(0);
@@ -101,7 +101,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
           }
         } else {
           await expect(skip).toHaveCount(0);
-          await expect(page.getByRole("button", { name: "Complete & return to dashboard", exact: true })).toBeVisible();
+          await expect(page.getByRole("button", { name: "Complete & continue", exact: true })).toBeVisible();
         }
       }
     }
@@ -168,7 +168,7 @@ test("completes each level in sequence, then preserves reading across reloads an
         await expect(page).toHaveURL(`/learn/${lesson.competency}?level=${level.code}`);
         await expect(progress).toHaveAttribute("value", String(index + 1));
       }
-      const final = page.getByRole("button", { name: "Complete & return to dashboard", exact: true });
+      const final = page.getByRole("button", { name: "Complete & continue", exact: true });
       await expect(final).toBeVisible();
       if (level.code === "FOUNDATIONS") {
         await page.setViewportSize({ width: 320, height: 900 });
@@ -181,13 +181,17 @@ test("completes each level in sequence, then preserves reading across reloads an
       }
       await final.focus();
       await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(/\/dashboard\?notice=lesson-saved/);
-      await expect(page.getByRole("main").getByRole("status")).toContainText("Lesson completion saved");
+      await expect(page).toHaveURL(/\/practice\/[^/?]+$/);
+      const lastLessonDestination = page.url();
+      const scenario = await db.scenario.findUniqueOrThrow({ where: { id: new URL(page.url()).pathname.split("/").pop()! } });
+      expect(scenario.difficulty).toBe(level.code);
+      await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
       if (level.code === "ADVANCED") {
-        await expect(page.getByRole("main").getByRole("status")).toContainText("Advanced Calibration · 6 of 6 lessons marked complete");
+        expect(await db.moduleProgress.count({ where: { candidateId: id, level: "ADVANCED" } })).toBe(6);
         await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("INTERMEDIATE");
       } else {
         await expect(page.getByRole("progressbar", { name: "Lessons marked complete at the current level" })).toHaveAttribute("value", "6");
+        await expect(next.getByRole("link", { name: "Continue practice" })).toHaveAttribute("href", new URL(lastLessonDestination).pathname);
       }
       await expect(next.locator('[aria-current="step"]')).toContainText("Practice");
       await expect(page.getByRole("progressbar", { name: "Competency areas with submitted practice" })).toHaveAttribute("value", "0");
@@ -221,6 +225,7 @@ test("completes each level in sequence, then preserves reading across reloads an
   } finally {
     if (learnerId) {
       await db.moduleProgress.deleteMany({ where: { candidateId: learnerId } });
+      await db.scenarioExposure.deleteMany({ where: { candidateId: learnerId } });
       await db.candidateProfile.delete({ where: { userId: learnerId } });
       await db.user.delete({ where: { id: learnerId } });
     }

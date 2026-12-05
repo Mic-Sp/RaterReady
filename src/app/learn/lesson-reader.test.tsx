@@ -18,7 +18,7 @@ describe("accessible curriculum reader boundaries", () => {
     expect(within(screen.getByRole("region", { name: "Learning objectives" })).queryByText("DEMO - SYNTHETIC")).toBeNull();
     const practice = screen.getByRole("region", { name: "Related Generalist practice" });
     expect(within(practice).getAllByText("DEMO - SYNTHETIC")).toHaveLength(1);
-    expect(within(practice).getByRole("link", { name: "Practice this skill" }).getAttribute("href")).toBe(`/practice?competency=${lessons[4].relatedPractice[0]}`);
+    expect(within(practice).getByRole("link", { name: "Practice this skill" }).getAttribute("href")).toBe(`/practice?competency=${lessons[4].relatedPractice[0]}&level=${lessons[4].level}`);
     expect(screen.getByRole("link", { name: /Open practice: comparison/ }).getAttribute("href")).toBe("/practice/published-example");
     expect(screen.getByRole("progressbar", { name: "Lessons completed at this level" }).getAttribute("value")).toBe("2");
     expect(screen.getByText(/It doesn’t affect your exam score/)).toBeDefined();
@@ -73,7 +73,7 @@ describe("accessible curriculum reader boundaries", () => {
 
   it("offers dashboard completion on the final unread lesson", () => {
     render(<LessonReader lesson={lessons[5]} lessons={lessons} completed={false} completedCount={2} />);
-    expect(screen.getByRole("button", { name: "Complete & return to dashboard" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Complete & continue" })).toBeDefined();
     expect(screen.queryByRole("link", { name: "Skip to next lesson" })).toBeNull();
   });
 

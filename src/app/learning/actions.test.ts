@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chooseLevel, beginSkillsCheck, skipSkillsCheck, markLessonComplete } from "./actions";
 import { submitDiagnostic } from "../diagnostic/actions";
 
-const mocks = vi.hoisted(() => ({ requireCandidate: vi.fn(), selectLearningLevel: vi.fn(), startDiagnostic: vi.fn(), skipDiagnostic: vi.fn(), completeLesson: vi.fn(), getCurriculumLessons: vi.fn(), saveDiagnostic: vi.fn(), redirect: vi.fn(), revalidatePath: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireCandidate: vi.fn(), getLevelContinuation: vi.fn(), selectLearningLevel: vi.fn(), startDiagnostic: vi.fn(), skipDiagnostic: vi.fn(), completeLesson: vi.fn(), getCurriculumLessons: vi.fn(), saveDiagnostic: vi.fn(), redirect: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../lib/auth", () => ({ requireCandidate: mocks.requireCandidate }));
 vi.mock("../../lib/prisma", () => ({ prisma: "TEST_DB" }));
 vi.mock("../../server/learning/service", async (original) => ({ ...await original<typeof import("../../server/learning/service")>(), ...mocks }));
+vi.mock("../../server/learning/progression", () => ({ getLevelContinuation: mocks.getLevelContinuation }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
@@ -73,11 +74,12 @@ describe("candidate learning Server Action boundaries", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/learn", "layout");
   });
 
-  it("returns to the dashboard after saving the last published lesson", async () => {
+  it("continues to the next same-level scenario after saving the last published lesson", async () => {
     mocks.completeLesson.mockResolvedValue({ level: "ADVANCED", competency: "G6" });
     mocks.getCurriculumLessons.mockResolvedValue([{ competency: "G5" }, { competency: "G6" }]);
+    mocks.getLevelContinuation.mockResolvedValue({ kind: "practice", scenarioId: "advanced-next", level: "ADVANCED" });
     const form = new FormData();
     form.set("level", "ADVANCED"); form.set("competency", "G6");
-    await expect(markLessonComplete(form)).rejects.toThrow("REDIRECT:/dashboard?notice=lesson-saved&lessonLevel=ADVANCED");
+    await expect(markLessonComplete(form)).rejects.toThrow("REDIRECT:/practice/advanced-next");
   });
 });

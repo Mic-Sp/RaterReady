@@ -21,12 +21,9 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   const lesson = lessons.find((item) => item.competency === code.data);
   if (!lesson) notFound();
   const completed = new Set(profile.moduleProgress.filter((item) => item.level === level.data).map((item) => item.competency));
-  // Reuse the key-free published Generalist catalog. Prefer this level, then offer an existing
-  // exercise at another level rather than inventing scenarios or exposing any secure bank.
-  const catalog = await listPracticeScenarios(prisma);
+  const catalog = await listPracticeScenarios(prisma, { level: level.data });
   const related = lesson.relatedPractice.flatMap((competency) => {
-    const matches = catalog.filter((item) => item.competencies.includes(competency));
-    const scenario = matches.find((item) => item.difficulty === level.data) ?? matches[0];
+    const scenario = catalog.find((item) => item.competencies.includes(competency));
     return scenario ? [scenario] : [];
   });
   const relatedScenarios = [...new Map(related.map((item) => [item.id, item])).values()];

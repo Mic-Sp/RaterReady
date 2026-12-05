@@ -1,0 +1,108 @@
+import { randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import { expect, test } from "./test";
+import { expectSyntheticLayoutInThemes } from "./presentation";
+import { testPasswords } from "../../prisma/test-helpers";
+import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
+import { learningLevels } from "../../src/lib/learning-content";
+
+test("guided progression completes each level and recommends the exam only after Advanced", async ({ page }) => {
+  test.setTimeout(240000);
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  let learnerId: string | undefined;
+  try {
+    const demo = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
+    const accountCode = `progression-${randomUUID()}`;
+    const learner = await db.user.create({ data: {
+      accountCode, name: "Local progression learner", role: "CANDIDATE", email: `${accountCode}@example.invalid`,
+      passwordHash: demo.passwordHash, emailVerifiedAt: new Date(), closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION,
+      closedAlphaConsentAcceptedAt: new Date(), candidateProfile: { create: { onboardingCompletedAt: new Date() } },
+    } });
+    learnerId = learner.id;
+    await page.goto("/login");
+    await page.getByLabel("Email address or account identifier", { exact: true }).fill(accountCode);
+    await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL("/dashboard");
+
+    for (const [index, level] of learningLevels.entries()) {
+      await page.goto("/practice");
+      await expect(page.getByLabel("Scenario difficulty")).toHaveValue(level.code);
+      await expect(page.getByRole("article")).toHaveCount(6);
+      await expect(page.getByRole("region", { name: "Recommended next" })).toContainText("Your next unpracticed");
+      const recommended = await page.getByRole("link", { name: "Open recommended scenario" }).getAttribute("href");
+      expect(recommended).toMatch(/^\/practice\/[^/]+$/);
+      // Earlier reading is seeded in the local test DB. The final lesson exercises the real Server Action.
+      const earlier = await db.curriculumLesson.findMany({ where: { level: level.code, competency: { not: "G6" } }, select: { competency: true } });
+      await db.moduleProgress.createMany({ data: earlier.map(({ competency }) => ({ candidateId: learner.id, level: level.code, competency })) });
+      await page.goto(`/learn/G6?level=${level.code}`);
+      await page.getByRole("button", { name: "Complete & continue", exact: true }).press("Enter");
+      await expect(page).toHaveURL(recommended!);
+      await page.goto("/dashboard");
+      const dashboardNext = page.getByRole("region", { name: "What’s next" });
+      const continuePractice = dashboardNext.getByRole("link", { name: "Continue practice", exact: true });
+      await expect(continuePractice).toHaveAttribute("href", recommended!);
+      await continuePractice.click();
+      const visited = new Set<string>();
+      for (let count = 0; count < 6; count++) {
+        await expect(page.getByRole("region", { name: "Your independent evaluation" })).toBeVisible();
+        const scenarioId = new URL(page.url()).pathname.split("/").pop()!;
+        expect(visited.has(scenarioId)).toBe(false);
+        visited.add(scenarioId);
+        expect((await db.scenario.findUniqueOrThrow({ where: { id: scenarioId } })).difficulty).toBe(level.code);
+        const form = page.locator(".practice-evaluation-form");
+        for (const group of await form.locator("fieldset:has(input[type=radio])").all()) {
+          await group.locator("input[type=radio]").first().check();
+        }
+        await page.getByLabel("Written justification", { exact: true }).fill("DEMO - SYNTHETIC: This test submission compares the responses using the supplied criteria.");
+        await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+        const next = page.getByRole("region", { name: "What’s next" });
+        await expect(next).toBeVisible();
+        if (count < 5) {
+          await expect(next.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
+          await next.getByRole("link", { name: "Next practice scenario", exact: true }).click();
+        }
+      }
+      const lastPractice = page.url();
+      const upcoming = learningLevels[index + 1];
+      const resultNext = page.getByRole("region", { name: "What’s next" });
+      if (upcoming) {
+        await expect(resultNext.getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
+        if (index === 0) await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
+        await page.goto("/dashboard");
+        await expect(dashboardNext.getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
+        await expect(dashboardNext.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
+        await page.goto("/practice");
+        await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
+        // Access and eligibility at the direct exam route remain independent of guidance.
+        await page.goto("/capstone");
+        await expect(page.getByRole("heading", { name: "Generalist Qualification Exam", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "You're eligible to start", exact: true })).toBeVisible();
+        await page.goto(lastPractice);
+        await resultNext.getByRole("button", { name: `Continue to ${upcoming.title}` }).press("Enter");
+        await expect(page).toHaveURL(`/learn?level=${upcoming.code}`);
+      } else {
+        await expect(resultNext.getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
+        await page.goto("/dashboard");
+        await expect(dashboardNext.getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
+        await page.goto("/practice");
+        await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
+      }
+    }
+    expect(await db.moduleProgress.count({ where: { candidateId: learner.id } })).toBe(18);
+    expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(18);
+  } finally {
+    if (learnerId) {
+      const where = { candidateId: learnerId };
+      await db.submissionResponse.deleteMany({ where: { attempt: where } });
+      await db.assessmentAttempt.deleteMany({ where });
+      await db.practiceDraft.deleteMany({ where });
+      await db.practiceProgress.deleteMany({ where });
+      await db.scenarioExposure.deleteMany({ where });
+      await db.moduleProgress.deleteMany({ where });
+      await db.candidateProfile.delete({ where: { userId: learnerId } });
+      await db.user.delete({ where: { id: learnerId } });
+    }
+    await db.$disconnect();
+  }
+});

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCandidate } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
+import { getLevelContinuation } from "../../server/learning/progression";
 import { completeLesson, getCurriculumLessons, learningLevelSchema, selectLearningLevel, skipDiagnostic, startDiagnostic } from "../../server/learning/service";
 
 /** Candidate-only explicit placement/override. A client can select a level, never another learner. */
@@ -15,6 +16,7 @@ export async function chooseLevel(formData: FormData): Promise<void> {
   revalidatePath("/dashboard");
   revalidatePath("/onboarding");
   revalidatePath("/welcome");
+  revalidatePath("/practice", "layout");
   redirect("/dashboard?notice=level-saved");
 }
 
@@ -35,7 +37,7 @@ export async function skipSkillsCheck(): Promise<void> {
   redirect(profile.onboardingCompletedAt ? "/dashboard?notice=diagnostic-skipped" : "/onboarding?notice=diagnostic-skipped");
 }
 
-/** Save reading progress only and redirect within the published curriculum for that level. */
+/** Save reading progress and continue into the next published lesson or same-level practice. */
 export async function markLessonComplete(formData: FormData): Promise<void> {
   const user = await requireCandidate();
   const { level, competency } = await completeLesson(prisma, user.id, formData.get("level"), formData.get("competency"));
@@ -43,5 +45,29 @@ export async function markLessonComplete(formData: FormData): Promise<void> {
   const next = lessons[lessons.findIndex((lesson) => lesson.competency === competency) + 1];
   revalidatePath("/dashboard");
   revalidatePath("/learn", "layout");
-  redirect(next ? `/learn/${next.competency}?level=${level}` : `/dashboard?notice=lesson-saved&lessonLevel=${level}`);
+  if (next) redirect(`/learn/${next.competency}?level=${level}`);
+  const continuation = await getLevelContinuation(prisma, user.id, level);
+  if (continuation.kind === "practice") redirect(`/practice/${continuation.scenarioId}`);
+  redirect(`/dashboard?notice=lesson-saved&lessonLevel=${level}`);
+}
+
+/** Advance only the guarded learner's current level once its published lessons and practice are complete. */
+export async function advanceLearningLevel(formData: FormData): Promise<void> {
+  const user = await requireCandidate();
+  const level = learningLevelSchema.safeParse(formData.get("level"));
+  if (!level.success) redirect("/dashboard");
+  const nextLevel = await prisma.$transaction(async (tx) => {
+    const profile = await tx.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, select: { selectedLevel: true } });
+    if (profile.selectedLevel !== level.data) return null;
+    const continuation = await getLevelContinuation(tx, user.id, level.data);
+    if (continuation.kind !== "advance") return null;
+    // A stale completion button cannot override a concurrent manual change or advance twice.
+    const changed = await tx.candidateProfile.updateMany({
+      where: { userId: user.id, selectedLevel: level.data }, data: { selectedLevel: continuation.nextLevel },
+    });
+    return changed.count === 1 ? continuation.nextLevel : null;
+  });
+  if (!nextLevel) redirect("/dashboard");
+  for (const path of ["/dashboard", "/learn", "/practice", "/onboarding", "/welcome"]) revalidatePath(path);
+  redirect(`/learn?level=${nextLevel}`);
 }

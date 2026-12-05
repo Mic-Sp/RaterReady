@@ -24,11 +24,17 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
     await db.candidateProfile.update({ where: { userId: (await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } })).id },
-      data: { onboardingCompletedAt: new Date() } });
+      data: { onboardingCompletedAt: new Date(), selectedLevel: "FOUNDATIONS" } });
     await signIn(page);
     await page.goto("/practice");
     await expectNoFixtureSlugs(page);
     const cards = page.getByRole("article");
+    await expect(page.getByLabel("Scenario difficulty")).toHaveValue("FOUNDATIONS");
+    await expect(cards).toHaveCount(6);
+    await page.getByLabel("Scenario difficulty").selectOption("ALL");
+    await expect(page).toHaveURL("/practice?level=ALL");
+    await page.reload();
+    await expect(page.getByLabel("Scenario difficulty")).toHaveValue("ALL");
     await expect(cards).toHaveCount(18);
     await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("link", { name: "Open recommended scenario" })).toHaveAttribute("href", /^\/practice\/[^/]+$/);
     const difficulties = (await cards.locator(".competency-tag").allTextContents()).map((tag) => tag.split(" · ")[1]);
@@ -51,7 +57,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     const clear = page.getByRole("button", { name: "Clear filters" });
     await clear.press("Enter");
     await expect(competency).toBeFocused();
-    await expect(cards).toHaveCount(18);
+    await expect(cards).toHaveCount(6);
     await expect(clear).toHaveCount(0);
     await competency.selectOption("G5");
     await page.getByLabel("Scenario difficulty").selectOption("ADVANCED");
@@ -72,7 +78,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
     const learner = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
-    await db.candidateProfile.update({ where: { userId: learner.id }, data: { onboardingCompletedAt: new Date() } });
+    await db.candidateProfile.update({ where: { userId: learner.id }, data: { onboardingCompletedAt: new Date(), selectedLevel: "ADVANCED" } });
     await db.practiceDraft.deleteMany({ where: { candidateId: learner.id } });
     await db.practiceProgress.deleteMany({ where: { candidateId: learner.id } });
     const lessonBefore = await db.moduleProgress.findMany({ where: { candidateId: learner.id }, orderBy: { id: "asc" } });

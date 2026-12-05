@@ -1,14 +1,17 @@
 import type { Competency, LearningLevel } from "@prisma/client";
+import type { LevelContinuation } from "../../lib/learning-progression";
 import type { CapstoneReadinessKind } from "../../server/domain/capstone-timer";
 
 export const journey = ["Learn", "Practice", "Qualify", "Opportunities"] as const;
-type NextStep = { stage: (typeof journey)[number]; label: string; href: string; description: string };
+type NextStep =
+  | { stage: (typeof journey)[number]; label: string; href: string; description: string }
+  | { stage: "Learn"; description: string; continuation: Extract<LevelContinuation, { kind: "advance" }> };
 
 /** Recommend a next action from saved progress. Suggestions do not grant exam or opportunity access. */
-export function getDashboardNextStep({ level, nextLesson, remainingPractice, hasReadLesson, exam, examPassed, opportunitiesUnlocked }: {
+export function getDashboardNextStep({ level, nextLesson, continuation, hasReadLesson, exam, examPassed, opportunitiesUnlocked }: {
   level: LearningLevel;
   nextLesson?: { competency: Competency; number: number; title: string };
-  remainingPractice?: Competency;
+  continuation: LevelContinuation;
   hasReadLesson: boolean;
   exam?: CapstoneReadinessKind;
   examPassed: boolean;
@@ -18,19 +21,14 @@ export function getDashboardNextStep({ level, nextLesson, remainingPractice, has
     return { stage: "Opportunities", label: "Explore opportunities", href: "/opportunities", description: "Your exam result and active credential unlock the curated opportunity queue." };
   }
   const passedAction = { label: "Review your exam result", description: "You passed. An active credential opens the opportunity queue." };
-  const examActions: Partial<Record<CapstoneReadinessKind, Omit<NextStep, "stage" | "href">>> = {
+  const examActions: Partial<Record<CapstoneReadinessKind, { label: string; description: string }>> = {
     ACTIVE: { label: "Resume exam", description: "Your timed exam is in progress." },
     AWAITING_REVIEW: { label: "Check exam status", description: "Your exam is submitted and waiting for review." },
     ALREADY_PASSED: passedAction,
-    COOLDOWN: { label: "Check your retake options", description: "See when you can try the exam again." },
   };
   const examAction = exam ? examActions[exam] : undefined;
   if (examAction || examPassed) {
     return { stage: "Qualify", href: "/capstone", ...(examAction ?? passedAction) };
-  }
-  // Reading is optional. Submitted practice or a ready exam can put a learner directly at Qualify.
-  if (exam === "READY" || !remainingPractice) {
-    return { stage: "Qualify", label: "Check exam readiness", href: "/capstone", description: "Review what you need to start the timed Generalist Qualification Exam." };
   }
   if (nextLesson) {
     return {
@@ -38,5 +36,20 @@ export function getDashboardNextStep({ level, nextLesson, remainingPractice, has
       href: `/learn/${nextLesson.competency}?level=${level}`, description: nextLesson.title,
     };
   }
-  return { stage: "Practice", label: "Continue practice", href: `/practice?competency=${remainingPractice}`, description: "Try an exercise in a skill area you haven’t practiced yet." };
+  switch (continuation.kind) {
+    case "practice":
+      return { stage: "Practice", label: "Continue practice", href: `/practice/${continuation.scenarioId}`,
+        description: "Try your next unpracticed scenario at your current level." };
+    case "advance":
+      return { stage: "Learn", continuation, description: "You completed this level’s lessons and practice. Your next level is ready." };
+    case "exam":
+      return { stage: "Qualify", label: "Check exam readiness", href: "/capstone",
+        description: "You completed Advanced lessons and practice. Review the requirements for the timed exam." };
+    case "lesson":
+      return { stage: "Learn", label: "Continue lessons", href: `/learn/${continuation.competency}?level=${continuation.level}`,
+        description: "Continue the unfinished lessons at your current level." };
+    case "unavailable":
+      return { stage: "Practice", label: "Browse practice", href: `/practice?level=${level}`,
+        description: "Check the practice catalog for available scenarios at your current level." };
+  }
 }

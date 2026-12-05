@@ -1,3 +1,4 @@
+import type { LevelContinuation } from "../../lib/learning-progression";
 import type { PracticeDraftInput } from "../../server/practice/workspace";
 import type { evaluatePracticeScenario } from "../../server/domain/practice-scoring";
 
@@ -7,5 +8,6 @@ export type PracticeFormState = {
   message: string; error?: string; fieldErrors?: Record<string, string>;
   values: Omit<PracticeDraftInput, "revision" | "scenarioId" | "scenarioVersion" | "rubricVersion">;
   intent?: "save" | "submit" | "reset";
+  continuation?: LevelContinuation;
   result?: ReturnType<typeof evaluatePracticeScenario>;
 };

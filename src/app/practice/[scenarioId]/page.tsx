@@ -4,6 +4,7 @@ import { requirePageRole } from "../../../server/auth/page-access";
 import { prisma } from "../../../lib/prisma";
 import { loadPracticeWorkspace } from "../../../server/practice/workspace";
 import { PracticeEvaluationError } from "../../../server/domain/practice-scoring";
+import { getActiveLevelContinuation } from "../../../server/learning/progression";
 import { PracticeWorkspace } from "../workspace";
 
 export const metadata: Metadata = { title: "A/B practice workspace | RaterReady" };
@@ -19,5 +20,6 @@ export default async function PracticeWorkspacePage({ params }: { params: Promis
     if (error instanceof PracticeEvaluationError) notFound();
     throw error;
   }
-  return <PracticeWorkspace key={data.scenario.id} {...data} />;
+  const continuation = data.draft?.submittedAt ? await getActiveLevelContinuation(prisma, user.id) : undefined;
+  return <PracticeWorkspace key={data.scenario.id} {...data} continuation={continuation} />;
 }

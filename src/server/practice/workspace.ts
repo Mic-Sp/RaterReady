@@ -1,5 +1,5 @@
 import "server-only";
-import { Prisma, type PrismaClient } from "@prisma/client";
+import { Prisma, type LearningLevel, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { loadPracticeScenario, persistPracticeEvaluation, type PracticeTrack } from "./service";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
@@ -20,7 +20,7 @@ export class PracticeDraftConflict extends Error {
 }
 
 /** Read public catalog metadata for the server-selected track; no draft/unpublished/capstone scenarios are browsable. */
-export async function listPracticeScenarios(db: PrismaClient, filters: { competency?: string; level?: string } = {}, track: PracticeTrack = "GENERALIST") {
+export async function listPracticeScenarios(db: Prisma.TransactionClient, filters: { competency?: string; level?: string } = {}, track: PracticeTrack = "GENERALIST") {
   const parsed = z.object({ competency: z.enum(["G1", "G2", "G3", "G4", "G5", "G6"]).optional(), level: z.enum(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"]).optional() }).parse(filters);
   // Choose the newest published version BEFORE filtering: a superseded version may have other tags.
   // Historical links, saved drafts and grading continue to resolve their own immutable scenario IDs.
@@ -31,25 +31,35 @@ export async function listPracticeScenarios(db: PrismaClient, filters: { compete
     && (!parsed.level || item.difficulty === parsed.level)).sort((a, b) => a.title.localeCompare(b.title));
 }
 
-/** Return only the signed-in learner's Generalist participation markers for the visible catalog. */
-export async function listGeneralistCatalogActivity(db: PrismaClient, candidateId: string, catalog: readonly { id: string; family: { code: string } }[]) {
-  const [submitted, drafts, progress] = await Promise.all([
-    // Family history survives publication of a newer version. Scores and response contents stay out of this projection.
-    db.scenarioFamily.findMany({
-      where: { code: { in: catalog.map((scenario) => scenario.family.code) }, scenarios: { some: {
+/** Match practice participation to the published catalog by family and difficulty across scenario versions. */
+export async function listGeneralistCatalogActivity(db: Prisma.TransactionClient, candidateId: string, catalog: readonly {
+  id: string; difficulty: LearningLevel; family: { code: string };
+}[]) {
+  const [submitted, drafts] = await Promise.all([
+    db.scenario.findMany({
+      where: { family: { code: { in: catalog.map((scenario) => scenario.family.code) } },
         bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true,
-        responses: { some: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST", status: { in: ["SUBMITTED", "FINALIZED"] } } } },
-      } } },
-      select: { code: true },
+        responses: { some: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST", status: { in: ["SUBMITTED", "FINALIZED"] } } } } },
+      distinct: ["familyId", "difficulty"],
+      select: { difficulty: true, family: { select: { code: true } } },
     }),
     db.practiceDraft.findMany({ where: { candidateId, submittedAt: null, scenarioId: { in: catalog.map((scenario) => scenario.id) } }, select: { scenarioId: true } }),
-    db.practiceProgress.findMany({ where: { candidateId, submissionCount: { gt: 0 } }, select: { competency: true }, distinct: ["competency"] }),
   ]);
+  const submittedAtLevel = new Set(submitted.map((item) => `${item.difficulty}:${item.family.code}`));
   return {
-    submittedFamilies: new Set(submitted.map(({ code }) => code)),
+    submittedScenarioIds: new Set(catalog.filter((item) => submittedAtLevel.has(`${item.difficulty}:${item.family.code}`)).map(({ id }) => id)),
     openDrafts: new Set(drafts.map(({ scenarioId }) => scenarioId)),
-    practicedCompetencies: new Set(progress.map(({ competency }) => competency)),
   };
+}
+
+/** Read allowlisted resume metadata for the learner's latest open Generalist draft at this level. */
+export function getLatestPracticeDraft(db: Prisma.TransactionClient, candidateId: string, level: LearningLevel) {
+  return db.practiceDraft.findFirst({
+    where: { candidateId, submittedAt: null, scenario: {
+      bank: "PRACTICE", status: "PUBLISHED", track: "GENERALIST", isSyntheticFixture: true, difficulty: level,
+    } },
+    orderBy: { savedAt: "desc" }, select: { scenarioId: true, scenario: { select: { title: true } } },
+  });
 }
 
 /** Load owned draft/result state within the fixed practice track; only submitted drafts may receive safe feedback. */

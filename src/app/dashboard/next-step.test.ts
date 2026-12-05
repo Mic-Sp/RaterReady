@@ -4,7 +4,7 @@ import { getDashboardNextStep } from "./next-step";
 const beginner = {
   level: "FOUNDATIONS",
   nextLesson: { competency: "G1", number: 1, title: "Understand the task" },
-  remainingPractice: "G2",
+  continuation: { kind: "practice", scenarioId: "scenario-2", level: "FOUNDATIONS" },
   hasReadLesson: false,
   examPassed: false,
   opportunitiesUnlocked: false,
@@ -19,19 +19,21 @@ describe("dashboard next action", () => {
     })).toMatchObject({ stage: "Learn", label: "Resume Lesson 3", href: "/learn/G3?level=ADVANCED" });
   });
 
-  it("points to an unpracticed skill, then exam readiness once all six are practiced even if reading is unfinished", () => {
-    expect(getDashboardNextStep({ ...beginner, nextLesson: undefined })).toMatchObject({
-      stage: "Practice", label: "Continue practice", href: "/practice?competency=G2",
+  it("routes directly to practice or the next level even when early exam access is available", () => {
+    expect(getDashboardNextStep({ ...beginner, exam: "READY", nextLesson: undefined })).toMatchObject({
+      stage: "Practice", label: "Continue practice", href: "/practice/scenario-2",
     });
-    expect(getDashboardNextStep({ ...beginner, remainingPractice: undefined })).toMatchObject({
-      stage: "Qualify", label: "Check exam readiness", href: "/capstone",
+    const continuation = { kind: "advance", level: "FOUNDATIONS", nextLevel: "INTERMEDIATE" } as const;
+    expect(getDashboardNextStep({ ...beginner, exam: "READY", nextLesson: undefined, continuation })).toMatchObject({ stage: "Learn", continuation });
+    expect(getDashboardNextStep({ ...beginner, level: "ADVANCED", nextLesson: undefined, continuation: { kind: "exam" } })).toMatchObject({
+      stage: "Qualify", href: "/capstone",
     });
   });
 
   it("uses actual exam and credential access states before suggesting earlier activities", () => {
-    expect(getDashboardNextStep({ ...beginner, exam: "ACTIVE" }).label).toBe("Resume exam");
-    expect(getDashboardNextStep({ ...beginner, exam: "AWAITING_REVIEW" }).label).toBe("Check exam status");
-    expect(getDashboardNextStep({ ...beginner, examPassed: true }).href).toBe("/capstone");
+    expect(getDashboardNextStep({ ...beginner, exam: "ACTIVE" })).toMatchObject({ label: "Resume exam" });
+    expect(getDashboardNextStep({ ...beginner, exam: "AWAITING_REVIEW" })).toMatchObject({ label: "Check exam status" });
+    expect(getDashboardNextStep({ ...beginner, examPassed: true })).toMatchObject({ href: "/capstone" });
     expect(getDashboardNextStep({ ...beginner, examPassed: true, opportunitiesUnlocked: true })).toMatchObject({
       stage: "Opportunities", href: "/opportunities",
     });

@@ -24,7 +24,7 @@ import type { GradingRuntime } from "../src/server/ai/judges";
 import type { WrittenInput } from "../src/server/ai/written-contract";
 import type { CapstoneDraftResponse } from "../src/lib/capstone-responses";
 import { loadPracticeScenario, submitPracticeEvaluation } from "../src/server/practice/service";
-import { listPracticeScenarios, loadPracticeWorkspace, saveOrSubmitPractice } from "../src/server/practice/workspace";
+import { getLatestPracticeDraft, listPracticeScenarios, loadPracticeWorkspace, saveOrSubmitPractice } from "../src/server/practice/workspace";
 import { seedSyntheticData } from "./seed-data";
 import { curatedOpportunityFixtures } from "./opportunity-fixtures";
 import { submitGradingAppeal, resolveGradingAppeal, inspectAdminAppeal, listAdminAppeals } from "../src/server/appeals/service";
@@ -1061,7 +1061,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await expect(saveOrSubmitPractice(prisma, candidateId, { ...data, revision: 1, scratchpad: "must not persist" }, false)).rejects.toThrow();
     expect(await prisma.assessmentAttempt.count({ where: { candidateId } })).toBe(attemptsBefore);
     expect((await getLearningSnapshot(prisma, candidateId)).practiceProgress).toEqual(before.practiceProgress);
-    expect((await getLearningSnapshot(prisma, candidateId)).practiceDrafts[0]?.scenarioId).toBe(scenario.id);
+    expect((await getLatestPracticeDraft(prisma, candidateId, scenario.difficulty))?.scenarioId).toBe(scenario.id);
+    expect((await getLatestPracticeDraft(prisma, candidateId, "FOUNDATIONS"))?.scenarioId).not.toBe(scenario.id);
   });
 
   it("submits approved ties atomically, permits retries and preserves progress across learning levels", async () => {

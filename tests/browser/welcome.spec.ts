@@ -56,7 +56,9 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     await page.getByRole("group", { name: /^1\./ }).getByRole("radio").first().check();
     await page.getByRole("link", { name: "Skip the check-in and choose any level", exact: true }).click();
     await expect(page).toHaveURL("/onboarding#direct-path-heading");
-    expect(await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, include: { moduleProgress: true, practiceProgress: true, diagnostic: true } })).toEqual(before);
+    const afterSkipping = await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, include: { moduleProgress: true, practiceProgress: true, diagnostic: true } });
+    // Visiting a page can update last-active telemetry while leaving the learner’s choices and progress intact.
+    expect(afterSkipping).toEqual({ ...before, lastActiveAt: afterSkipping.lastActiveAt });
     await page.goto("/welcome");
     // Practice access does not require the welcome check-in or a starting-level choice.
     await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Practice", exact: true }).click();

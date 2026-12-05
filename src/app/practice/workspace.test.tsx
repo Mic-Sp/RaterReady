@@ -13,6 +13,7 @@ import { assessmentRubricTitles, labelEvidenceSources } from "../../lib/assessme
 
 const mocks = vi.hoisted(() => ({ generalist: vi.fn(), technical: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("../learning/actions", () => ({ advanceLearningLevel: vi.fn() }));
 vi.mock("./actions", () => ({ updatePractice: mocks.generalist, updateTechnicalPreview: mocks.technical }));
 type Data = Awaited<ReturnType<typeof loadPracticeWorkspace>>;
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireCandidate } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
+import { getActiveLevelContinuation } from "../../server/learning/progression";
 import { loadPracticeScenario, type PracticeTrack } from "../../server/practice/service";
 import { practiceDraftSchema, PracticeDraftConflict, saveOrSubmitPractice } from "../../server/practice/workspace";
 import { PracticeEvaluationError } from "../../server/domain/practice-scoring";
@@ -51,8 +52,12 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     if (Object.keys(fieldErrors).length) return { ...previous, sequence, values, result: undefined, fieldErrors, error: "Complete the highlighted evaluation fields, or save a partial draft." };
     // Reset is a CAS-protected empty draft save. It clears the submitted marker, never completed progress or past attempts.
     const saved = await saveOrSubmitPractice(prisma, user.id, data.data, intent === "submit", track);
+    // The submission has committed. A recommendation lookup failure must never report the save as failed.
+    const continuation = saved.submittedAt && track === "GENERALIST"
+      ? await getActiveLevelContinuation(prisma, user.id).catch(() => undefined)
+      : undefined;
     revalidatePath("/dashboard"); revalidatePath(track === "GENERALIST" ? "/practice" : "/technical-preview");
-    return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent,
+    return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent, ...(continuation ? { continuation } : {}),
       message: intent === "reset" ? "New practice attempt ready. All evaluation inputs are clear; completed practice remains saved."
         : intent === "save" ? "Draft saved on the server. No evaluation was submitted." : "Practice submitted. Your feedback is ready.",
       ...(saved.result ? { result: saved.result } : {}) };

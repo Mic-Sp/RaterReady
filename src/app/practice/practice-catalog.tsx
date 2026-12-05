@@ -2,24 +2,32 @@
 
 import { CompetencyTag } from "../components/icon-badge";
 
+import Link from "next/link";
+import { nextUnpracticedScenario, type LevelContinuation } from "../../lib/learning-progression";
 import { useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Competency, LearningLevel } from "@prisma/client";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { LearningCard } from "../components/learning-card";
+import { LevelContinuationAction } from "../components/level-continuation";
 import { StatusBadge } from "../components/status-badge";
 import { practiceDifficulties, type PracticeCard } from "./catalog-guidance";
 
 const statusTones = { New: "neutral", Practiced: "success", Retry: "pending" } as const;
 
 /** Filter only the authorized catalog projection and keep the URL shareable without losing keyboard focus. */
-export function PracticeCatalog({ cards }: { cards: PracticeCard[] }) {
+export function PracticeCatalog({ cards, activeLevel, continuation }: {
+  cards: PracticeCard[]; activeLevel: LearningLevel; continuation?: LevelContinuation;
+}) {
   const params = useSearchParams();
   const competency = params.get("competency") ?? "";
-  const level = params.get("level") ?? "";
+  const level = params.get("level") || activeLevel;
   const firstFilter = useRef<HTMLSelectElement>(null);
   const matches = cards.filter((card) => (!competency || card.competencies.includes(competency as Competency))
-    && (!level || card.difficulty === level));
+    && (level === "ALL" || card.difficulty === level));
+  // Intentional browsing can change the list. Guidance still follows the learner's active level.
+  const recommendation = nextUnpracticedScenario(matches.filter((card) => card.status === "New"), activeLevel, new Set());
+  const completedPractice = !competency && (level === activeLevel || level === "ALL") && continuation;
 
   function changeFilter(name: "competency" | "level", value: string) {
     // Merge changes against the current URL, even if the first selection has not re-rendered yet.
@@ -30,6 +38,18 @@ export function PracticeCatalog({ cards }: { cards: PracticeCard[] }) {
   }
 
   return <>
+    {(recommendation || completedPractice) && <section className="practice-recommendation" aria-labelledby="practice-recommendation-heading">
+      <h2 id="practice-recommendation-heading">Recommended next</h2>
+      {recommendation ? <>
+        <p className="field-hint">Your next unpracticed {practiceDifficulties[activeLevel]} scenario</p>
+        <p><strong>{recommendation.title}</strong></p>
+        <p>{recommendation.summary}</p>
+        <Link href={`/practice/${recommendation.id}`} className="primary-button button-link">Open recommended scenario</Link>
+      </> : completedPractice && <>
+        <p>You submitted every {practiceDifficulties[activeLevel]} practice scenario.</p>
+        <LevelContinuationAction continuation={completedPractice} />
+      </>}
+    </section>}
     <fieldset className="practice-filters" aria-describedby="practice-filter-hint">
       <legend className="sr-only">Filter scenarios</legend>
       <div className="form-field">
@@ -42,13 +62,13 @@ export function PracticeCatalog({ cards }: { cards: PracticeCard[] }) {
       <div className="form-field">
         <label htmlFor="level-filter">Scenario difficulty</label>
         <select id="level-filter" name="level" value={level} onChange={(event) => changeFilter("level", event.target.value)}>
-          <option value="">All levels</option>
+          <option value="ALL">All levels</option>
           {(Object.keys(practiceDifficulties) as LearningLevel[]).map((difficulty) => (
             <option key={difficulty} value={difficulty}>{practiceDifficulties[difficulty]}</option>
           ))}
         </select>
       </div>
-      {(competency || level) && <button type="button" className="text-button practice-clear" onClick={() => {
+      {(competency || level !== activeLevel) && <button type="button" className="text-button practice-clear" onClick={() => {
         firstFilter.current?.focus();
         window.history.replaceState(null, "", "/practice");
       }}>Clear filters</button>}

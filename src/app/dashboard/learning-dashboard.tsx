@@ -1,3 +1,5 @@
+import { LevelContinuationAction } from "../components/level-continuation";
+import type { LevelContinuation } from "../../lib/learning-progression";
 import { IconHeading, CompetencyTag } from "../components/icon-badge";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import Link from "next/link";
@@ -39,11 +41,13 @@ const examStatus = {
 } satisfies Record<CapstoneReadiness["kind"], string>;
 
 /** Present saved reading, practice and exam progress without treating suggestions as prerequisites. */
-export function LearningDashboard({ user, profile, notice, readingSummary, readiness, credentials = [], opportunities }: {
+export function LearningDashboard({ user, profile, notice, readingSummary, continuation, activeDraft, readiness, credentials = [], opportunities }: {
   user: AuthIdentity;
   profile: Awaited<ReturnType<typeof getLearningSnapshot>>;
   notice?: string;
   readingSummary?: string;
+  continuation: LevelContinuation;
+  activeDraft: { scenarioId: string; scenario: { title: string } } | null;
   readiness?: CapstoneReadiness;
   credentials?: CandidateCredential[];
   opportunities?: Pick<Awaited<ReturnType<typeof getCandidateOpportunities>>, "unlocked" | "reason">;
@@ -53,13 +57,14 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
   const unread = profile.curriculum[unreadIndex];
   const readingComplete = profile.curriculum.length > 0 && !unread;
   const level = learningLevels.find((item) => item.code === profile.selectedLevel)!;
-  const practiceAreas = new Set(profile.practiceProgress.map((item) => item.competency));
+  const levelPractice = profile.practiceProgress.filter((item) => item.level === profile.selectedLevel);
+  const practiceAreas = new Set(levelPractice.map((item) => item.competency));
   const remainingPractice = competencies.find((item) => !practiceAreas.has(item.code))?.code;
   const examPassed = Boolean(opportunities?.unlocked || opportunities?.reason === "ACTIVE_CREDENTIAL_REQUIRED" || readiness?.latestFinalized?.passed);
   const next = getDashboardNextStep({
     level: profile.selectedLevel,
     nextLesson: unread && { competency: unread.competency, title: unread.title, number: unreadIndex + 1 },
-    remainingPractice,
+    continuation,
     hasReadLesson: completed.size > 0,
     exam: readiness?.kind,
     examPassed,
@@ -82,12 +87,12 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
     <p className="progress-metric">{practiceAreas.size} of 6 competency areas practiced</p>
     <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
     <p>{remainingPractice ? "Send a practice submission to check off a skill area." : "You’ve submitted practice in all six skill areas."} You can revisit any exercise.</p>
-    {profile.practiceDrafts[0] && <p><Link href={`/practice/${profile.practiceDrafts[0].scenarioId}`} className="inline-link">Open saved draft: <SyntheticText rebrand>{catalogHeading(profile.practiceDrafts[0].scenario.title)}</SyntheticText></Link></p>}
-    <Link href="/practice" className="inline-link">Browse all Generalist practice scenarios</Link>
+    {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="inline-link">Open saved draft: <SyntheticText rebrand>{catalogHeading(activeDraft.scenario.title)}</SyntheticText></Link></p>}
+    <Link href="/practice?level=ALL" className="inline-link">Browse all Generalist practice scenarios</Link>
     <ul className="competency-grid learning-card-grid" role="list">{competencies.map(({ code }) => {
-      const submissions = profile.practiceProgress.filter((item) => item.competency === code).reduce((sum, item) => sum + item.submissionCount, 0);
+      const submissions = levelPractice.filter((item) => item.competency === code).reduce((sum, item) => sum + item.submissionCount, 0);
       return <li key={code}><LearningCard headingId={`practice-area-${code}`} headingLevel={3} title={generalistPracticeCompetencies[code]}
-        metadata={<CompetencyTag codes={[code]}>{code} · All levels</CompetencyTag>} summary={<p>{competencySummaries[code]}</p>}
+        metadata={<CompetencyTag codes={[code]}>{code} · {level.title}</CompetencyTag>} summary={<p>{competencySummaries[code]}</p>}
         detail={submissions ? `${submissions} practice ${submissions === 1 ? "submission" : "submissions"}` : "Ready to try"}
         href={`/practice?competency=${code}`} action={`Practice ${code}`} /></li>;
     })}</ul>
@@ -109,7 +114,9 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
         </li>)}
       </ol>
       <p>{next.description}</p>
-      <Link href={next.href} className="primary-button button-link">{next.label}</Link>
+      {"continuation" in next
+        ? <LevelContinuationAction continuation={next.continuation} />
+        : <Link href={next.href} className="primary-button button-link">{next.label}</Link>}
     </section>
 
     <div className="dashboard-grid">
@@ -134,10 +141,10 @@ export function LearningDashboard({ user, profile, notice, readingSummary, readi
       <section className="learning-section readiness-card" aria-labelledby="readiness-heading">
         <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam readiness</IconHeading>
         <p className="track-subtitle">{trackSubtitles.exam}</p>
-        <p><strong>{readiness ? examStatus[readiness.kind] : "Not yet assessed"}</strong></p>
+        <p><strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examStatus[readiness.kind] : "Not yet assessed"}</strong></p>
         {readiness?.latestFinalized && <p>Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View score and feedback</Link></p>}
         {readiness?.cooldownUntil && <p>Next attempt available after <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
-        <p>Review the practice and timing requirements before starting.</p>
+        <p>{continuation.kind === "exam" ? "Review the practice and timing requirements before starting." : "The guided path recommends the exam after Advanced lessons and practice."}</p>
         <Link href="/capstone" className="secondary-button button-link">View exam readiness</Link>
       </section>
       <section className="learning-section" aria-labelledby="opportunity-access-heading">

@@ -78,7 +78,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         {!completed && <form action={markLessonComplete}>
           <input type="hidden" name="level" value={lesson.level} /><input type="hidden" name="competency" value={lesson.competency} />
           <button type="submit" className="primary-button">
-            {next ? <>Complete &amp; continue <span aria-hidden="true">→</span></> : "Complete & return to dashboard"}
+            Complete &amp; continue <span aria-hidden="true">→</span>
           </button>
         </form>}
         {next && <Link href={`/learn/${next.competency}?level=${lesson.level}`} className={`${completed ? "primary-button" : "secondary-button"} button-link`}>
@@ -91,8 +91,8 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
     <section className="learning-section lesson-practice-card" aria-labelledby="related-practice-heading">
       <div className="learning-section-title"><h2 id="related-practice-heading">Related Generalist practice</h2><DemoBadge /></div>
       <p>Try {generalistPracticeCompetencies[primarySkill].toLowerCase()} in an exercise you can repeat at your own pace.</p>
-      <Link href={`/practice?competency=${primarySkill}`} className="secondary-button button-link">Practice this skill</Link>
-      {otherSkills.length > 0 && <ul>{otherSkills.map((code) => <li key={code}><Link href={`/practice?competency=${code}`} className="inline-link">Practice {code} · {generalistPracticeCompetencies[code]}</Link></li>)}</ul>}
+      <Link href={`/practice?competency=${primarySkill}&level=${lesson.level}`} className="secondary-button button-link">Practice this skill</Link>
+      {otherSkills.length > 0 && <ul>{otherSkills.map((code) => <li key={code}><Link href={`/practice?competency=${code}&level=${lesson.level}`} className="inline-link">Practice {code} · {generalistPracticeCompetencies[code]}</Link></li>)}</ul>}
       {relatedScenarios.length > 0 && <ul>{relatedScenarios.map((scenario) => <li key={scenario.id}>
         <Link href={`/practice/${scenario.id}`} className="inline-link">Open practice: <SyntheticText rebrand>{catalogHeading(scenario.title)}</SyntheticText> · {learningLevels.find((item) => item.code === scenario.difficulty)?.title}</Link>
       </li>)}</ul>}

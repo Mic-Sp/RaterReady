@@ -1,5 +1,4 @@
 import type { Competency, LearningLevel } from "@prisma/client";
-import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { catalogHeading } from "../../lib/catalog-presentation";
 
 export const practiceDifficulties = { FOUNDATIONS: "Foundations", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced" } satisfies Record<LearningLevel, string>;
@@ -26,16 +25,16 @@ const practiceSummaries: Readonly<Record<string, string>> = {
 };
 
 type Scenario = { id: string; family: { code: string }; title: string; difficulty: LearningLevel; competencies: Competency[] };
-type Activity = { submittedFamilies: ReadonlySet<string>; openDrafts: ReadonlySet<string>; practicedCompetencies: ReadonlySet<Competency> };
+type Activity = { submittedScenarioIds: ReadonlySet<string>; openDrafts: ReadonlySet<string> };
 export type PracticeCard = Pick<Scenario, "id" | "difficulty" | "competencies"> & {
   title: string; summary: string; status: "New" | "Practiced" | "Retry";
 };
 
-/** Build display-only practice cards and suggest the first unpracticed competency, starting with the easiest matching scenario. */
+/** Build display-only practice cards using level-matched history. */
 export function buildPracticeCatalog(scenarios: readonly Scenario[], activity: Activity) {
   const cards = scenarios.map((scenario): PracticeCard => {
     const title = catalogHeading(scenario.title);
-    const submitted = activity.submittedFamilies.has(scenario.family.code);
+    const submitted = activity.submittedScenarioIds.has(scenario.id);
     return {
       id: scenario.id, difficulty: scenario.difficulty, competencies: scenario.competencies, title,
       summary: practiceSummaries[scenario.family.code] ?? `Compare two responses to the “${title}” task using the provided rubric.`,
@@ -43,10 +42,5 @@ export function buildPracticeCatalog(scenarios: readonly Scenario[], activity: A
     };
   }).sort((a, b) => difficultyOrder[a.difficulty] - difficultyOrder[b.difficulty] || a.title.localeCompare(b.title));
 
-  const nextCompetency = (Object.keys(generalistPracticeCompetencies) as Competency[]).find((code) =>
-    !activity.practicedCompetencies.has(code) && cards.some((card) => card.competencies.includes(code)));
-  const recommendation = (nextCompetency && cards.find((card) => card.competencies.includes(nextCompetency)))
-    ?? cards.find((card) => card.difficulty === "FOUNDATIONS" && card.status === "New")
-    ?? cards.find((card) => card.difficulty === "FOUNDATIONS") ?? cards[0];
-  return { cards, recommendation, nextCompetency };
+  return cards;
 }

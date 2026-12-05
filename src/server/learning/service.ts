@@ -11,9 +11,6 @@ export const competencySchema = z.enum(["G1", "G2", "G3", "G4", "G5", "G6"]);
 export async function getLearningSnapshot(db: PrismaClient, candidateId: string) {
   const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, include: {
     moduleProgress: true, diagnostic: true, practiceProgress: true,
-    // Resume metadata is allowlisted too: nested raw scenario rows would expose secure JSON.
-    practiceDrafts: { where: { submittedAt: null, scenario: { bank: "PRACTICE", status: "PUBLISHED", track: "GENERALIST", isSyntheticFixture: true } },
-      orderBy: { savedAt: "desc" }, take: 1, select: { scenarioId: true, savedAt: true, scenario: { select: { title: true } } } },
   } });
   return { ...profile, curriculum: await getCurriculumLessons(db, profile.selectedLevel) };
 }

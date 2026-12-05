@@ -1,5 +1,7 @@
 "use client";
 
+import { LevelContinuationAction } from "../components/level-continuation";
+import type { LevelContinuation } from "../../lib/learning-progression";
 import { CompetencyTag, IconHeading, competencyIcon } from "../components/icon-badge";
 
 import { ResearchDrawer } from "../components/research-drawer";
@@ -21,7 +23,7 @@ import { WorkspaceBar } from "../components/workspace-bar";
 import { StatusBadge } from "../components/status-badge";
 import { catalogHeading } from "../../lib/catalog-presentation";
 import { syntheticBody } from "../../lib/synthetic-presentation";
-import { practiceLessonSlots } from "../../lib/learning-content";
+import { learningLevels, practiceLessonSlots } from "../../lib/learning-content";
 import { TechnicalReference } from "../technical-preview/technical-reference";
 
 type WorkspaceData = Awaited<ReturnType<typeof loadPracticeWorkspace>>;
@@ -45,7 +47,7 @@ function openLearningReference() {
  * Accessible A/B workspace: identical DOM reading order at every width, named response
  * regions, grouped native controls, and a polite state region. Only the safe DTO enters this client.
  */
-export function PracticeWorkspace({ scenario, draft, result: savedResult }: WorkspaceData) {
+export function PracticeWorkspace({ scenario, draft, result: savedResult, continuation }: WorkspaceData & { continuation?: LevelContinuation }) {
   const technical = scenario.track === "TECHNICAL_PREVIEW";
   const headingTitle = (syntheticBody(scenario.title) ?? scenario.title).trim() || "Practice scenario";
   const competencyCodes = scenario.competencies.map(({ code }) => code);
@@ -55,7 +57,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
     sequence: 0, revision: draft?.revision ?? 0, savedAt: draft?.savedAt ?? null, submittedAt: draft?.submittedAt ?? null,
     message: draft?.submittedAt ? "Your submitted practice results are loaded. Start a new attempt when you are ready." : draft ? "Your server-saved draft is loaded." : "No saved draft yet.",
     values: { judgment: draft?.judgment, rubricSelections: draft?.rubricSelections ?? {}, verifiedSourceIds: draft?.verifiedSourceIds ?? [], writtenJustification: draft?.writtenJustification ?? "" },
-    result: savedResult,
+    result: savedResult, continuation,
   };
   const [state, action, pending] = useActionState(technical ? updateTechnicalPreview : updatePractice, initial);
   const [editedSequence, setEditedSequence] = useState<number | null>(null);
@@ -65,6 +67,8 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
   // A trusted submission acknowledgment replaces the editable form. Only a successful explicit reset reopens it.
   const showResults = state.submittedAt !== null;
   const result = state.result;
+  const next = state.continuation;
+  const practiceLevel = next?.kind === "practice" ? learningLevels.find(({ code }) => code === next.level)?.title : undefined;
 
   useEffect(() => {
     if (state.sequence === 0) return;
@@ -157,6 +161,13 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult }: Work
       {technical ? <button type="button" className="text-button" onClick={openLearningReference}>Review {scenario.competencies[0].code} · {scenario.competencies[0].title}</button>
         : <p><SyntheticText>Review a competency reference: </SyntheticText>{scenario.competencies.map((item) => <Link key={item.code} href={`/learn/${practiceLessonSlots[item.code]}`}><SyntheticText>{item.code}</SyntheticText> </Link>)}</p>}
       </>}
+      {!technical && next && <section className="learning-section" aria-labelledby="practice-next-heading">
+        <h3 id="practice-next-heading">What’s next</h3>
+        {next.kind === "advance" && <p>You completed this level’s lessons and practice. Continue at the next level when you’re ready.</p>}
+        {next.kind === "exam" && <p>You completed Advanced lessons and practice. Check your readiness for the timed exam.</p>}
+        {practiceLevel && <p>Continue with your next unpracticed scenario in {practiceLevel}.</p>}
+        <LevelContinuationAction continuation={next} practiceLabel="Next practice scenario" />
+      </section>}
       {/* Reset uses the acknowledged revision; a stale/failed reset retains this locked result and its feedback. */}
       <form action={action} aria-busy={pending}>
         <input type="hidden" name="scenarioId" value={scenario.id} /><input type="hidden" name="scenarioVersion" value={scenario.version} />
