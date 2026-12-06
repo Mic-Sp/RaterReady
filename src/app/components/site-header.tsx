@@ -21,22 +21,28 @@ export function SiteHeader({ children }: { children: ReactNode }) {
     measure();
     window.addEventListener("resize", measure);
 
-    let keyboardFocus = true;
+    let keyboardFocus = false;
     const fromKeyboard = () => { keyboardFocus = true; };
-    const fromPointer = () => { keyboardFocus = false; };
+    const clearKeyboardFocus = () => { keyboardFocus = false; };
+    // Browsers can dispatch focusin for the old element when a tab becomes active again.
+    const onVisibilityChange = () => { if (document.hidden) clearKeyboardFocus(); };
     // Native Tab can leave an in-viewport control behind either sticky surface.
     const revealFocus = (event: FocusEvent) => {
       if (keyboardFocus && event.target instanceof HTMLElement) revealPageFocus(event.target);
     };
     document.addEventListener("keydown", fromKeyboard, true);
-    document.addEventListener("pointerdown", fromPointer, true);
+    document.addEventListener("pointerdown", clearKeyboardFocus, true);
+    window.addEventListener("blur", clearKeyboardFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     document.addEventListener("focusin", revealFocus);
 
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
       document.removeEventListener("keydown", fromKeyboard, true);
-      document.removeEventListener("pointerdown", fromPointer, true);
+      document.removeEventListener("pointerdown", clearKeyboardFocus, true);
+      window.removeEventListener("blur", clearKeyboardFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       document.removeEventListener("focusin", revealFocus);
       root.style.removeProperty("--site-sticky-height");
     };
