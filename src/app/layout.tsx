@@ -11,6 +11,7 @@ import { FeedbackWidget } from "./components/feedback-widget";
 import { themeBootstrap } from "./components/theme-preference";
 import { SiteHeader } from "./components/site-header";
 import { ThemeSwitcher } from "./components/theme-switcher";
+import { ProductWalkthrough } from "./components/product-walkthrough";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "RaterReady", description: "Independent AI evaluation training in early access, with labeled synthetic demonstrations.", robots: { index: false, follow: false } };
@@ -44,7 +45,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 </div>
                 {!user && <span className="role-badge">Closed Alpha</span>}
                 {operator && <span className="operator-mode">Operator Console</span>}
-                <ThemeSwitcher />
+                <div className="header-tools">
+                  <ThemeSwitcher />
+                  <ProductWalkthrough />
+                </div>
               </div>
               {user && <AuthenticatedNavigation user={user} />}
             </div>

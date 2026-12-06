@@ -105,7 +105,8 @@ html { scroll-padding-top: calc(var(--site-sticky-height, 0px) + .5rem); }
 .site-frame .app-shell > main { margin-top: 1rem; }
 .brand-lockup { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
 .brand-tagline { display: block; padding-inline-start: 3.15rem; color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: normal; }
-.theme-switcher, .account-action {
+.header-tools { display: flex; align-items: center; gap: .4rem; }
+.theme-switcher, .account-action, .walkthrough-trigger, .walkthrough-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -118,9 +119,14 @@ html { scroll-padding-top: calc(var(--site-sticky-height, 0px) + .5rem); }
   font-size: .875rem;
   text-decoration: none;
 }
-.theme-switcher { min-width: 44px; padding: .45rem; }
+.theme-switcher, .walkthrough-close, .walkthrough-trigger { min-width: 44px; padding: .45rem; }
 .theme-switcher[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-hover); }
-.theme-switcher:hover, .account-action:hover { background: var(--surface-muted); border-color: var(--accent); }
+.theme-switcher:hover, .account-action:hover, .walkthrough-trigger:hover, .walkthrough-close:hover { background: var(--surface-muted); border-color: var(--accent); }
+.walkthrough-trigger { gap: .35rem; padding-block: 0; }
+.walkthrough-trigger-label { display: none; }
+@media (min-width: 72rem) {
+  :is(.authenticated-shell, .site-frame:has(.public-landing-page, .public-auth-page, .verification-page)) .walkthrough-trigger-label { display: inline; white-space: nowrap; }
+}
 .navigation-chrome > *, .navigation-identity > * { min-width: 0; }
 .authenticated-navigation { display: contents; }
 .authenticated-navigation > nav { padding-top: .4rem; border-top: 1px solid var(--nav-line); }
@@ -945,12 +951,35 @@ html:has(.workspace-status-bar) { scroll-padding-top: calc(var(--site-sticky-hei
 .feedback-corner button, .feedback-actions button { width: auto; }
 .feedback-corner button { background: var(--surface-card); box-shadow: var(--shadow-md); }
 .feedback-corner button:hover { border-color: var(--accent); background: var(--surface-indigo); }
-.feedback-dialog { margin: auto; width: min(30rem, calc(100% - 2rem)); max-height: 88dvh; overflow-y: auto; background: var(--surface-card); color: var(--ink); padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-md); }
-.feedback-dialog::backdrop { background: var(--overlay); }
+.feedback-dialog, .product-walkthrough { margin: auto; width: min(30rem, calc(100% - 2rem)); max-height: 88dvh; overflow-y: auto; background: var(--surface-card); color: var(--ink); padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-md); }
+.feedback-dialog::backdrop, .product-walkthrough::backdrop { background: var(--overlay); }
 .feedback-dialog form { display: grid; gap: 1rem; }
 .feedback-dialog h2 { font-size: 1.35rem; font-weight: 700; }
 .feedback-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
 .feedback-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.product-walkthrough { width: min(35rem, calc(100% - 1.25rem)); overscroll-behavior: contain; scroll-padding-block: .65rem; }
+.walkthrough-heading { display: flex; align-items: flex-start; gap: .75rem; justify-content: space-between; }
+.walkthrough-heading h2, .walkthrough-stage h3 { font-weight: 750; line-height: 1.25; }
+.walkthrough-heading h2 { font-size: 1.45rem; }
+.walkthrough-stage h3 { font-size: 1.25rem; margin-block: .2rem .45rem; }
+.walkthrough-close { flex: none; }
+.walkthrough-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-block: 1rem; }
+.walkthrough-steps button {
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 0 .35rem; align-items: center; width: 100%; min-height: 44px;
+  padding: .35rem .2rem; border: 1px solid var(--border); border-radius: .5rem; color: var(--ink); background: var(--surface);
+  font-size: .875rem; line-height: 1.3;
+}
+.walkthrough-steps button:hover { background: var(--surface-muted); border-color: var(--accent); }
+.walkthrough-steps button[aria-current="step"] {
+  box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); background: var(--surface-indigo); color: var(--accent-hover); font-weight: 750;
+}
+.walkthrough-stage { padding: .85rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface-muted); }
+.walkthrough-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.walkthrough-actions button { width: auto; max-width: 100%; min-height: 44px; padding: .45rem .9rem; }
+@media (max-width: 30rem) {
+  .walkthrough-step-label { display: none; }
+}
 
 .credential-copy-status { overflow-wrap: anywhere; }
 .credential-copy-status:empty { margin: 0; }

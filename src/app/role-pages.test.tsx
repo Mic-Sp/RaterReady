@@ -125,6 +125,8 @@ describe("protected role-routing shell", () => {
     const html = renderToStaticMarkup(await RootLayout({ children: <h1>Sign in</h1> }));
     expect(html).toMatch(/<head><script>[\s\S]*prefers-color-scheme[\s\S]*<\/script><\/head><body>/);
     expect(html.match(/class="theme-switcher"/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="How it works"');
+    expect(html).toContain('class="product-walkthrough"');
     expect(html).toContain('aria-label="Switch to dark theme"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('<span class="role-badge">Closed Alpha</span>');
