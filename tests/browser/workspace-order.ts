@@ -20,7 +20,7 @@ export async function expectSourceFirst(page: Page, evidence: string, rubric: st
     expect(section.width).toBeCloseTo(task.width, 0);
   }
 
-  await expect(region(evidence).getByRole("button", { name: "Fact-Check & Research", exact: true })).toBeVisible();
+  await expect(region(evidence).getByRole("button", { name: "Verify Claims (Live Web Check)", exact: true })).toBeVisible();
   const wide = await page.evaluate(() => matchMedia("(min-width: 48rem)").matches);
   for (const [left, right] of [[evidence, rubric], ["Response A", "Response B"]]) {
     const first = (await region(left).boundingBox())!;

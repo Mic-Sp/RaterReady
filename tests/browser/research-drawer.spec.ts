@@ -15,8 +15,10 @@ test("practice and Workflow Skills Lab teach operators and display accessible in
     const practicePath = page.url();
     for (const path of [practicePath, "/workflow-lab"]) {
       await page.goto(path);
-      await page.getByRole("button", { name: "Fact-Check & Research" }).click();
-      const drawer = page.getByRole("dialog", { name: "Fact-Check & Research" });
+      const trigger = page.getByRole("button", { name: "Verify Claims (Live Web Check)", exact: true });
+      await expect(trigger.locator('svg[aria-hidden="true"]')).toBeVisible();
+      await trigger.press("Enter");
+      const drawer = page.getByRole("dialog", { name: "Verify Claims (Live Web Check)" });
       const query = drawer.getByLabel("Web search terms");
       const search = drawer.getByRole("button", { name: "Search for verification sources", exact: true });
       const chips = drawer.getByRole("group", { name: "Insert a search operator" });
@@ -55,7 +57,7 @@ test("practice and Workflow Skills Lab teach operators and display accessible in
         expect((await new AxeBuilder({ page }).include(".research-drawer").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
       }
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("button", { name: "Fact-Check & Research" })).toBeFocused();
+      await expect(trigger).toBeFocused();
     }
   } finally { await db.$disconnect(); }
 });

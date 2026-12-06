@@ -14,20 +14,11 @@ export function WorkspaceBar({ title, metadata, status, reference }: { title: st
     measure();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     observer?.observe(element); window.addEventListener("resize", measure);
-    // A wrapping toolbar must not obscure keyboard focus (including at 200% text).
-    // Only later page controls are adjusted; backward navigation to the site header stays native.
-    const revealFocus = (event: FocusEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement) || element.contains(target)) return;
-      if (disclosure.current) disclosure.current.open = false;
-      const bounds = element.getBoundingClientRect();
-      if (!target.closest("dialog[open]") && bounds.height > 0 && bounds.top <= parseFloat(getComputedStyle(element).top) + 1 && element.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
-        const focused = target.getBoundingClientRect();
-        if (focused.top < bounds.bottom + 12) window.scrollBy({ top: focused.top - bounds.bottom - 12, behavior: "instant" });
-      }
+    const closeReference = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement && !element.contains(event.target) && disclosure.current) disclosure.current.open = false;
     };
-    document.addEventListener("focusin", revealFocus);
-    return () => { observer?.disconnect(); window.removeEventListener("resize", measure); document.removeEventListener("focusin", revealFocus); document.documentElement.style.removeProperty("--workspace-sticky-height"); };
+    document.addEventListener("focusin", closeReference);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", measure); document.removeEventListener("focusin", closeReference); document.documentElement.style.removeProperty("--workspace-sticky-height"); };
   }, []);
   return <section ref={bar} className="workspace-status-bar" aria-label="Evaluation workspace status">
     <div className="workspace-bar-context"><p className="workspace-bar-title" title={title}><SyntheticText rebrand>{title}</SyntheticText></p><div className="workspace-bar-meta">{metadata}</div></div>

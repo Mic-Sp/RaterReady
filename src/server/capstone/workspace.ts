@@ -14,6 +14,7 @@ import { credentialPrivateSelect, credentialPrivateView } from "../credentials/p
 import { appealSelect, appealOrder, appealView } from "../appeals/projection";
 import { effectiveResult } from "../domain/effective-result";
 import { assessmentRubricTitles, labelEvidenceSources } from "../../lib/assessment-presentation";
+import { evaluationInputIssue, type EvaluationInputIssue } from "../../lib/evaluation-input";
 
 const idSchema = z.string().min(1).max(100);
 const metaSelect = {
@@ -43,7 +44,7 @@ export type CapstoneSnapshot = { id: string; status: string; revision: number; s
   writtenGrading?: "QUEUED" | "EVALUATING" | "AWAITING_OWNER_REVIEW" | "NOT_STARTED" };
 export type CapstoneWorkspace = { snapshot: CapstoneSnapshot; slots: Awaited<ReturnType<typeof loadPublicSlots>> };
 export type CapstoneMutationCode = "SAVED" | "SUBMITTED" | "CONFLICT" | "EXPIRED" | "LOCKED" | "INCOMPLETE" | "INVALID" | "CONFIRMATION" | "UNAVAILABLE";
-export type CapstoneMutationResult = { ok: boolean; code: CapstoneMutationCode; snapshot: CapstoneSnapshot | null; incompletePositions?: number[] };
+export type CapstoneMutationResult = { ok: boolean; code: CapstoneMutationCode; snapshot: CapstoneSnapshot | null; incompletePositions?: number[]; inputIssue?: EvaluationInputIssue };
 
 /** Unknown/other-owned/unpinned attempts share one unavailable behavior and cannot disclose scenario content. */
 export class CapstoneWorkspaceError extends Error { constructor() { super("This capstone attempt is unavailable."); this.name = "CapstoneWorkspaceError"; } }
@@ -130,11 +131,14 @@ const saveSchema = z.object({ attemptId: idSchema, revision: z.number().int().no
 const submitSchema = z.object({ attemptId: idSchema, revision: z.number().int().nonnegative(), confirmed: z.literal(true), integrity: integrityReport.optional().catch(undefined) }).strict();
 
 /** Validate membership using only public controls; partial saves may omit judgments/ratings, but cannot inject criteria, sources or extra prose. */
-function validDrafts(drafts: CapstoneDraftResponse[], slots: CapstoneWorkspace["slots"]): boolean {
-  return drafts.every((r, index) => r.position === index + 1 && r.position === slots[index].position
-    && Object.keys(r.rubricSelections).every((id) => slots[index].rubric.criteria.some((c) => c.id === id))
-    && r.verifiedSourceIds.every((id) => slots[index].evidence.some((s) => s.id === id))
-    && (slots[index].writtenPrompt !== null || r.writtenJustification === ""));
+function draftInputIssue(drafts: CapstoneDraftResponse[], slots: CapstoneWorkspace["slots"]): EvaluationInputIssue | undefined {
+  for (const [index, draft] of drafts.entries()) {
+    const slot = slots[index];
+    if (draft.position !== index + 1 || draft.position !== slot.position) return "format";
+    if (Object.keys(draft.rubricSelections).some((id) => !slot.rubric.criteria.some((criterion) => criterion.id === id))
+      || draft.verifiedSourceIds.some((id) => !slot.evidence.some((source) => source.id === id))) return "unsupported-choice";
+    if (slot.writtenPrompt === null && draft.writtenJustification !== "") return "unexpected-justification";
+  }
 }
 
 /** Rollback a crossing-deadline write, then persist expiry separately; no partially saved response set can survive the failed transaction. */
@@ -151,7 +155,7 @@ async function mutate(db: PrismaClient, candidateId: string, attemptId: string, 
 /** Whole-attempt CAS autosave: one revision covers all six slots; stale tabs never merge over newer server work. */
 export async function saveCapstoneDraft(db: PrismaClient, candidateId: string, input: unknown): Promise<CapstoneMutationResult> {
   const parsed = saveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, code: "INVALID", snapshot: null };
+  if (!parsed.success) return { ok: false, code: "INVALID", snapshot: null, inputIssue: evaluationInputIssue(parsed.error.issues) };
   const data = parsed.data;
   return mutate(db, candidateId, data.attemptId, async (tx) => {
     const { a, now } = await lockedAttempt(tx, candidateId, data.attemptId);
@@ -160,7 +164,8 @@ export async function saveCapstoneDraft(db: PrismaClient, candidateId: string, i
     if (a.revision !== data.revision) return { ok: false, code: "CONFLICT", snapshot: current };
     const slots = await loadPublicSlots(tx, a);
     const drafts = [...data.responses].sort((l, r) => l.position - r.position);
-    if (!validDrafts(drafts, slots)) return { ok: false, code: "INVALID", snapshot: current };
+    const inputIssue = draftInputIssue(drafts, slots);
+    if (inputIssue) return { ok: false, code: "INVALID", snapshot: current, inputIssue };
     const savedAt = await capstoneDatabaseNow(tx);
     if (savedAt >= a.expiresAt!) { await tx.assessmentAttempt.update({ where: { id: a.id }, data: { status: "EXPIRED", expiredAt: savedAt } }); await enqueueWrittenGrading(tx, a.id); return { ok: false, code: "EXPIRED", snapshot: { ...current, status: "EXPIRED", serverNow: savedAt.toISOString(), writtenGrading: "QUEUED" } }; }
     const changed = await tx.assessmentAttempt.updateMany({ where: { id: a.id, candidateId, revision: data.revision, status: "IN_PROGRESS", expiresAt: { gt: savedAt } }, data: { revision: { increment: 1 } } });

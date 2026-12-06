@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { updatePractice, updateTechnicalPreview } from "./actions";
 import type { PracticeFormState } from "./form-state";
+import { evaluationJustificationLimit } from "../../lib/evaluation-input";
+import { PracticeEvaluationError } from "../../server/domain/practice-scoring";
 
 const mocks = vi.hoisted(() => ({ guard: vi.fn(), load: vi.fn(), save: vi.fn(), revalidate: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -42,7 +44,23 @@ describe("practice Server Action security and state", () => {
     expect(Object.keys(result.fieldErrors!)).toEqual(["judgment", "rating:accuracy", "writtenJustification"]);
     expect(result.values.writtenJustification).toBe("  ");
     expect(result.savedAt).toBeNull();
+    expect(result.inputIssue).toBe("comparison-required");
     expect(mocks.save).not.toHaveBeenCalled();
+  });
+
+  it("identifies length and allowed-choice stops without returning raw parser or grading detail", async () => {
+    const data = form("submit");
+    data.set("judgment", "TIE"); data.set("rating:accuracy", "BOTH_MEET");
+    data.set("writtenJustification", "a".repeat(evaluationJustificationLimit + 1));
+    expect(await updatePractice(initial, data)).toMatchObject({ inputIssue: "length", submittedAt: null });
+    expect(mocks.save).not.toHaveBeenCalled();
+    data.set("writtenJustification", "DEMO - SYNTHETIC: the supplied evidence supports this comparison.");
+    data.set("verifiedSourceIds", "unsupported-source");
+    mocks.save.mockRejectedValueOnce(new PracticeEvaluationError("INVALID_SUBMISSION", "unsupported-choice"));
+    const result = await updateTechnicalPreview(initial, data);
+    expect(result).toMatchObject({ inputIssue: "unsupported-choice", submittedAt: null });
+    expect(result.error).not.toContain("INVALID_SUBMISSION");
+    expect(result.result).toBeUndefined();
   });
 
   it("passes varied prose verbatim for review rather than scoring its wording", async () => {

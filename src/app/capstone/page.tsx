@@ -11,6 +11,7 @@ import { VerificationRequestForm } from "../components/account-link-forms";
 import { CapstoneStartForm } from "./start-form";
 import { ServerStatusRefresh } from "./server-status-refresh";
 import { resumeCapstoneAction } from "./actions";
+import { verifyClaimsLabel } from "../../lib/assessment-presentation";
 
 export const metadata: Metadata = { title: "Generalist Qualification Exam readiness | RaterReady" };
 
@@ -112,7 +113,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
 
     <section className="exam-readiness" aria-labelledby="exam-readiness-heading">
       <h2 id="exam-readiness-heading">Before you start</h2>
-      <p className="exam-tools-note"><strong>Stay in this browser tab.</strong> Use <strong>Fact-Check &amp; Research</strong> to find primary sources, <strong>Preview source</strong> to read available excerpts here, and the temporary <strong>Research scratchpad</strong> for notes instead of switching tabs, windows or apps.</p>
+      <p className="exam-tools-note"><strong>Stay in this browser tab.</strong> Use <strong>{verifyClaimsLabel}</strong> to find primary sources, <strong>Preview source</strong> to read available excerpts here, and the temporary <strong>Research scratchpad</strong> for notes instead of switching tabs, windows or apps.</p>
       <CapstoneStartForm key={policyKey} blueprint={blueprint && { id: blueprint.id, version: blueprint.version, rules: blueprint.rules, independentWorkPolicyVersion: blueprint.independentWorkPolicyVersion, scoringPolicyVersion: blueprint.scoringPolicy.version }} ready={ready} active={Boolean(attempt)}>
         <li className="exam-check-row">
           <span className="exam-check-icon" aria-hidden="true">{view.missingPractice.length === 0 ? "✓" : "○"}</span>

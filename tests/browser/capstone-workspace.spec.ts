@@ -66,6 +66,13 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByText("Seven-Step Independent Evaluation Method", { exact: false })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Understanding Rubrics & Evaluation Criteria" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Expert explanation", exact: true })).toHaveCount(0);
+    const reviewSubmission = page.getByRole("button", { name: "Review final submission", exact: true });
+    await expect(reviewSubmission).toHaveAccessibleDescription("Check that all required responses are present before confirming.");
+    await reviewSubmission.press("Enter");
+    await expect(page.locator(".automated-checks-stopped")).toContainText("Required responses are missing");
+    await expect(page.getByRole("status", { name: "Qualification Exam save status" })).toBeFocused();
+    await expect(page.locator(".automated-checks-passed")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     const postBodies: string[] = [];
     page.on("request", (request) => { if (request.method() === "POST") postBodies.push(request.postData() ?? ""); });
     await page.locator("summary", { hasText: "Temporary research scratchpad" }).click();
@@ -149,7 +156,9 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeVisible();
-    await expect(page.getByText("Automated checks complete: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeFocused();
+    await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
     await expectNoFixtureSlugs(page);
     await expect(page.getByRole("main").getByRole("status")).toContainText("owner review are pending");
     await expect(page.getByRole("radio")).toHaveCount(0); await expect(page.getByRole("textbox")).toHaveCount(0);
@@ -164,7 +173,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     const statusHtml = await page.content();
     for (const key of ["rawVoteJson", "inputSnapshotJson", "JUDGE_DISAGREEMENT", "gradingReasons", "ownerPreliminaryJson", "answerKeyJson", "allowedAlternativesJson"]) expect(statusHtml).not.toContain(key);
     for (const job of jobs) expect(statusHtml).not.toContain(job.rationale!);
-    await page.reload(); await expect(page.getByText("Automated checks complete: 95 / 95", { exact: true })).toBeVisible();
+    await page.reload(); await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.getByText("Written grading checks completed. Awaiting owner review.", { exact: true })).toBeVisible(); await accessible(page);
     expect(await learnerFrame(page)).toEqual(desktopFrame);
     await page.setViewportSize({ width: 320, height: 740 });
@@ -273,8 +282,8 @@ test("active exam protects materials and records advisory signals for independen
     const focusLosses = async () => (await db.capstoneIntegritySession.aggregate({ where: { attemptId: attempt.id }, _sum: { focusLossCount: true } }))._sum.focusLossCount ?? 0;
     const beforeBlur = await focusLosses();
     const overlay = page.locator(".exam-privacy-overlay");
-    await page.getByRole("button", { name: "Fact-Check & Research" }).click();
-    const drawer = page.getByRole("dialog", { name: "Fact-Check & Research" });
+    await page.getByRole("button", { name: "Verify Claims (Live Web Check)" }).click();
+    const drawer = page.getByRole("dialog", { name: "Verify Claims (Live Web Check)" });
     await expect(drawer.getByText("site:.gov")).toHaveCount(0);
     await drawer.getByLabel("Web search terms").fill("consumer price index");
     await drawer.getByRole("button", { name: "Search for verification sources", exact: true }).click();
@@ -287,7 +296,7 @@ test("active exam protects materials and records advisory signals for independen
     await expect(drawer.getByRole("button", { name: "Preview source" })).toBeFocused();
     await expect(overlay).toBeHidden();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Fact-Check & Research" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Verify Claims (Live Web Check)" })).toBeFocused();
     expect(await focusLosses()).toBe(beforeBlur);
     expect((await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).researchQueryCount).toBe(1);
     await page.evaluate(() => { window.dispatchEvent(new Event("blur")); window.dispatchEvent(new Event("blur")); });

@@ -65,7 +65,7 @@ test("optional workflow walkthrough supports keyboard setup checks, persistence,
     await expect(page.getByText(/Optional five-minute setup guide.*never graded/)).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Follow the assessment’s own rules" })).toContainText("third-party assessment or employer");
     const examNote = page.getByRole("complementary", { name: "Production setup and the timed exam" });
-    for (const label of ["Fact-Check & Research", "Preview source", "Research scratchpad", "clear on reload"]) {
+    for (const label of ["Verify Claims (Live Web Check)", "Preview source", "Research scratchpad", "clear on reload"]) {
       await expect(examNote).toContainText(label);
     }
     await page.emulateMedia({ colorScheme: "dark" });
@@ -317,7 +317,8 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByText(/^Accepted answer\(s\): Response \(A\); Valid Tie/)).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Submit practice evaluation", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Automated checks complete: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();

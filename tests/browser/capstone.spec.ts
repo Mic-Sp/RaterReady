@@ -21,7 +21,7 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     await signIn(page, "demo-elena");
     await page.getByRole("link", { name: "View exam readiness", exact: true }).click();
     const examNote = page.getByRole("region", { name: "Before you start" }).locator(".exam-tools-note");
-    for (const label of ["Stay in this browser tab.", "Fact-Check & Research", "Preview source", "Research scratchpad"]) {
+    for (const label of ["Stay in this browser tab.", "Verify Claims (Live Web Check)", "Preview source", "Research scratchpad"]) {
       await expect(examNote).toContainText(label);
     }
     await expect(page.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85% · Retakes allowed after 48 hours.")).toBeVisible();

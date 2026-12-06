@@ -1401,6 +1401,10 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(reloaded.slots.map((s) => s.draft)).toEqual(partial);
     expect(reloaded.snapshot.savedAt).toBe(saved.snapshot?.savedAt);
     expect(reloaded.snapshot.deterministicScore).toBeNull();
+    const oversized = partial.map((response, index) => index ? response : { ...response, writtenJustification: "a".repeat(12_001) });
+    const unlisted = partial.map((response, index) => index ? response : { ...response, verifiedSourceIds: ["unsupported-source"] });
+    expect(await saveCapstoneDraft(prisma, id, { attemptId: attempt, revision: 1, responses: oversized })).toMatchObject({ ok: false, code: "INVALID", inputIssue: "length" });
+    expect(await saveCapstoneDraft(prisma, id, { attemptId: attempt, revision: 1, responses: unlisted })).toMatchObject({ ok: false, code: "INVALID", inputIssue: "unsupported-choice", snapshot: { revision: 1 } });
     const concurrent = await Promise.all([saveCapstoneDraft(prisma, id, { attemptId: attempt, revision: 1, responses: partial }), saveCapstoneDraft(prisma, id, { attemptId: attempt, revision: 1, responses: partial })]);
     expect(concurrent.filter((r) => r.code === "SAVED")).toHaveLength(1);
     expect(concurrent.filter((r) => r.code === "CONFLICT")).toHaveLength(1);

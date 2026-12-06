@@ -60,6 +60,8 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(rubric.getByText(track === "GENERALIST" ? "Version 2" : "Version 1")).toBeDefined();
     expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);
     expect(screen.queryByText(/Accepted answer/)).toBeNull();
+    expect(screen.getByRole("group", { name: "Comparative judgment" }).getAttribute("aria-describedby")).toBe("practice-comparison-caption");
+    expect(screen.getByRole("group", { name: "Rubric ratings" }).getAttribute("aria-describedby")).toBe("practice-rubric-caption");
     if (track === "TECHNICAL_PREVIEW") {
       expect(screen.getByText("T1 · Untimed")).toBeDefined();
       expect(screen.getByText("Technical Preview reference")).toBeDefined();
@@ -89,6 +91,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect((action.mock.calls[0][1] as FormData).getAll("verifiedSourceIds")).toEqual(acknowledgment.values.verifiedSourceIds);
     expect(acknowledgment.result.breakdown.factualVerification.earned).toBe(25);
     expect(within(results).getByText("Your source choices matched the evidence for an accepted evaluation.")).toBeDefined();
+    expect(within(results).getByText("Tier 1 submission checks passed")).toBeDefined();
     expect(evidence.getByText(sourceTitle)).toBeDefined();
     expect(results.textContent).not.toMatch(/\bdemo-[a-z0-9-]+/);
     if (track === "TECHNICAL_PREVIEW") {
@@ -105,6 +108,16 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.queryByRole("region", { name: "Results & Feedback" })).toBeNull();
     expect((action.mock.calls[1][1] as FormData).get("intent")).toBe("reset");
     expect((action.mock.calls[1][1] as FormData).get("revision")).toBe("1");
+  });
+
+  it("keeps the same passed input callout when the structured score is below full credit", async () => {
+    const acknowledgment = submitted(0, "A_BETTER");
+    mocks.generalist.mockResolvedValueOnce(acknowledgment);
+    render(<PracticeWorkspace {...workspace()} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Submit practice evaluation" }));
+    expect(await screen.findByText("Tier 1 submission checks passed")).toBeDefined();
+    expect(acknowledgment.result.deterministicScore).toBeLessThan(95);
+    expect(screen.getByText(`Automated structured score: ${acknowledgment.result.deterministicScore} / 95`)).toBeDefined();
   });
 
   it.each([[0, "A_BETTER", "Response (A)"], [0, "TIE", "Tie — Response (A) and Response (B) are equally rated"],

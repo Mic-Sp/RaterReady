@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CapstoneDraftResponse } from "../../../lib/capstone-responses";
+import type { EvaluationInputIssue } from "../../../lib/evaluation-input";
 import type { CapstoneMutationCode, CapstoneSnapshot, CapstoneWorkspace } from "../../../server/capstone/workspace";
 import { autosaveCapstoneAction, syncCapstoneClockAction } from "../workspace-actions";
 
@@ -25,6 +26,7 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [blocked, setBlocked] = useState<CapstoneMutationCode | null>(null);
+  const [inputIssue, setInputIssue] = useState<EvaluationInputIssue>();
   const [message, setMessage] = useState(initial.snapshot.savedAt ? "Your server-saved responses are loaded." : "No response changes saved yet.");
   const [clockError, setClockError] = useState(false);
   const latest = useRef(drafts);
@@ -51,7 +53,9 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
   // Server Action revalidation may return new finalized appeal/consent data without remounting this exam shell.
   useEffect(() => { if (initial.snapshot.status === "FINALIZED") applySnapshot(initial.snapshot); }, [initial.snapshot, applySnapshot]);
 
-  const stop = useCallback((code: CapstoneMutationCode) => { pause.current = code; setBlocked(code); setMessage(capstoneSaveMessages[code]); }, []);
+  const stop = useCallback((code: CapstoneMutationCode, issue?: EvaluationInputIssue) => {
+    pause.current = code; setBlocked(code); setMessage(capstoneSaveMessages[code]); setInputIssue(issue);
+  }, []);
 
   const sync = useCallback(async () => {
     try {
@@ -67,6 +71,7 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
     if (snapshot.current.status !== "IN_PROGRESS" || pause.current === "CONFLICT") return;
     const next = latest.current.map((r) => r.position === position ? { ...r, ...patch } : r);
     latest.current = next; version.current += 1; setDrafts(next); setDirty(true); setMessage("Unsaved changes. Autosave will confirm when they reach the server.");
+    setInputIssue(undefined);
   }, []);
 
   const flush = useCallback(async (): Promise<boolean> => {
@@ -81,7 +86,7 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
         try {
           const result = await autosaveCapstoneAction({ attemptId: initial.snapshot.id, revision: revision.current, responses: captured });
           if (result.snapshot) applySnapshot(result.snapshot);
-          if (!result.ok || !result.snapshot) { stop(result.code); return false; }
+          if (!result.ok || !result.snapshot) { stop(result.code, result.inputIssue); return false; }
           revision.current = result.snapshot.revision;
           if (snapshot.current.status === "IN_PROGRESS" && snapshot.current.revision > revision.current) { stop("CONFLICT"); return false; }
           savedVersion.current = capturedVersion;
@@ -121,13 +126,13 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
 
   const retrySave = useCallback(async () => {
     if (pause.current === "CONFLICT") return false;
-    pause.current = null; setBlocked(null); return flush();
+    pause.current = null; setBlocked(null); setInputIssue(undefined); return flush();
   }, [flush]);
 
   /** CAS uses our acknowledged revision, never a newer revision merely observed in another request's status poll. */
   const knownRevision = useCallback(() => revision.current, []);
   const reloadServerDraft = useCallback(() => { deliberateReload.current = true; window.location.reload(); }, []);
-  return { drafts, current, dirty, saving, blocked, message, clockError, edit, flush, sync, applySnapshot, retrySave, knownRevision, setMessage, pauseAutosave: stop, reloadServerDraft };
+  return { drafts, current, dirty, saving, blocked, inputIssue, message, clockError, edit, flush, sync, applySnapshot, retrySave, knownRevision, setMessage, setInputIssue, pauseAutosave: stop, reloadServerDraft };
 }
 
 /** Server-synced display estimate. Device clock edits do not grant time; zero triggers a fresh server check and conservative UI lock. */

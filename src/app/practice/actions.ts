@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireCandidate } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
+import { evaluationInputIssue, type EvaluationInputIssue } from "../../lib/evaluation-input";
 import { getActiveLevelContinuation, getNextTechnicalExercise } from "../../server/learning/progression";
 import { loadPracticeScenario, type PracticeTrack } from "../../server/practice/service";
 import { practiceDraftSchema, PracticeDraftConflict, saveOrSubmitPractice } from "../../server/practice/workspace";
@@ -34,22 +35,33 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     verifiedSourceIds: intent === "reset" ? [] : formData.getAll("verifiedSourceIds"), writtenJustification: intent === "reset" ? "" : formData.get("writtenJustification") ?? "",
   });
   if (!data.success || (intent !== "save" && intent !== "submit" && intent !== "reset")) {
-    return { ...previous, sequence, error: "Check your practice selections and justification length, then try again.", fieldErrors: {} };
+    return { ...previous, sequence, error: "Check your practice selections and justification length, then try again.", fieldErrors: {},
+      inputIssue: intent === "submit" && !data.success ? evaluationInputIssue(data.error.issues) : undefined };
   }
   const { judgment, rubricSelections, verifiedSourceIds, writtenJustification } = data.data;
   const values = { judgment, rubricSelections, verifiedSourceIds, writtenJustification };
   try {
     const scenario = await loadPracticeScenario(prisma, user.id, data.data.scenarioId, track);
     const fieldErrors: Record<string, string> = {};
+    let inputIssue: EvaluationInputIssue | undefined;
     if (intent === "submit") {
-      if (!judgment) fieldErrors.judgment = "Choose a comparative judgment.";
+      if (!judgment) {
+        fieldErrors.judgment = "Choose a comparative judgment.";
+        inputIssue = "comparison-required";
+      }
       for (const criterion of scenario.rubric.practice?.criteria ?? []) {
-        if (!rubricSelections[criterion.id]) fieldErrors[`rating:${criterion.id}`] = "Choose a rating for this criterion.";
+        if (!rubricSelections[criterion.id]) {
+          fieldErrors[`rating:${criterion.id}`] = "Choose a rating for this criterion.";
+          inputIssue ??= "rubric-required";
+        }
       }
       // Presence validation only: prose quality/wording never determines practice points.
-      if (!writtenJustification.trim()) fieldErrors.writtenJustification = "Explain your judgment using the rubric and supplied evidence.";
+      if (!writtenJustification.trim()) {
+        fieldErrors.writtenJustification = "Explain your judgment using the rubric and supplied evidence.";
+        inputIssue ??= "justification-required";
+      }
     }
-    if (Object.keys(fieldErrors).length) return { ...previous, sequence, values, result: undefined, fieldErrors, error: "Complete the highlighted evaluation fields, or save a partial draft." };
+    if (inputIssue) return { ...previous, sequence, values, result: undefined, fieldErrors, inputIssue, error: "Complete the highlighted evaluation fields, or save a partial draft." };
     // Reset is a CAS-protected empty draft save. It clears the submitted marker, never completed progress or past attempts.
     const saved = await saveOrSubmitPractice(prisma, user.id, data.data, intent === "submit", track);
     // The submission has committed. A recommendation lookup failure must never report the save as failed.
@@ -65,6 +77,8 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
         : intent === "save" ? "Draft saved on the server. No evaluation was submitted." : "Practice submitted. Your feedback is ready.",
       ...(saved.result ? { result: saved.result } : {}) };
   } catch (error) {
-    return { ...previous, sequence, ...(intent === "reset" ? {} : { values, result: undefined }), fieldErrors: {}, error: error instanceof PracticeDraftConflict || error instanceof PracticeEvaluationError ? error.message : "Practice could not be saved. Your current entries are still shown. Try again or reload your saved draft." };
+    const inputIssue = intent === "submit" && error instanceof PracticeEvaluationError && error.code === "INVALID_SUBMISSION" ? error.inputIssue ?? "format" : undefined;
+    return { ...previous, sequence, ...(intent === "reset" ? {} : { values, result: undefined }), fieldErrors: {}, inputIssue,
+      error: error instanceof PracticeDraftConflict || error instanceof PracticeEvaluationError ? error.message : "Practice could not be saved. Your current entries are still shown. Try again or reload your saved draft." };
   }
 }

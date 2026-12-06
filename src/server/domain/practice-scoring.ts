@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { evaluationJustificationLimit, type EvaluationInputIssue } from "../../lib/evaluation-input";
 
 const judgment = z.enum(["A_BETTER", "B_BETTER", "TIE", "BOTH_UNACCEPTABLE"]);
 const rating = z.enum(["A_ONLY", "B_ONLY", "BOTH_MEET", "NEITHER_MEETS"]);
@@ -16,7 +17,7 @@ const alternativesSchema = z.array(keySchema.extend({
 export const practiceSubmissionSchema = z.object({
   scenarioId: z.string().min(1).max(100), scenarioVersion: z.number().int().positive(), rubricVersion: z.number().int().positive(),
   judgment, rubricSelections: selections, verifiedSourceIds: sourceIds,
-  writtenJustification: z.string().max(12000).optional(),
+  writtenJustification: z.string().max(evaluationJustificationLimit).optional(),
 }).strict();
 export type PracticeSubmission = z.infer<typeof practiceSubmissionSchema>;
 
@@ -29,7 +30,7 @@ export type PracticeScoringScenario = {
 
 /** Safe error category: malformed fixture data must not become a zero score or expose private JSON. */
 export class PracticeEvaluationError extends Error {
-  constructor(public readonly code: "UNAVAILABLE" | "INVALID_SUBMISSION" | "STALE_VERSION" | "INVALID_CONFIGURATION") {
+  constructor(public readonly code: "UNAVAILABLE" | "INVALID_SUBMISSION" | "STALE_VERSION" | "INVALID_CONFIGURATION", public readonly inputIssue?: EvaluationInputIssue) {
     super(code === "INVALID_SUBMISSION" ? "Check the structured practice responses." : "This practice evaluation is unavailable. Reload the practice scenario.");
     this.name = "PracticeEvaluationError";
   }

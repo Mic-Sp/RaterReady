@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma, type LearningLevel, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { compareGeneralistScenarios } from "../../lib/learning-progression";
+import { evaluationJustificationLimit } from "../../lib/evaluation-input";
 import { loadPracticeScenario, persistPracticeEvaluation, type PracticeTrack } from "./service";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
 
@@ -10,7 +11,7 @@ export const practiceDraftSchema = z.object({
   scenarioId: z.string().min(1).max(100), scenarioVersion: z.number().int().positive(), rubricVersion: z.number().int().positive(),
   revision: z.number().int().nonnegative(), judgment: z.enum(["A_BETTER", "B_BETTER", "TIE", "BOTH_UNACCEPTABLE"]).optional(),
   rubricSelections: z.record(z.string().max(64), z.enum(["A_ONLY", "B_ONLY", "BOTH_MEET", "NEITHER_MEETS"])),
-  verifiedSourceIds: z.array(z.string().min(1).max(100)).max(30), writtenJustification: z.string().max(12000),
+  verifiedSourceIds: z.array(z.string().min(1).max(100)).max(30), writtenJustification: z.string().max(evaluationJustificationLimit),
 }).strict();
 export type PracticeDraftInput = z.infer<typeof practiceDraftSchema>;
 export type PracticeScenarioDTO = Awaited<ReturnType<typeof loadPracticeScenario>>;
@@ -91,7 +92,9 @@ export async function loadPracticeWorkspace(db: PrismaClient, candidateId: strin
 function validateDraft(scenario: PracticeScenarioDTO, data: PracticeDraftInput): void {
   if (scenario.version !== data.scenarioVersion || scenario.rubric.version !== data.rubricVersion) throw new PracticeEvaluationError("STALE_VERSION");
   const ids = scenario.rubric.practice?.criteria.map((item) => item.id) ?? [];
-  if (Object.keys(data.rubricSelections).some((id) => !ids.includes(id)) || data.verifiedSourceIds.some((id) => !scenario.evidence.some((source) => source.id === id))) throw new PracticeEvaluationError("INVALID_SUBMISSION");
+  if (Object.keys(data.rubricSelections).some((id) => !ids.includes(id)) || data.verifiedSourceIds.some((id) => !scenario.evidence.some((source) => source.id === id))) {
+    throw new PracticeEvaluationError("INVALID_SUBMISSION", "unsupported-choice");
+  }
 }
 
 /**

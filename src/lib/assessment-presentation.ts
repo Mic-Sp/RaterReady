@@ -1,4 +1,11 @@
 export const qualificationExamName = "Generalist Qualification Exam";
+export const verifyClaimsLabel = "Verify Claims (Live Web Check)";
+
+/** Describe the controls consistently in practice and the coaching-locked exam. */
+export const evaluationControlCaptions = {
+  comparison: "Record your overall comparison of Response A and Response B.",
+  rubric: "Select one rating for each rubric criterion.",
+} as const;
 
 /** Map legacy human-readable copy at presentation boundaries; stored codes, enums, URLs and scoring contracts stay intact. */
 export function qualificationExamText(text: string): string {

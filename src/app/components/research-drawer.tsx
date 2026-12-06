@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { ResearchEntry } from "../../server/research/search";
 import type { ReaderBlock } from "../../server/research/reader";
+import { verifyClaimsLabel } from "../../lib/assessment-presentation";
 import { SyntheticBlock } from "./demo-badge";
+import { IconBadge } from "./icon-badge";
 
 const operators = {
   '"exact phrase"': "Keep a quotation or report title together in that order.",
@@ -54,6 +56,7 @@ function Reader({ entry, back }: { entry: ResearchEntry; back: () => void }) {
 export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const operatorGuide = useRef<HTMLDetailsElement>(null);
   const [selected, setSelected] = useState<ResearchEntry | null>(null);
@@ -117,10 +120,10 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
   }
 
   return <div className="research-tool">
-    <button className="secondary-button" type="button" aria-haspopup="dialog" aria-controls={id}
-      onClick={() => { dialog.current?.showModal(); input.current?.focus(); }}>Fact-Check &amp; Research</button>
-    <dialog ref={dialog} onClose={() => setSelected(null)} id={id} className="research-drawer" aria-labelledby={id + "-title"}>
-      <header><h2 id={id + "-title"}>Fact-Check &amp; Research</h2>
+    <button ref={trigger} className="secondary-button research-trigger" type="button" aria-haspopup="dialog" aria-controls={id}
+      onClick={() => { dialog.current?.showModal(); input.current?.focus(); }}><IconBadge icon="evidence" /><span>{verifyClaimsLabel}</span></button>
+    <dialog ref={dialog} onClose={() => { setSelected(null); trigger.current?.focus(); }} id={id} className="research-drawer" aria-labelledby={id + "-title"}>
+      <header><h2 id={id + "-title"}>{verifyClaimsLabel}</h2>
         <button type="button" className="text-button" onClick={() => dialog.current?.close()}>Close drawer</button></header>
       {selected && <Reader entry={selected} back={() => {
         setSelected(null);

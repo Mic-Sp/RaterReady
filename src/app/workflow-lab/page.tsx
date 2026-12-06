@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { WorkspaceSetup } from "./workspace-setup";
+import { verifyClaimsLabel } from "../../lib/assessment-presentation";
 
 export const metadata: Metadata = { title: "Optional Workflow Skills Lab | RaterReady" };
 
@@ -24,7 +25,7 @@ export default async function WorkflowLabPage() {
       </aside>
       <aside className="exam-tools-note" aria-labelledby="workflow-exam-tools-heading">
         <h2 id="workflow-exam-tools-heading">Production setup and the timed exam</h2>
-        <p>In production evaluation, multiple tabs, split-screen windows and an external notes app can help you keep your place when the platform permits them. RaterReady’s timed Qualification Exam keeps research and notes in one tab. Search for primary sources in <strong>Fact-Check &amp; Research</strong>, read available excerpts with <strong>Preview source</strong>, and take notes in the built-in <strong>Research scratchpad</strong>. Scratchpad notes stay in page memory and clear on reload.</p>
+        <p>In production evaluation, multiple tabs, split-screen windows and an external notes app can help you keep your place when the platform permits them. RaterReady’s timed Qualification Exam keeps research and notes in one tab. Search for primary sources in <strong>{verifyClaimsLabel}</strong>, read available excerpts with <strong>Preview source</strong>, and take notes in the built-in <strong>Research scratchpad</strong>. Scratchpad notes stay in page memory and clear on reload.</p>
       </aside>
       <ResearchDrawer />
       <WorkspaceSetup />
