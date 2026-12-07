@@ -34,7 +34,7 @@ describe("review action security and validation", () => {
   it("finalizes through the server engine and invalidates admin, dashboard and result views", async () => {
     await expect(finalizeReviewAction({ error: null }, form("  DEMO - SYNTHETIC: rubric-grounded owner reasoning.  "))).rejects.toThrow("notice=finalized");
     expect(mocks.finalize.mock.calls[0][2].rationale).toBe("DEMO - SYNTHETIC: rubric-grounded owner reasoning.");
-    for (const path of ["/admin", "/admin/reviews/case", "/dashboard", "/capstone", "/capstone/attempt"]) expect(mocks.revalidate).toHaveBeenCalledWith(path);
+    for (const path of ["/admin", "/admin/reviews", "/admin/reviews/case", "/dashboard", "/capstone", "/capstone/attempt"]) expect(mocks.revalidate).toHaveBeenCalledWith(path);
   });
   it("fails closed when Step 8A rejects a bypass of independent scoring; no private error is returned", async () => {
     mocks.finalize.mockRejectedValue(new Error("PRIVATE_VOTE_AND_PROVIDER_DATA"));

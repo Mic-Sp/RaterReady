@@ -77,6 +77,7 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     const nextTechnicalId = eligibleForNext && track === "TECHNICAL_PREVIEW"
       ? await getNextTechnicalExercise(prisma, user.id).catch(() => undefined)
       : undefined;
+    if (eligibleForNext && track === "GENERALIST") revalidatePath("/capstone");
     revalidatePath("/dashboard"); revalidatePath(track === "GENERALIST" ? "/practice" : "/technical-preview");
     return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent, continuation, nextTechnicalId,
       message: intent === "reset" ? "New practice attempt ready. All evaluation inputs are clear; completed practice remains saved."

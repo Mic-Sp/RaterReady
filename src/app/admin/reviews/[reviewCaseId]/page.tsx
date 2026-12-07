@@ -1,3 +1,4 @@
+import { examFormLabels } from "../../../../lib/capstone-results";
 import { IconHeading } from "../../../components/icon-badge";
 import { DemoBadge, SyntheticBlock, SyntheticText } from "../../../components/demo-badge";
 import { syntheticBody } from "../../../../lib/synthetic-presentation";
@@ -37,7 +38,7 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
   const finalScores = completed ? validateOwnerScores(unlocked.finalScores, view.prompts.map((p) => p.responseId)) : null;
   return <article className={`page-card learning-page reviewer-layout reviewer-workspace review-stage-${unlocked ? "comparison" : "independent"}`} aria-labelledby="review-heading">
     <nav aria-label="Reviewer navigation"><Link href="/admin" className="inline-link">Return to reviewer console</Link></nav>
-    <p className="eyebrow"><DemoBadge /> · Owner adjudication</p>
+    <p className="eyebrow"><DemoBadge /> · Owner adjudication · {examFormLabels[view.form]}</p>
     <IconHeading id="review-heading" icon="review" tone="slate"><SyntheticText>{completed ? "Finalized owner review" : unlocked ? "Stage 2: AI vote comparison & final disposition" : "Stage 1: Independent rubric evaluation"}</SyntheticText></IconHeading>
     <p className="page-intro">Attempt reference: <SyntheticText>{view.attemptId}</SyntheticText></p>
     <section aria-labelledby="integrity-heading">

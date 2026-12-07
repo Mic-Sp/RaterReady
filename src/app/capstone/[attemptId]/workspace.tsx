@@ -15,6 +15,7 @@ import { EvaluationMaterials } from "../../components/evaluation-materials";
 import { submitCapstoneExamAction } from "../workspace-actions";
 import { capstoneSaveMessages, useCapstoneCountdown, useCapstoneSession } from "./use-capstone-session";
 import { useExamIntegrity } from "./use-exam-integrity";
+import { examFormLabels } from "../../../lib/capstone-results";
 import { FinalizedResult } from "../finalized-result";
 import { CapstoneSaveStatus } from "./save-status";
 import { WorkspaceSection } from "../../components/workspace-section";
@@ -103,6 +104,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
 
   if (locked) return <article className="page-card learning-page capstone-result" aria-labelledby="locked-heading">
     <p className="eyebrow"><DemoBadge /> · Qualification Exam Mode — Coaching Disabled</p>
+    <p>{examFormLabels[session.current.form]}</p>
     <h1 id="locked-heading" ref={resultHeading} tabIndex={-1}><SyntheticText>{session.current.status === "FINALIZED" ? "Your finalized Generalist Qualification Exam result" : session.current.status === "EXPIRED" ? "Generalist Qualification Exam expired — responses locked" : session.current.submittedAt ? "Generalist Qualification Exam submitted — responses locked" : "Generalist Qualification Exam closed — responses locked"}</SyntheticText></h1>
     <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
     {session.current.status === "EXPIRED" ? <p>The server deadline passed. Responses saved before expiry are preserved; late saves and submissions are rejected.</p> : session.current.submittedAt ? <>
@@ -139,6 +141,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     <header className="workspace-page-header">
       <div className="workspace-page-meta"><DemoBadge /><p className="eyebrow">Qualification Exam Mode — Coaching Disabled</p></div>
       <h1 id="exam-heading">Your Generalist Qualification Exam</h1>
+      <p>{examFormLabels[session.current.form]}</p>
       <p className="page-intro">Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
       <p>Fixed server deadline: <time dateTime={session.current.expiresAt}><SyntheticText>{timestamp(session.current.expiresAt)}</SyntheticText></time>. The countdown is an estimate; the server enforces expiry on every request.</p>
       <p>G1–G6 are RaterReady’s internal Generalist competency identifiers.</p>

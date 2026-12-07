@@ -65,6 +65,11 @@ enum PublicationStatus {
   RETIRED
 }
 
+enum ExamForm {
+  A
+  B
+}
+
 enum AssessmentMode {
   DIAGNOSTIC
   PRACTICE
@@ -463,6 +468,7 @@ model ScoringPolicy {
 model CapstoneBlueprint {
   id                           String                  @id @default(cuid())
   code                         String
+  form                         ExamForm                @default(A)
   version                      Int
   title                        String
   track                        Track                   @default(GENERALIST)
@@ -482,7 +488,7 @@ model CapstoneBlueprint {
   slots                        CapstoneBlueprintSlot[]
   attempts                     AssessmentAttempt[]
 
-  @@unique([code, version])
+  @@unique([code, form, version])
   @@index([scoringPolicyId])
 }
 

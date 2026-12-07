@@ -24,14 +24,14 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     for (const label of ["Stay in this browser tab.", "Verify Claims (Live Web Check)", "Preview source", "Research scratchpad"]) {
       await expect(examNote).toContainText(label);
     }
-    await expect(page.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85% · Retakes allowed after 48 hours.")).toBeVisible();
+    await expect(page.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85%.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Finish practicing all six areas", exact: true })).toBeVisible();
     await expect(page.getByText("0 of 6 areas practiced", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "How ready am I?" })).toHaveAttribute("href", "/practice?competency=G1");
     await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
     await expect(page.getByRole("heading", { name: "What happens after you submit" })).toBeVisible();
-    const forms = page.getByText("4 exam forms available", { exact: true });
+    const forms = page.getByText("Unused scenario sets for Form A", { exact: true });
     await expect(forms).toBeHidden();
     const examDetails = page.locator("summary", { hasText: "Exam details" });
     await examDetails.focus();
@@ -39,7 +39,7 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     await expect(forms).toBeVisible();
     await expectNoFixtureSlugs(page);
     await expect(page.getByText("Passing threshold: 85%", { exact: true })).toBeVisible();
-    await expect(page.getByText(/you can try again after 48 hours with a fresh set of scenarios/)).toBeVisible();
+    await expect(page.getByText(/Complete one Generalist practice submission after your Form A review/)).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveCount(0);
     const policy = page.locator("summary", { hasText: "Read the Independent-Work Policy" });
     await policy.click();
@@ -121,7 +121,7 @@ test("a near-deadline historical fixture auto-locks through server refresh and d
     await clearCapstones(db, id);
     await db.candidateProfile.update({ where: { userId: id }, data: { timeMultiplier: 1, onboardingCompletedAt: new Date() } });
     await signIn(page, "demo-marcus");
-    const blueprint = await db.capstoneBlueprint.findUniqueOrThrow({ where: { code_version: { code: capstoneBlueprint.code, version: 1 } }, include: { slots: { include: { pool: { take: 1, include: { scenario: { select: { familyId: true } } } } } } } });
+    const blueprint = await db.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 1 } }, include: { slots: { include: { pool: { take: 1, include: { scenario: { select: { familyId: true } } } } } } } });
     // Construct an elapsed-in-progress historical fixture, never shorten an existing immutable deadline.
     const expiresAt = new Date(Date.now() + 10000);
     const startedAt = new Date(expiresAt.getTime() - 3600000);

@@ -15,13 +15,13 @@ vi.mock("./server-status-refresh", () => ({ ServerStatusRefresh: () => null }));
 vi.mock("../components/account-link-forms", () => ({ VerificationRequestForm: () => <button>Send / resend verification link</button> }));
 
 const base: CapstoneReadiness = {
-  kind: "MISSING_PRACTICE", serverNow: "2026-11-20T12:00:00.000Z", timeMultiplier: 1.5, grantedSeconds: 5400,
+  form: "A", remediation: null, earlierFormA: null, kind: "MISSING_PRACTICE", serverNow: "2026-11-20T12:00:00.000Z", timeMultiplier: 1.5, grantedSeconds: 5400,
   practiced: [], missingPractice: ["G1", "G2", "G3", "G4", "G5", "G6"], practiceSubmissionCounts: { G1: 0, G2: 0, G3: 0, G4: 0, G5: 0, G6: 0 },
   remainingForms: 2, cooldownUntil: null, attempt: null, lastExpiredAt: null,
-  blueprint: { id: "blueprint", code: "demo-generalist-capstone", version: 1, title: "DEMO - SYNTHETIC blueprint", baseDurationSeconds: 3600, retakeCooldownHours: 48,
+  blueprint: { id: "blueprint", version: 1, baseDurationSeconds: 3600, retakeCooldownHours: 48,
     requireGeneralistPractice: true, questionCount: 6, writtenPromptCount: 3, independentWorkPolicyVersion: "independent-work-v1",
     rules: ["Do not use external generative AI assistants such as ChatGPT, Claude or Gemini.", "Traditional search engines and ordinary notes are permitted."],
-    scoringPolicy: { code: "capstone-scoring", version: 1, passingThreshold: 85, judgment: 40, rubric: 30, verification: 25, written: 5 } },
+    scoringPolicy: { version: 1, passingThreshold: 85, judgment: 40, rubric: 30, verification: 25, written: 5 } },
 };
 const ready: CapstoneReadiness = {
   ...base, kind: "READY", practiced: ["G1", "G2", "G3", "G4", "G5", "G6"], missingPractice: [],
@@ -60,7 +60,7 @@ describe("Generalist Qualification Exam readiness page", () => {
 
   it("summarizes the exam, points to a missing area and collapses scoring and timing details", async () => {
     const { container } = await renderEntry("PRIVATE_MESSAGE");
-    expect(screen.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85% · Retakes allowed after 48 hours.")).toBeDefined();
+    expect(screen.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85%.")).toBeDefined();
     expect(screen.getByText(/^Your time limit:/).textContent).toBe("Your time limit: 90 minutes.");
     const readiness = within(screen.getByRole("region", { name: "Before you start" }));
     expect(container.querySelectorAll(".exam-checklist > li")).toHaveLength(3);
@@ -76,10 +76,21 @@ describe("Generalist Qualification Exam readiness page", () => {
     expect(summary.closest("details")?.open).toBe(false);
     await userEvent.setup().click(summary);
     expect(summary.closest("details")?.open).toBe(true);
-    for (const text of ["Passing threshold: 85%", "2 exam forms available", "1.5×", "independent-work-v1", "40 points", "30 points", "25 points", "5 points"]) {
+    for (const text of ["Passing threshold: 85%", "Unused scenario sets for Form A", "1.5×", "independent-work-v1", "40 points", "30 points", "25 points", "5 points"]) {
       expect(screen.getByText(text, { exact: true })).toBeDefined();
     }
-    expect(screen.getByText(/you can try again after 48 hours with a fresh set of scenarios/)).toBeDefined();
+    expect(screen.getByText(/Complete one Generalist practice submission after your Form A review/)).toBeDefined();
+  });
+
+  it("shows the reviewed Form A score and a keyboard-accessible practice path before Form B", async () => {
+    mocks.readiness.mockResolvedValue({ ...ready, form: "B", kind: "REMEDIATION", remediation: "NEEDED",
+      latestFinalized: { form: "A", finalScore: 84, deterministicScore: 79, writtenScore: 5, attemptId: "reviewed" } });
+    await renderEntry();
+    expect(screen.getByText("Form B (Retake)", { exact: true })).toBeDefined();
+    expect(screen.getByText(/Form A finalized score · 84.00/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "View score and competency feedback" }).getAttribute("href")).toBe("/capstone/reviewed");
+    expect(screen.getByRole("link", { name: "Open Generalist practice" }).getAttribute("href")).toBe("/practice");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Start Qualification Exam" }).disabled).toBe(true);
   });
 
   it("keeps start disabled until the learner accepts and offers extra practice without blocking eligibility", async () => {

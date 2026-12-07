@@ -1,11 +1,12 @@
+import { ReviewQueue } from "./reviews/review-queue";
 import { IconHeading } from "../components/icon-badge";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { SyntheticText } from "../components/demo-badge";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
 import Link from "next/link";
 import { prisma } from "../../lib/prisma";
 import { getReviewConsole } from "../../server/review/service";
-import { reviewReasonLabels, reviewTimestamp } from "../../lib/review-presentation";
+import { reviewTimestamp } from "../../lib/review-presentation";
 import { listAdminCredentials } from "../../server/credentials/service";
 import { CredentialLifecycleControls } from "./credential-controls";
 import { CredentialDisclosures } from "../components/credential-disclosures";
@@ -18,25 +19,6 @@ import { displayJudgeModel, readGradingTelemetry } from "../../server/ai/grading
 import { writtenGradingPosture } from "../../server/ai/judges";
 
 export const metadata: Metadata = { title: "Admin reviewer console | RaterReady" };
-
-function ReviewQueue({ rows, pending, total }: {
-  rows: Awaited<ReturnType<typeof getReviewConsole>>["queue"]; pending: boolean; total: number;
-}) {
-  const headingId = pending ? "pending-heading" : "history-heading";
-  return <section id={pending ? "pending-queue" : "review-history"} className="learning-section" aria-labelledby={headingId} tabIndex={-1}>
-    <h2 id={headingId}>{pending ? "Pending review queue" : "Finalized review history"}</h2>
-    {rows.length > 0 && <p>Showing {rows.length} of {total} {pending ? "pending" : "finalized"} reviews.</p>}
-    {pending && <p>Save your independent rubric scores to see more about why a submission needs review.</p>}
-    {rows.length === 0 ? <p>{pending ? "No submitted Generalist Qualification Exam attempts are awaiting owner review." : "No reviews have been finalized yet."}</p> :
-      <ul className="practice-catalog">{rows.map((row) => <li key={row.reviewCaseId}>
-        <h3><SyntheticText>{row.candidateName}</SyntheticText> · <DemoBadge /></h3><p>Attempt reference: <SyntheticText>{row.attemptId}</SyntheticText></p>
-        <p>Submitted: <time dateTime={row.submittedAt}><SyntheticText>{reviewTimestamp(row.submittedAt)}</SyntheticText></time></p>
-        <p>Review reason: <SyntheticText>{reviewReasonLabels[row.reason]}</SyntheticText></p><p>Status: <StatusBadge tone={row.status === "FINALIZED" || row.independentScoresSaved ? "success" : "pending"}>{row.status === "FINALIZED" ? "Finalized" : row.independentScoresSaved ? "Independent scores saved" : "Independent evaluation needed"}</StatusBadge></p>
-        {row.finalizedAt && <p>Finalized: <time dateTime={row.finalizedAt}><SyntheticText>{reviewTimestamp(row.finalizedAt)}</SyntheticText></time></p>}
-        <Link href={`/admin/reviews/${row.reviewCaseId}`} className="inline-link">{pending ? "Adjudicate" : "View finalized review"} <SyntheticText>{row.attemptId}</SyntheticText></Link>
-      </li>)}</ul>}
-  </section>;
-}
 
 /** Owner/admin-only Server Component; authorize independently of middleware before rendering. */
 export default async function AdminConsolePage() {
@@ -53,7 +35,7 @@ export default async function AdminConsolePage() {
     <section className="operator-attention" aria-labelledby="operator-attention-heading">
       <h2 id="operator-attention-heading">Needs attention</h2>
       <ul role="list">
-        <li><a href="#pending-queue" className="inline-link">{m.pendingDepth} {m.pendingDepth === 1 ? "review" : "reviews"} waiting</a></li>
+        <li><Link href="/admin/reviews" className="inline-link">{m.pendingDepth} {m.pendingDepth === 1 ? "review" : "reviews"} waiting</Link></li>
         <li><span>Grading status{status === "Healthy" ? " · Live" : ""} </span><GradingStatusBadge status={status} /></li>
         <li><a href="#grading-appeals" className="inline-link">{appeals.openCount} open {appeals.openCount === 1 ? "appeal" : "appeals"}</a></li>
       </ul>

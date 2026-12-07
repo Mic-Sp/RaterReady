@@ -1,4 +1,5 @@
 import "server-only";
+import { capstoneDatabaseNow } from "../capstone/clock";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
@@ -80,7 +81,7 @@ export async function persistPracticeEvaluation(tx: Prisma.TransactionClient, ca
     const evaluation = evaluatePracticeScenario(scenario, submission);
     // A practice scoring attempt is created at submission. Use one trusted instant for
     // both timestamps so database clock/precision differences cannot invert their order.
-    const submittedAt = new Date();
+    const submittedAt = await capstoneDatabaseNow(tx);
     const attempt = await tx.assessmentAttempt.create({ data: {
       candidateId, mode: "PRACTICE", track: scenario.track, level: scenario.difficulty, status: evaluation.feedback.rationale.needsRevision ? "NEEDS_REVISION" : "SUBMITTED", startedAt: submittedAt, submittedAt, deterministicScore: evaluation.deterministicScore,
       responses: { create: { scenarioId: scenario.id, position: 1,

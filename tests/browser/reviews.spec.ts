@@ -25,7 +25,7 @@ async function submittedFixture(db: PrismaClient, subtotal: number) {
   const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
   await clearCapstones(db, user.id); await setCoverage(db, user.id, true);
   await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date() } });
-  const blueprint = await db.capstoneBlueprint.findFirstOrThrow({ where: { code: "demo-generalist-capstone", status: "PUBLISHED" },
+  const blueprint = await db.capstoneBlueprint.findFirstOrThrow({ where: { code: "demo-generalist-capstone", form: "A", status: "PUBLISHED" },
     include: { slots: { orderBy: { position: "asc" }, include: { pool: { take: 1, include: { scenario: true } } } } } });
   const startedAt = new Date();
   const attempt = await db.assessmentAttempt.create({ data: { candidateId: user.id, mode: "CAPSTONE", track: "GENERALIST", level: "FOUNDATIONS",
@@ -68,6 +68,9 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(page.getByRole("heading", { name: "Pending review queue", exact: true })).toBeVisible();
       await expect(page.getByText(/Estimated synthetic fixture spend is \$0\.00/)).toBeHidden();
       await accessible(page);
+      await page.goto("/admin/reviews");
+      const pendingCase = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true }) });
+      await expect(pendingCase.getByRole("heading")).toContainText("Form A");
       await page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true }).click();
       await expect(page.getByRole("heading", { name: "Stage 1: Independent rubric evaluation", exact: true })
         .locator("svg.icon-badge[aria-hidden=true]")).toBeVisible();
@@ -156,7 +159,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await candidate.evaluate(() => { document.documentElement.style.fontSize = ""; }); await candidate.setViewportSize({ width: 1280, height: 900 });
       await candidate.goto("/dashboard");
       const dashboardReadiness = candidate.getByRole("region", { name: "Generalist Qualification Exam readiness" });
-      await expect(dashboardReadiness).toContainText(`Latest score: ${total.toFixed(2)} / 100 · ${passed ? "Passed" : "Not yet passed"}.`);
+      await expect(dashboardReadiness).toContainText(passed ? "Form A" : "Form B (Retake)");
+      await expect(dashboardReadiness).toContainText(`Form A · Latest score: ${total.toFixed(2)} / 100 · ${passed ? "Passed" : "Not yet passed"}.`);
       await expect(dashboardReadiness.getByRole("link", { name: "View score and feedback", exact: true })).toHaveAttribute("href", `/capstone/${fixture.attempt.id}`);
       await accessible(candidate);
       if (passed) {
@@ -267,6 +271,14 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(candidate.getByRole("heading", { name: passed ? "You've passed the exam" : "Your next attempt opens soon", exact: true })).toBeVisible();
       await accessible(candidate);
       if (!passed) {
+        const practice = candidate.getByRole("link", { name: "Open Generalist practice" });
+        await expect(practice).toHaveAttribute("href", "/practice");
+        await expect(candidate.getByText("Form B (Retake)", { exact: true })).toBeVisible();
+        await expect(candidate.getByText(/Form A finalized score · 84.00/)).toBeVisible();
+        await expectSyntheticLayoutInThemes(candidate, practice);
+        await practice.focus();
+        await candidate.keyboard.press("Enter");
+        await expect(candidate).toHaveURL(/\/practice(?:\?|$)/);
         await candidate.goto("/opportunities");
         await expect(candidate.getByRole("heading", { name: "Unlock your opportunity queue", exact: true })).toBeVisible();
         await expect(progress.locator('[aria-current="step"]')).toContainText("Qualification Exam");

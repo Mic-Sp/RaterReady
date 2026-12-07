@@ -6,7 +6,7 @@ import { readDemoPasswords } from "./demo-passwords";
 import { practiceScenarios } from "./fixtures";
 import { expandedPracticeScenarios } from "./practice-fixtures";
 import { technicalPreviewScenarios } from "./technical-fixtures";
-import { capstoneScenarios } from "./capstone-fixtures";
+import { capstoneScenarios, formBScenarios } from "./capstone-fixtures";
 import { curatedOpportunityFixtures } from "./opportunity-fixtures";
 import { curriculumLessons } from "./curriculum-lessons";
 
@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   try {
     await seedSyntheticData(prisma, passwords);
     console.info(`RaterReady: ${curriculumLessons.length} non-certifying curriculum lessons installed; existing reading progress preserved. Worked examples are DEMO - SYNTHETIC.`);
-    console.info(`DEMO - SYNTHETIC: seed complete (3 accounts, ${practiceBank.length} current Generalist practice scenarios and ${practiceScenarios.length + expandedPracticeScenarios.length} historical versions, ${technicalPreviewScenarios.length} non-credentialing Technical Preview scenarios, ${capstoneScenarios.length} isolated capstone scenarios, 2 pinned capstone blueprint versions, ${2 + curatedOpportunityFixtures.length} curated opportunity listings).`);
+    console.info(`DEMO - SYNTHETIC: seed complete (3 accounts, ${practiceBank.length} current Generalist practice scenarios and ${practiceScenarios.length + expandedPracticeScenarios.length} historical versions, ${technicalPreviewScenarios.length} non-credentialing Technical Preview scenarios, ${capstoneScenarios.length} Form A scenarios across 2 blueprint versions, ${formBScenarios.length} Form B retake scenarios, ${2 + curatedOpportunityFixtures.length} curated opportunity listings).`);
   } finally {
     await prisma.$disconnect();
   }

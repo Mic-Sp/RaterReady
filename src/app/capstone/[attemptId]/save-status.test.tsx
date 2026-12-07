@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ autosave: vi.fn(), sync: vi.fn() }));
 vi.mock("../workspace-actions", () => ({ autosaveCapstoneAction: mocks.autosave, syncCapstoneClockAction: mocks.sync, submitCapstoneExamAction: vi.fn() }));
 vi.mock("../../credentials/actions", () => ({ updateCredentialSharingAction: vi.fn() }));
 vi.mock("../../appeals/actions", () => ({ submitAppealAction: vi.fn() }));
-const initial: CapstoneWorkspace = { snapshot: { id: "attempt", status: "IN_PROGRESS", revision: 0,
+const initial: CapstoneWorkspace = { snapshot: { form: "A", id: "attempt", status: "IN_PROGRESS", revision: 0,
   serverNow: "2026-11-24T12:00:00.000Z", startedAt: "2026-11-24T12:00:00.000Z", expiresAt: "2026-11-24T13:00:00.000Z",
   savedAt: null, submittedAt: null, deterministicScore: null, blueprintVersion: 1, scoringPolicyVersion: 1 },
   slots: Array.from({ length: 6 }, (_, index) => ({ position: index + 1, competency: "G1", title: "DEMO - SYNTHETIC task", writtenPrompt: "Use the evidence.", scenarioVersion: 1,

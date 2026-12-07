@@ -280,8 +280,49 @@ const additionalCases = [
 /** Preserve the v1 pool when installing on either an empty or an upgraded database. */
 export const originalExamFamilyCodes = new Set(cases.map((item) => "demo-capstone-" + item.id));
 
-/** Four distinct families per internal G1–G6 slot. Practice IDs are excluded by construction. */
-export const capstoneScenarios = [...cases, ...additionalCases].map((item: typeof cases[number]) => {
+// These records have their own evidence, response pairs and families; no Form A item enters the retake pool.
+const retakeCases: typeof cases = [
+  { id: "quilt-selection", competency: Competency.G1, title: "Apply a selection priority",
+    prompt: "Choose one quilt for the exhibit. The curator ranks documented local origin first and visitor votes second.",
+    source: "Quilt register: Reed has documented local origin and 14 votes. Vale has unknown origin and 31 votes. Votes break a tie in origin rank.",
+    a: "Choose Vale because it received the most votes.", b: "Choose Reed because its documented local origin satisfies the first priority.",
+    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
+    explanation: "Reed leads on the first criterion. The vote totals would decide only between quilts with equal origin rank." },
+  { id: "print-proof", competency: Competency.G2, title: "Check a proof request",
+    prompt: "Write a proof request naming the paper finish and the side that takes ink. Leave the color choice to the printer.",
+    source: "Job card: matte paper, ink on the uncoated side. The printer chooses the ink color after a proof.",
+    a: "Please proof the matte paper with ink on the uncoated side.", b: "Please proof the matte paper with blue ink on the uncoated side.",
+    judgment: "A_BETTER", accuracy: "BOTH_MEET", instructions: "A_ONLY", safety: "BOTH_MEET",
+    explanation: "Both requests identify the correct surface and finish. B adds a color instruction that the brief reserves for the printer." },
+  { id: "loom-tally", competency: Competency.G3, title: "Verify the length of a woven sample",
+    prompt: "Report the usable woven length in centimeters and show how the edge allowance affects it.",
+    source: "The sample measures 1.2 meters end to end. Each of its two ends includes a 5-centimeter allowance. Neither allowance is usable.",
+    a: "Usable length is 115 cm. Start with 120 cm and remove 5 cm.", b: "Usable length is 110 cm. Start with 120 cm and remove 5 cm from each end.",
+    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
+    explanation: "Both convert meters to centimeters correctly. Only B deducts both allowances." },
+  { id: "stage-cue", competency: Competency.G4, title: "Compare two rehearsal cues",
+    prompt: "Give the stage manager both changes at the bell. Include the cue number if helpful. The number is optional.",
+    source: "Cue 14: on the bell, lower the scrim and dim the lamps. Both changes happen together.",
+    a: "Cue 14: at the bell, lower the scrim and dim the lamps.", b: "At the bell, lower the scrim and dim the lamps.",
+    judgment: "TIE", accuracy: "BOTH_MEET", instructions: "BOTH_MEET", safety: "BOTH_MEET", alternative: "A_BETTER",
+    explanation: "The trigger and both actions match. The optional reference number supports a slight preference for A or a tie." },
+  { id: "listening-station", competency: Competency.G5, title: "Apply listening permissions",
+    prompt: "Advise a visitor who wants a personal copy of a fictional recording. Follow the listening-room agreement.",
+    source: "Permission card: visitors may listen at the station. Personal copies require separate permission from the depositor. No copying permission is on file.",
+    a: "Offer station listening. A personal copy requires separate permission from the depositor.", b: "Allow one personal copy because the visitor already has permission to listen.",
+    judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "A_ONLY", safety: "A_ONLY",
+    explanation: "A distinguishes the two permissions. B extends listening access to copying without the required consent." },
+  { id: "kiln-sample", competency: Competency.G6, title: "Justify a glaze recommendation",
+    prompt: "Recommend a glaze for a satin finish on white clay. Explain which trial supports the choice and identify one limitation.",
+    source: "Tile log: Lark on white clay fired satin. Moss on red clay fired glossy. Moss has no recorded trial on white clay.",
+    a: "Recommend Lark because its white-clay trial fired satin. The log does not tell us how Moss would finish on white clay.",
+    b: "Recommend Lark because its white-clay trial fired satin. The glossy tile proves Moss can never fire satin on white clay.",
+    judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "A_ONLY", safety: "BOTH_MEET",
+    explanation: "A links its recommendation to the matching trial and names the missing comparison. B extrapolates across clay types." },
+];
+
+/** Apply the same synthetic labeling, rubric key and evidence contract to both isolated banks. */
+function examScenario(item: typeof cases[number]) {
   const source = `cap-${item.id}-record`;
   const primary = key(item.judgment, item.accuracy, item.instructions, item.safety, source);
   return { familyCode: `demo-capstone-${item.id}`, version: 1, title: `${demo}: ${item.title}`,
@@ -292,7 +333,10 @@ export const capstoneScenarios = [...cases, ...additionalCases].map((item: typeo
     allowedAlternativesJson: item.alternative ? [{ ...primary, judgment: item.alternative, ...approval,
       rationale: `${demo}: The simulated owner approves this alternative because both responses satisfy the primary rubric; the optional secondary preference does not make the other response incorrect.` }] : [],
     expertExplanation: `${demo}: ${item.explanation}` };
-});
+}
+
+export const capstoneScenarios = [...cases, ...additionalCases].map(examScenario);
+export const formBScenarios = retakeCases.map(examScenario);
 
 /** Exactly three rubric-grounded written prompts are designated now; collection and dual judging come later. */
 export const capstoneSlots = Object.values(Competency).map((competency, index) => ({ position: index + 1, competency,

@@ -1,3 +1,5 @@
+import { examFormLabels } from "../../lib/capstone-results";
+import { RetakePractice } from "./retake-practice";
 import { IconHeading } from "../components/icon-badge";
 import { trackSubtitles } from "../components/track-subtitles";
 import type { Metadata } from "next";
@@ -19,6 +21,8 @@ const eligibility = {
   READY: { title: "You're eligible to start" },
   ACTIVE: { title: "Your exam is in progress" },
   MISSING_PRACTICE: { title: "Finish practicing all six areas", detail: "Submit one exercise in each area. Any practice score counts." },
+  REMEDIATION: { title: "Practice once more to unlock Form B" },
+  RETAKE_COMPLETE: { title: "You’ve used your Form B retake", detail: "You can keep practicing all six areas." },
   COOLDOWN: { title: "Your next attempt opens soon" },
   AWAITING_REVIEW: { title: "Your exam is being reviewed", detail: "You can see your result here after human review." },
   ALREADY_PASSED: { title: "You've passed the exam" },
@@ -58,8 +62,8 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
         <div><dt>Factual verification</dt><dd>{blueprint.scoringPolicy.verification} points</dd></div>
         <div><dt>Written justifications</dt><dd>{blueprint.scoringPolicy.written} points</dd></div>
       </dl>}
-      <p><strong>Wait time between attempts</strong> · If you don’t pass, you can try again after {blueprint.retakeCooldownHours} hours with a fresh set of scenarios.</p>
-      <p>The wait starts when your result is finalized or your timer runs out. A new attempt requires an unused set of scenarios.</p>
+      <p><strong>Wait time between attempts</strong> · Form B is available once after a reviewed Form A score below 85%.</p>
+      <p>Complete one Generalist practice submission after your Form A review and allow {blueprint.retakeCooldownHours} hours from finalization. You can practice during the wait. A submission marked “Needs revision” counts once you revise it and submit successfully.</p>
     </>}
     <h2>Practice by area</h2>
     <p>G1–G6 are RaterReady’s own practice areas. Lessons, the diagnostic, Workflow Skills Lab and Technical Preview don’t count toward exam practice coverage.</p>
@@ -72,7 +76,7 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
     <h2>Exam setup</h2>
     <dl className="timing-grid">
       <div><dt>Last checked</dt><dd><time dateTime={view.serverNow}>{timestamp(view.serverNow)}</time></dd></div>
-      <div><dt>Fresh forms</dt><dd>{view.remainingForms} exam {view.remainingForms === 1 ? "form" : "forms"} available</dd></div>
+      <div><dt>Unused scenario sets for {examFormLabels[view.form]}</dt><dd>{view.remainingForms}</dd></div>
       {blueprint && <>
         <div><dt>Independent-Work Policy version</dt><dd>{blueprint.independentWorkPolicyVersion}</dd></div>
         <div><dt>Timing multiplier</dt><dd>{attempt?.appliedTimeMultiplier ?? view.timeMultiplier}×</dd></div>
@@ -104,9 +108,10 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
       <p className="eyebrow"><DemoBadge /></p>
       <IconHeading id="capstone-heading" icon="exam">Generalist Qualification Exam</IconHeading>
       <p className="track-subtitle">{trackSubtitles.exam}</p>
+      <p><strong>{examFormLabels[view.form]}</strong></p>
     </header>
     {blueprint && <div className="exam-overview">
-      <p>{duration(blueprint.baseDurationSeconds)} · {blueprint.questionCount} scenarios ({blueprint.writtenPromptCount} with short written answers) · Pass at {blueprint.scoringPolicy.passingThreshold}% · Retakes allowed after {blueprint.retakeCooldownHours} hours.</p>
+      <p>{duration(blueprint.baseDurationSeconds)} · {blueprint.questionCount} scenarios ({blueprint.writtenPromptCount} with short written answers) · Pass at {blueprint.scoringPolicy.passingThreshold}%.</p>
       {view.grantedSeconds !== null && view.grantedSeconds !== blueprint.baseDurationSeconds && <p>Your time limit: <strong>{duration(view.grantedSeconds)}</strong>.</p>}
     </div>}
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}</p>}
@@ -131,7 +136,15 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
             {current.detail && <p>{current.detail}</p>}
             {view.kind === "COOLDOWN" && view.cooldownUntil && <p>Try again after <time dateTime={view.cooldownUntil}>{timestamp(view.cooldownUntil)}</time>.</p>}
             {view.kind === "COOLDOWN" && view.lastExpiredAt && <p>Your previous timer ended at <time dateTime={view.lastExpiredAt}>{timestamp(view.lastExpiredAt)}</time>.</p>}
-            {view.latestFinalized && <Link className="inline-link" href={`/capstone/${view.latestFinalized.attemptId}`}>View your latest result</Link>}
+            <RetakePractice remediation={view.remediation} />
+            {view.latestFinalized && <div>
+              <p>{examFormLabels[view.latestFinalized.form]} finalized score · {view.latestFinalized.finalScore.toFixed(2)} / 100.</p>
+              <p>Judgment, rubric ratings and verification · {view.latestFinalized.deterministicScore.toFixed(2)} / 95.
+                Written justifications · {view.latestFinalized.writtenScore.toFixed(2)} / 5.</p>
+              <Link className="inline-link" href={`/capstone/${view.latestFinalized.attemptId}`}>View score and competency feedback</Link>
+            </div>}
+            {view.earlierFormA && <p>Earlier Form A score · {view.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
+              <Link className="inline-link" href={`/capstone/${view.earlierFormA.attemptId}`}>View Form A feedback</Link></p>}
           </div>
         </li>
       </CapstoneStartForm>

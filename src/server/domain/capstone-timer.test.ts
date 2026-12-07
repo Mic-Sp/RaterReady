@@ -23,7 +23,7 @@ describe("server-authoritative capstone timer and readiness rules", () => {
     expect(capstoneCooldownUntil([{ ...attempts[0], status: "FINALIZED", passed: false, finalizedAt: start }], start)?.toISOString()).toBe("2026-11-22T12:00:00.000Z");
   });
   it("prioritizes an existing active attempt and review hold before considering a new start", () => {
-    const base = { active: false, pendingReview: false, passed: false, cooldown: false, missingPractice: false, remainingForms: 2 };
+    const base = { active: false, usedRetake: false, needsRemediation: false, pendingReview: false, passed: false, cooldown: false, missingPractice: false, remainingForms: 2 };
     expect(decideCapstoneReadiness(base)).toBe("READY");
     expect(decideCapstoneReadiness({ ...base, missingPractice: true })).toBe("MISSING_PRACTICE");
     expect(decideCapstoneReadiness({ ...base, remainingForms: 0 })).toBe("CAPACITY");

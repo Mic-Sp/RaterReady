@@ -1,4 +1,5 @@
 import "server-only";
+import { lockAndCheckActiveGeneralistCredential } from "./issuance";
 import { randomUUID } from "node:crypto";
 import { type Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
@@ -92,6 +93,9 @@ export async function changeCredentialStatus(db: PrismaClient, credentialCode: s
     const record = await lockCredential(tx, code);
     if (record.attempt.candidate.user.deletedAt) throw new AuthorizationError(403);
     if (record.status === status) return;
+    if (status === "ACTIVE" && await lockAndCheckActiveGeneralistCredential(tx, record.attempt.candidateId)) {
+      throw new Error("This candidate already has an active Generalist credential.");
+    }
     const now = await capstoneDatabaseNow(tx);
     await tx.credential.update({ where: { id: record.id }, data: { status,
       ...(status === "SUSPENDED" ? { suspendedAt: now } : status === "REVOKED" ? { revokedAt: now } : {}) } });

@@ -20,7 +20,7 @@ function database(preliminary: unknown = null) {
     assessmentAttempt: { findUniqueOrThrow: vi.fn().mockResolvedValue({
       id: "attempt", mode: "CAPSTONE", track: "GENERALIST", status: "PENDING_REVIEW", isSyntheticFixture: true,
       researchQueryCount: 2, integritySessions: [], startedAt: new Date(0), submissionKey: "submitted", submittedAt: new Date(90000), deterministicScore: new Prisma.Decimal(95), reviewCase: review,
-      capstoneBlueprint: { slots: [1, 3, 6].map((position) => ({ position, writtenPrompt: "DEMO - SYNTHETIC: explain" })) },
+      capstoneBlueprint: { form: "B", slots: [1, 3, 6].map((position) => ({ position, writtenPrompt: "DEMO - SYNTHETIC: explain" })) },
       responses: [1, 3, 6].map((position) => ({ id: `r${position}`, position, writtenJustification: "DEMO - SYNTHETIC: reasoning", scenario: { prompt: "Task", responseA: "A", responseB: "B", rubric: { criteriaJson: {} } } })),
     }) },
     aiGradingReceipt: { findMany: vi.fn() },
@@ -35,6 +35,7 @@ describe("rubric-first service boundaries", () => {
   it("stage 1 neither queries nor serializes AI votes, rationales or routing flags", async () => {
     const { db, tx } = database();
     const result = await inspectIndependentReview(db, "attempt");
+    expect(result.form).toBe("B");
     expect(result.prompts).toHaveLength(3);
     expect(result.integrity).toMatchObject({ researchQueryCount: 2, recorded: false, elapsedMs: 90000 });
     const query = JSON.stringify(tx.assessmentAttempt.findUniqueOrThrow.mock.calls);

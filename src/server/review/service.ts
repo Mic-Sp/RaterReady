@@ -41,7 +41,7 @@ async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner
     appeals: { where: { status: "RESOLVED", disposition: "ADJUSTED" }, select: { id: true }, take: 1 },
     scoringPolicy: { select: { evaluationJudgmentPoints: true, rubricApplicationPoints: true,
       factualVerificationPoints: true, writtenJustificationPoints: true, passingThreshold: true } },
-    capstoneBlueprint: { select: { slots: { where: { writtenPrompt: { not: null } }, orderBy: { position: "asc" },
+    capstoneBlueprint: { select: { form: true, slots: { where: { writtenPrompt: { not: null } }, orderBy: { position: "asc" },
       select: { position: true, writtenPrompt: true } } } },
     responses: { orderBy: { position: "asc" }, select: { id: true, position: true, writtenJustification: true,
       scenario: { select: { id: true, version: true, demoLabel: true, prompt: true, responseA: true, responseB: true, evidenceJson: true,
@@ -68,7 +68,7 @@ function preliminaryScores(state: ReviewState, owner: AuthIdentity) {
 
 /** Stage 1 DTO contains only independent task materials and owner work, including no agreement/routing hints. */
 function independentView({ attempt, review, responses, slots }: ReviewState) {
-  return { stage: "PRELIMINARY" as const, demoLabel: "DEMO - SYNTHETIC", attemptId: attempt.id, reviewId: review.id,
+  return { stage: "PRELIMINARY" as const, demoLabel: "DEMO - SYNTHETIC", attemptId: attempt.id, reviewId: review.id, form: attempt.capstoneBlueprint!.form,
     integrity: { ...summarizeIntegrity(attempt.integritySessions, Math.max(0, attempt.submittedAt!.getTime() - attempt.startedAt.getTime())),
       researchQueryCount: attempt.researchQueryCount },
     preliminarySavedAt: review.ownerPreliminarySavedAt?.toISOString() ?? null, preliminaryScores: review.ownerPreliminaryJson,
@@ -217,7 +217,7 @@ export async function getReviewConsole(db: PrismaClient) {
   const pending = { ...eligible, status: { in: ["PENDING" as const, "IN_REVIEW" as const] } };
   const completed = { ...eligible, status: "FINALIZED" as const };
   const select = { id: true, status: true, triggerReason: true, ownerPreliminarySavedAt: true, finalizedAt: true,
-    attempt: { select: { id: true, submittedAt: true, candidate: { select: { user: { select: { name: true } } } } } } } as const;
+    attempt: { select: { id: true, submittedAt: true, capstoneBlueprint: { select: { form: true } }, candidate: { select: { user: { select: { name: true } } } } } } } as const;
   const [queue, history, pendingDepth, finalizedCount, syntheticJobs, liveJobs] = await Promise.all([
     db.reviewCase.findMany({ where: pending, select, orderBy: { createdAt: "asc" }, take: 50 }),
     db.reviewCase.findMany({ where: completed, select, orderBy: { finalizedAt: "desc" }, take: 25 }),
@@ -225,7 +225,7 @@ export async function getReviewConsole(db: PrismaClient) {
     db.aiGradingJob.count({ where: { isSyntheticFixture: true } }), db.aiGradingJob.count({ where: { isSyntheticFixture: false } }),
   ]);
   const project = (row: typeof queue[number]) => ({ reviewCaseId: row.id, attemptId: row.attempt.id,
-    candidateName: row.attempt.candidate.user.name, submittedAt: row.attempt.submittedAt!.toISOString(),
+    form: row.attempt.capstoneBlueprint?.form ?? "A", candidateName: row.attempt.candidate.user.name, submittedAt: row.attempt.submittedAt!.toISOString(),
     finalizedAt: row.finalizedAt?.toISOString() ?? null, status: row.status,
     reason: row.ownerPreliminarySavedAt ? row.triggerReason : "ALPHA_SIGN_OFF" as const,
     independentScoresSaved: row.ownerPreliminarySavedAt !== null });

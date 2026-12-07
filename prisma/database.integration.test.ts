@@ -11,7 +11,7 @@ import { demoAccounts, practiceScenarios } from "./fixtures";
 import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
 import { technicalPreviewCompetencies } from "../src/lib/technical-preview-content";
-import { capstoneBlueprint, capstoneScenarios } from "./capstone-fixtures";
+import { capstoneBlueprint, capstoneScenarios, formBScenarios } from "./capstone-fixtures";
 import { getCapstoneReadiness, resumeCapstoneAttempt, startCapstoneAttempt } from "../src/server/capstone/service";
 import { recordCapstoneIntegrity } from "../src/server/capstone/integrity";
 import { getCapstoneSnapshot, loadCapstoneWorkspace, saveCapstoneDraft, submitCapstoneAttempt } from "../src/server/capstone/workspace";
@@ -94,7 +94,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const owner = await prisma.user.findUniqueOrThrow({ where: { accountCode: "admin-michael" } });
       return authorizeSession(prisma, { user: { id: owner.id, sessionVersion: owner.sessionVersion }, expires: new Date(Date.now() + 60000).toISOString() }, "ADMIN_REVIEWER");
     });
-    const blueprint = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { code_version: { code: capstoneBlueprint.code, version: 2 } } });
+    const blueprint = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 2 } } });
     capstoneBlueprintId = blueprint.id;
     scoringPolicyId = blueprint.scoringPolicyId;
     const scenario = await prisma.scenario.findFirstOrThrow({ where: { bank: "PRACTICE" } });
@@ -161,7 +161,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(after).toHaveLength(3);
     expect(await prisma.scenario.findMany({ orderBy: { id: "asc" } })).toEqual(scenariosBefore);
     expect(await prisma.rubric.count()).toBe(4);
-    expect(await prisma.scenarioFamily.count()).toBe(practiceScenarios.length + expandedPracticeScenarios.length + practiceBank.filter((item) => item.version === 1).length + technicalPreviewScenarios.length + capstoneScenarios.length);
+    expect(await prisma.scenarioFamily.count()).toBe(practiceScenarios.length + expandedPracticeScenarios.length + practiceBank.filter((item) => item.version === 1).length + technicalPreviewScenarios.length + capstoneScenarios.length + formBScenarios.length);
     expect(await prisma.opportunityListing.count()).toBe(2 + curatedOpportunityFixtures.length);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-synthetic-seed-v1" } })).toBe(1);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-practice-seed-v2" } })).toBe(1);
@@ -951,7 +951,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
         expect((await loadPracticeWorkspace(prisma, candidateId, versions[1].id)).scenario.version).toBe(1);
       }
     }
-    const original = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { code_version: { code: capstoneBlueprint.code, version: 1 } },
+    const original = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 1 } },
       include: { slots: { include: { pool: true } } } });
     expect(original.slots).toHaveLength(6);
     expect(original.slots.every((slot) => slot.pool.length === 2)).toBe(true);
@@ -1238,6 +1238,18 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     const before = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { id: capstoneBlueprintId }, include: { scoringPolicy: true, slots: { include: { pool: true } } } });
     await seedSyntheticData(prisma, testPasswords);
     expect(await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { id: capstoneBlueprintId }, include: { scoringPolicy: true, slots: { include: { pool: true } } } })).toEqual(before);
+    const retake = await prisma.capstoneBlueprint.findUniqueOrThrow({
+      where: { code_form_version: { code: capstoneBlueprint.code, form: "B", version: 1 } },
+      include: { slots: { orderBy: { position: "asc" }, include: { pool: { include: { scenario: true } } } } },
+    });
+    expect(retake).toMatchObject({ status: "PUBLISHED", scoringPolicyId: before.scoringPolicyId,
+      baseDurationSeconds: before.baseDurationSeconds, independentWorkRulesJson: before.independentWorkRulesJson,
+      independentWorkPolicyVersion: before.independentWorkPolicyVersion, retakeCooldownHours: before.retakeCooldownHours });
+    expect(retake.slots.map((slot) => [slot.position, slot.competency, slot.writtenPrompt, slot.pool.length])).toEqual(
+      [...before.slots].sort((a, b) => a.position - b.position).map((slot) => [slot.position, slot.competency, slot.writtenPrompt, 1]));
+    const retakeFamilyIds = retake.slots.flatMap((slot) => slot.pool.map((row) => row.scenario.familyId));
+    expect(new Set(retakeFamilyIds).size).toBe(6);
+    expect(await prisma.capstoneScenarioPool.count({ where: { slot: { blueprint: { form: "A" } }, scenario: { familyId: { in: retakeFamilyIds } } } })).toBe(0);
     expect(before.slots).toHaveLength(6);
     expect(before.slots.filter((slot) => slot.writtenPrompt)).toHaveLength(3);
     expect(before.slots.every((slot) => slot.pool.length === 4)).toBe(true);
@@ -1290,7 +1302,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await recordCapstoneIntegrity(prisma, candidateId, first.attempt!.id, browserCheckpoint)).toBe(false);
     expect(await prisma.capstoneIntegritySession.count({ where: { attemptId: first.attempt!.id } })).toBe(0);
     for (const view of [first, duplicate, await resumeCapstoneAttempt(prisma, id)]) {
-      expect(Object.keys(view.blueprint!.scoringPolicy).sort()).toEqual(["code", "passingThreshold", "version"]);
+      expect(Object.keys(view.blueprint!.scoringPolicy).sort()).toEqual(["passingThreshold", "version"]);
     }
     expect(new Date(first.attempt!.expiresAt).getTime() - new Date(first.attempt!.startedAt).getTime()).toBe(5400000);
     expect(first.attempt?.acknowledgedAt).toBe(first.attempt?.startedAt);
@@ -1384,7 +1396,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const ended = new Date(Date.now() - 1000);
       await prisma.assessmentAttempt.create({ data: { ...historicalPins(id, new Date(ended.getTime() + 1000)), status: "FINALIZED", submittedAt: ended, finalizedAt: ended,
         deterministicScore: passed ? 80 : 79, writtenScore: 5, finalScore: passed ? 85 : 84, passed } });
-      expect((await getCapstoneReadiness(prisma, id)).kind).toBe(passed ? "ALREADY_PASSED" : "COOLDOWN");
+      expect((await getCapstoneReadiness(prisma, id)).kind).toBe(passed ? "ALREADY_PASSED" : "AWAITING_REVIEW");
     }
   });
 
@@ -1925,6 +1937,80 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     reviewAuth.requireCandidate.mockResolvedValue({ id, role: "CANDIDATE" });
     return { id, attempt, written };
   }
+
+  it.each([false, true])("requires reviewed Form A and new practice, then adjudicates Form B (pass=%s) once", async (passRetake) => {
+    const { id, attempt: formA, written } = await finalizedAppealFixture();
+    const initial = await getCapstoneReadiness(prisma, id);
+    expect(initial).toMatchObject({ kind: "COOLDOWN", form: "B", remediation: "NEEDED",
+      latestFinalized: { attemptId: formA, form: "A", finalScore: 84 } });
+    const b = initial.blueprint!;
+    const input = { ...startInput(), blueprintId: b.id, blueprintVersion: b.version };
+    const firstTime = await capstoneCandidate();
+    expect((await getCapstoneReadiness(prisma, firstTime)).form).toBe("A");
+    await expect(startCapstoneAttempt(prisma, firstTime, input)).rejects.toMatchObject({ reason: "STALE_POLICY" });
+    await expect(startCapstoneAttempt(prisma, id, startInput())).rejects.toMatchObject({ reason: "STALE_POLICY" });
+    await expect(startCapstoneAttempt(prisma, id, input)).rejects.toMatchObject({ reason: "COOLDOWN" });
+
+    const fixture = expandedPracticeScenarios[0];
+    const practice = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, version: 1, bank: "PRACTICE" } });
+    const submission = { scenarioId: practice.id, scenarioVersion: 1, rubricVersion: 2, ...fixture.answerKeyJson,
+      writtenJustification: "B is better because it matches the Friday closing time of 6 p.m. at Birch Library. A gives the wrong time." };
+    let now = new Date(initial.latestFinalized!.finalizedAt);
+    const clock = vi.spyOn(capstoneClock, "capstoneDatabaseNow").mockImplementation(async () => now);
+    try {
+      // Even an accepted submission stamped at the exact review instant is too early.
+      expect((await submitPracticeEvaluation(prisma, id, submission)).feedback.rationale.needsRevision).toBe(false);
+      now = new Date(initial.cooldownUntil!);
+      const revision = await submitPracticeEvaluation(prisma, id, { ...submission, writtenJustification: "I just like this response better." });
+      expect(revision.feedback.rationale.needsRevision).toBe(true);
+      const technical = technicalPreviewScenarios[4];
+      const optional = await prisma.scenario.findFirstOrThrow({ where: { family: { code: technical.familyCode }, bank: "PRACTICE", version: 1 } });
+      const optionalResult = await submitPracticeEvaluation(prisma, id, { scenarioId: optional.id, scenarioVersion: 1, rubricVersion: 1,
+        ...technical.answerKeyJson, judgment: "TIE",
+        writtenJustification: "Both solutions tie because they count strictly positive integers and preserve the original input in every supplied trace." }, "TECHNICAL_PREVIEW");
+      expect(optionalResult.feedback.rationale.needsRevision).toBe(false);
+      expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ form: "B", kind: "REMEDIATION" });
+      await expect(startCapstoneAttempt(prisma, id, input)).rejects.toMatchObject({ reason: "REMEDIATION" });
+      expect((await submitPracticeEvaluation(prisma, id, submission)).feedback.rationale.needsRevision).toBe(false);
+      expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ form: "B", kind: "READY", remediation: "COMPLETE" });
+      await expect(startCapstoneAttempt(prisma, id, { ...input, acknowledged: false })).rejects.toMatchObject({ reason: "ACKNOWLEDGMENT" });
+
+      const [started, duplicate] = await Promise.all([startCapstoneAttempt(prisma, id, input), startCapstoneAttempt(prisma, id, input)]);
+      const attemptId = started.attempt!.id;
+      expect(duplicate.attempt?.id).toBe(attemptId);
+      expect(started.attempt?.expiresAt).toBe(new Date(now.getTime() + 3600000).toISOString());
+      const workspace = await loadCapstoneWorkspace(prisma, id, attemptId);
+      expect(workspace.snapshot.form).toBe("B");
+      expect(workspace.slots).toHaveLength(6);
+      for (const field of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation"]) expect(JSON.stringify(workspace)).not.toContain(field);
+      const responses = await completedCapstoneResponses(attemptId);
+      if (passRetake) responses[3].judgment = "A_BETTER"; // Approved G4 alternative to the primary tie.
+      else for (const response of responses) response.judgment = "BOTH_UNACCEPTABLE";
+      expect((await saveCapstoneDraft(prisma, id, { attemptId, revision: 0, responses })).ok).toBe(true);
+      expect((await submitCapstoneAttempt(prisma, id, { attemptId, revision: 1, confirmed: true })).code).toBe("SUBMITTED");
+      await processWrittenGrading(prisma, attemptId);
+      expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ form: "B", kind: "AWAITING_REVIEW" });
+      expect(await inspectIndependentReview(prisma, attemptId)).toMatchObject({ form: "B", stage: "PRELIMINARY" });
+      expect((await getReviewConsole(prisma)).queue.find((row) => row.attemptId === attemptId)).toMatchObject({ form: "B", independentScoresSaved: false });
+      await expect(inspectUnlockedReview(prisma, attemptId)).rejects.toThrow(/preliminary/);
+      const scores = await ownerScores(attemptId);
+      await savePreliminaryReview(prisma, attemptId, scores);
+      const result = await finalizeOwnerReview(prisma, attemptId, { scores, rationale: "DEMO - SYNTHETIC: reviewed against the pinned rubric." });
+      expect(result.passed).toBe(passRetake);
+      if (passRetake) expect(result.finalScore).toBe(100);
+      const terminal = passRetake ? "ALREADY_PASSED" : "RETAKE_COMPLETE";
+      expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: terminal, earlierFormA: { attemptId: formA, finalScore: 84 }, latestFinalized: { form: "B", retakeAvailableAfter: null } });
+      await expect(startCapstoneAttempt(prisma, id, input)).rejects.toMatchObject({ reason: terminal });
+      expect(await prisma.credential.count({ where: { attemptId, status: "ACTIVE", publicShareEnabled: false } })).toBe(passRetake ? 1 : 0);
+      if (passRetake) {
+        const appeal = await submitGradingAppeal(prisma, formA, { reason: "FACTUAL_VERIFICATION", evidenceNote: "DEMO - SYNTHETIC: Please recheck the original source." });
+        await resolveGradingAppeal(prisma, appeal.reference, { disposition: "ADJUSTED", rationale: "DEMO - SYNTHETIC: correction to the original verification score.",
+          adjustment: { judgment: 40, rubric: 30, verification: 10, written } });
+        expect(await prisma.credential.count({ where: { attempt: { candidateId: id }, status: "ACTIVE" } })).toBe(1);
+        expect(await prisma.credential.findUnique({ where: { attemptId: formA } })).toBeNull();
+      }
+    } finally { clock.mockRestore(); }
+  }, 30000);
 
   it("serializes concurrent feedback against a rolling learner budget and rejects unsafe input", async () => {
     const id = await capstoneCandidate(false);

@@ -8,12 +8,13 @@ type NextStep =
   | { stage: "Learn"; description: string; continuation: Extract<LevelContinuation, { kind: "advance" }> };
 
 /** Recommend a next action from saved progress. Suggestions do not grant exam or opportunity access. */
-export function getDashboardNextStep({ level, nextLesson, continuation, hasReadLesson, exam, examPassed, opportunitiesUnlocked }: {
+export function getDashboardNextStep({ level, nextLesson, continuation, hasReadLesson, exam, retake, examPassed, opportunitiesUnlocked }: {
   level: LearningLevel;
   nextLesson?: { competency: Competency; number: number; title: string };
   continuation: LevelContinuation;
   hasReadLesson: boolean;
   exam?: CapstoneReadinessKind;
+  retake?: boolean;
   examPassed: boolean;
   opportunitiesUnlocked: boolean;
 }): NextStep {
@@ -29,6 +30,12 @@ export function getDashboardNextStep({ level, nextLesson, continuation, hasReadL
   const examAction = exam ? examActions[exam] : undefined;
   if (examAction || examPassed) {
     return { stage: "Qualify", href: "/capstone", ...(examAction ?? passedAction) };
+  }
+  if (retake) {
+    if (exam === "REMEDIATION") return { stage: "Practice", label: "Practice for Form B", href: "/practice",
+      description: "Complete a Generalist scenario after your Form A review." };
+    return { stage: "Qualify", label: "View Form B readiness", href: "/capstone",
+      description: "Check your retake status and finalized exam feedback." };
   }
   if (nextLesson) {
     return {

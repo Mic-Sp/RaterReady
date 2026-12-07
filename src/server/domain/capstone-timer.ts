@@ -25,14 +25,16 @@ export function capstoneCooldownUntil(attempts: { status: string; passed: boolea
   return latest > serverNow.getTime() ? new Date(latest) : null;
 }
 
-export type CapstoneReadinessKind = "READY" | "ACTIVE" | "MISSING_PRACTICE" | "COOLDOWN" | "AWAITING_REVIEW" | "ALREADY_PASSED" | "CAPACITY" | "UNAVAILABLE" | "EMAIL_UNVERIFIED";
+export type CapstoneReadinessKind = "READY" | "ACTIVE" | "MISSING_PRACTICE" | "REMEDIATION" | "RETAKE_COMPLETE" | "COOLDOWN" | "AWAITING_REVIEW" | "ALREADY_PASSED" | "CAPACITY" | "UNAVAILABLE" | "EMAIL_UNVERIFIED";
 
 /** Explicit readiness precedence preserves active attempts; practice is participation, never a substitute passing score. */
-export function decideCapstoneReadiness(input: { active: boolean; pendingReview: boolean; passed: boolean; cooldown: boolean; missingPractice: boolean; remainingForms: number }): CapstoneReadinessKind {
+export function decideCapstoneReadiness(input: { active: boolean; pendingReview: boolean; passed: boolean; usedRetake: boolean; needsRemediation: boolean; cooldown: boolean; missingPractice: boolean; remainingForms: number }): CapstoneReadinessKind {
   if (input.active) return "ACTIVE";
   if (input.pendingReview) return "AWAITING_REVIEW";
   if (input.passed) return "ALREADY_PASSED";
+  if (input.usedRetake) return "RETAKE_COMPLETE";
   if (input.cooldown) return "COOLDOWN";
+  if (input.needsRemediation) return "REMEDIATION";
   if (input.missingPractice) return "MISSING_PRACTICE";
   return input.remainingForms > 0 ? "READY" : "CAPACITY";
 }

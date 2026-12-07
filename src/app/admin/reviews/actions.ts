@@ -36,7 +36,7 @@ async function mutateReview(form: FormData, final: boolean): Promise<ReviewFormS
     return { error: final ? "Review could not be finalized. Check all three criterion evaluations, saved preliminary scores, and settled grading jobs. Refresh if the review was already completed."
       : "Independent scores could not be saved. Complete all three rubric evaluations. Previously saved independent scores cannot be changed." };
   }
-  revalidatePath("/admin"); revalidatePath(`/admin/reviews/${caseId}`);
+  revalidatePath("/admin"); revalidatePath("/admin/reviews"); revalidatePath(`/admin/reviews/${caseId}`);
   revalidatePath(`/capstone/${attemptId}`); revalidatePath("/capstone"); revalidatePath("/dashboard");
   redirect(`/admin/reviews/${caseId}?notice=${final ? "finalized" : "unlocked"}`);
 }

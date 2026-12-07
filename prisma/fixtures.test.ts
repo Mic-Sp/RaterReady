@@ -1,5 +1,5 @@
 import { practiceBank } from "./practice-bank";
-import { capstoneScenarios } from "./capstone-fixtures";
+import { capstoneScenarios, formBScenarios } from "./capstone-fixtures";
 import { describe, expect, it } from "vitest";
 import { DEMO_LABEL, demoAccounts, generalistRubric, opportunityListings, practiceScenarios } from "./fixtures";
 import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
@@ -18,7 +18,16 @@ describe("Stage A synthetic fixtures", () => {
       expect(lessons.map((item) => item.difficulty).sort()).toEqual(["ADVANCED", "FOUNDATIONS", "INTERMEDIATE"]);
       expect(capstoneScenarios.filter((item) => item.competencies[0] === code)).toHaveLength(4);
     }
-    for (const item of [...practiceBank, ...capstoneScenarios]) {
+    expect(formBScenarios.map((item) => item.competencies[0])).toEqual(Object.keys(generalistPracticeCompetencies));
+    const allContent = [...practiceBank, ...capstoneScenarios, ...formBScenarios];
+    for (const field of ["familyCode", "prompt", "responseA", "responseB"] as const) {
+      const original = new Set([...practiceBank, ...capstoneScenarios].map((item) => item[field]));
+      const retake = formBScenarios.map((item) => item[field]);
+      expect(new Set(retake).size).toBe(6);
+      expect(retake.some((text) => original.has(text))).toBe(false);
+    }
+    expect(formBScenarios.every((s) => s.difficulty === "ADVANCED")).toBe(true);
+    for (const item of allContent) {
       for (const text of [item.prompt, item.responseA, item.responseB, item.expertExplanation, ...item.evidenceJson.sources.map((s) => s.text)]) {
         expect(text).toMatch(/^DEMO - SYNTHETIC/);
       }

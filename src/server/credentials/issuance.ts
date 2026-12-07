@@ -6,6 +6,14 @@ import { capstoneDatabaseNow } from "../capstone/clock";
 import { appealSelect, appealOrder } from "../appeals/projection";
 import { effectiveResult } from "../domain/effective-result";
 
+/** Serialize activation across attempts. Different form reviews lock different attempt rows. */
+export async function lockAndCheckActiveGeneralistCredential(tx: Prisma.TransactionClient, candidateId: string) {
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext('generalist-credential'), hashtext(${candidateId}))`;
+  const active = await tx.credential.findFirst({ where: { track: "GENERALIST", status: "ACTIVE", attempt: { candidateId } },
+    select: { id: true } });
+  return active !== null;
+}
+
 /**
  * Internal transaction helper, called only by verified owner finalization/recovery.
  * attemptId is the unique issuance idempotency key. The attempt row lock serializes
@@ -16,7 +24,7 @@ import { effectiveResult } from "../domain/effective-result";
 export async function issueCredentialForFinalizedPass(tx: Prisma.TransactionClient, attemptId: string, actorUserId: string) {
   await tx.$queryRaw`SELECT "id" FROM "AssessmentAttempt" WHERE "id" = ${attemptId} FOR UPDATE`;
   const attempt = await tx.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId }, select: {
-    candidate: { select: { user: { select: { deletedAt: true, isSyntheticFixture: true } } } },
+    candidateId: true, candidate: { select: { user: { select: { deletedAt: true, isSyntheticFixture: true } } } },
     mode: true, track: true, status: true, passed: true, finalScore: true, finalizedAt: true, isSyntheticFixture: true,
     deterministicScore: true, writtenScore: true, appeals: { select: appealSelect, orderBy: [...appealOrder] },
     capstoneBlueprint: { select: { version: true } }, scoringPolicy: { select: { version: true } }, reviewCase: { select: { status: true } },
@@ -28,6 +36,7 @@ export async function issueCredentialForFinalizedPass(tx: Prisma.TransactionClie
     reviewStatus: attempt.reviewCase?.status ?? null })) return null;
   const existing = await tx.credential.findUnique({ where: { attemptId } });
   if (existing) return existing;
+  if (await lockAndCheckActiveGeneralistCredential(tx, attempt.candidateId)) return null;
   // PostgreSQL now() is anchored to transaction start, which can precede finalization;
   // use the database's current clock so issuance never appears to predate the finalized pass.
   const issuedAt = await capstoneDatabaseNow(tx);

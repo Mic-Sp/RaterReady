@@ -1,6 +1,8 @@
-import type { Competency } from "@prisma/client";
+import type { Competency, ExamForm } from "@prisma/client";
 import type { CandidateCredential } from "./credential-content";
 import type { AppealView } from "./appeal-content";
+
+export const examFormLabels = { A: "Form A", B: "Form B (Retake)" } satisfies Record<ExamForm, string>;
 
 /** Guidance concerns transferable competencies, never secure item answers, model votes, or reviewer prose. */
 export const competencyResultGuidance: Record<Competency, string> = {
@@ -14,7 +16,7 @@ export const competencyResultGuidance: Record<Competency, string> = {
 
 /** Safe finalized summary shared by status polls and the dashboard; values originate in persisted server records. */
 export type FinalizedCapstoneResult = {
-  attemptId: string; deterministicScore: number; writtenScore: number; finalScore: number; passed: boolean; finalizedAt: string;
+  form: ExamForm; attemptId: string; deterministicScore: number; writtenScore: number; finalScore: number; passed: boolean; finalizedAt: string;
   retakeAvailableAfter?: string | null;
   credential?: CandidateCredential | null;
   originalFinalScore?: number | null;
