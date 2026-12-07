@@ -27,7 +27,7 @@ async function expectTechnicalBoundary(page: Page) {
   const notice = main.getByRole("complementary", { name: "Technical Preview · non-credentialing" });
   await expect(notice).toContainText("T1–T6 are RaterReady's internal Technical Preview competency identifiers, not an external industry standard, and do not grant a Technical credential or Generalist exam credit.");
   await expect(notice).toContainText("optional and untimed");
-  await expect(notice).toContainText("does not execute code or automatically grade written justifications");
+  await expect(notice).toContainText("Written feedback carries no points");
   expect(await main.textContent()).not.toMatch(/\bG[1-6]\b/);
   await expect(main.locator('a[href^="/learn/"], a[href*="competency=G"]')).toHaveCount(0);
 }
@@ -43,6 +43,9 @@ async function checkTechnicalLayouts(page: Page, checkLayout: (mobile: boolean) 
       expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(".learning-card, .preview-notice, .workspace-status-bar")]
         .every((element) => element.scrollWidth <= element.clientWidth + 1))).toBe(true);
       await checkLayout(mobile);
+      // Viewport changes can leave a control clipped halfway under the sticky header.
+      // Audit the default reading position. Workspace focus tests cover reveal on keyboard navigation.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       await accessible(page);
     }
   }
@@ -321,6 +324,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByRole("button", { name: "Submit practice evaluation", exact: true })).toHaveCount(0);
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
+    await expect(page.getByText("Skill check complete", { exact: true })).toBeVisible();
     await expectPracticeResultsLayout(page);
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);

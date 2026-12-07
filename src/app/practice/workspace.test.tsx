@@ -112,6 +112,27 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect((action.mock.calls[1][1] as FormData).get("revision")).toBe("1");
   });
 
+  it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("restores the submitted %s inputs and focuses the justification on revision", async track => {
+    const state = submitted(0, "B_BETTER", track);
+    const data = workspace(0, track);
+    const action = track === "GENERALIST" ? mocks.generalist : mocks.technical;
+    action.mockResolvedValue({ ...state, sequence: 2, revision: 2, submittedAt: null, intent: "revise", result: undefined });
+    render(<PracticeWorkspace {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: data.scenario.rubric.version,
+      revision: 1, savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
+    expect(screen.getByText("Needs revision", { exact: true })).toBeDefined();
+    const button = screen.getByRole("button", { name: "Revise justification" });
+    button.focus();
+    await userEvent.setup().keyboard("{Enter}");
+    const field = await screen.findByRole("textbox", { name: "Written justification" });
+    expect((field as HTMLTextAreaElement).value).toBe(state.values.writtenJustification);
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    const posted = action.mock.calls[0][1] as FormData;
+    expect(posted.get("writtenJustification")).toBe(state.values.writtenJustification);
+    expect(posted.get("judgment")).toBe(state.values.judgment);
+    expect(posted.getAll("verifiedSourceIds")).toEqual(state.values.verifiedSourceIds);
+    for (const [id, value] of Object.entries(state.values.rubricSelections)) expect(posted.get(`rating:${id}`)).toBe(value);
+  });
+
   it("keeps the same passed input callout when the structured score is below full credit", async () => {
     const acknowledgment = submitted(0, "A_BETTER");
     mocks.generalist.mockResolvedValueOnce(acknowledgment);

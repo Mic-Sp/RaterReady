@@ -320,7 +320,7 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 .diagnostic-form fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .65rem; margin: 1.5rem 0; }
 .diagnostic-form legend { font-weight: 700; padding: 0 .3rem; }
 .radio-choice { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .4rem; cursor: pointer; min-height: 2.75rem; }
-.radio-choice input { flex: 0 0 auto; margin-top: .4rem; width: 1.15rem; height: 1.15rem; accent-color: var(--focus); }
+.radio-choice input { flex: 0 0 auto; margin-top: .4rem; width: max(24px, 1.15rem); height: max(24px, 1.15rem); accent-color: var(--focus); }
 .diagnostic-form > button { margin-top: 1rem; }
 
 /* Welcome fieldsets and named result/choice regions stay sequential, with native radio groups and visible fragment/focus targets at every width. */

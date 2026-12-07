@@ -46,7 +46,7 @@ export class JudgeProviderError extends Error {
 }
 
 /** Fixed HTTPS endpoints, no redirects, and bounded responses. Provider error bodies never enter receipts or logs. */
-async function post(fetcher: typeof fetch, url: string, headers: Record<string, string>, body: object, signal: AbortSignal): Promise<unknown> {
+export async function postProviderJson(fetcher: typeof fetch, url: string, headers: Record<string, string>, body: object, signal: AbortSignal): Promise<unknown> {
   const result = await fetcher(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body), signal, redirect: "error", cache: "no-store" });
   if (!result.ok) {
@@ -82,7 +82,7 @@ type ProviderAdapter = (fetcher: typeof fetch, config: JudgeConfig, payload: str
 /** Both transports are stateless. API keys stay in headers, and neither transport creates an interaction or explicit cache. */
 export const judgeProviders: Record<JudgeConfig["provider"], ProviderAdapter> = {
   async gemini(fetcher, config, payload, signal) {
-    const response = geminiResponse.safeParse(await post(fetcher,
+    const response = geminiResponse.safeParse(await postProviderJson(fetcher,
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent`,
       { "x-goog-api-key": config.apiKey },
       { systemInstruction: { parts: [{ text: judgeInstructions }] }, contents: [{ role: "user", parts: [{ text: payload }] }],
@@ -94,7 +94,7 @@ export const judgeProviders: Record<JudgeConfig["provider"], ProviderAdapter> = 
         totalTokens: usageMetadata?.totalTokenCount, reasoningTokens: usageMetadata?.thoughtsTokenCount } };
   },
   async openai(fetcher, config, payload, signal) {
-    const response = openaiResponse.safeParse(await post(fetcher, "https://api.openai.com/v1/chat/completions",
+    const response = openaiResponse.safeParse(await postProviderJson(fetcher, "https://api.openai.com/v1/chat/completions",
       { Authorization: `Bearer ${config.apiKey}` },
       { model: config.model, store: false, messages: [{ role: "system", content: judgeInstructions }, { role: "user", content: payload }], max_completion_tokens: 2048,
         response_format: { type: "json_schema", json_schema: { name: "written_vote", strict: true, schema: responseSchema } } }, signal));

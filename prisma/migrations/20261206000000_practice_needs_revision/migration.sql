@@ -1,0 +1,1 @@
+ALTER TYPE "AttemptStatus" ADD VALUE 'NEEDS_REVISION';

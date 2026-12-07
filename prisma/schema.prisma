@@ -72,6 +72,8 @@ enum AssessmentMode {
 }
 
 enum AttemptStatus {
+  /// Practice-only feedback. Excluded from skill completion and readiness.
+  NEEDS_REVISION
   IN_PROGRESS
   SUBMITTED
   GRADING

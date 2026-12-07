@@ -7,12 +7,30 @@ import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
 import { learningLevels } from "../../src/lib/learning-content";
 
 /** Submit an owned practice response without requiring a particular score. */
-async function submitEvaluation(page: Page) {
+async function submitEvaluation(page: Page, exerciseRevision = false) {
   const form = page.locator(".practice-evaluation-form");
   for (const group of await form.locator("fieldset:has(input[type=radio])").all()) {
     await group.locator("input[type=radio]").first().check();
   }
-  await page.getByLabel("Written justification", { exact: true }).fill("DEMO - SYNTHETIC: This test submission compares the responses using the supplied criteria.");
+  const evidence = await page.getByRole("region", { name: "Supplied verification evidence" }).locator("li p").first().innerText();
+  const justification = page.getByLabel("Written justification", { exact: true });
+  if (exerciseRevision) {
+    const weak = "I think this response is better than the other response.";
+    await justification.fill(weak);
+    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+    await expect(page.getByText("Needs revision", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "What’s next" })).toHaveCount(0);
+    await expectSyntheticLayoutInThemes(page, page.getByRole("region", { name: "Results & Feedback" }), async () => {
+      await expect(page.getByRole("button", { name: "Revise justification" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Justification coaching" })).toBeVisible();
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Revise justification" }).press("Enter");
+    await expect(justification).toBeFocused();
+    await expect(justification).toHaveValue(weak);
+    await expect(form.locator("input[type=radio]:checked")).toHaveCount(await form.locator("fieldset:has(input[type=radio])").count());
+  }
+  await justification.fill(`I prefer A over B because A matches this record: ${evidence}`);
   await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
 }
 
@@ -60,7 +78,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
         expect(visited.has(scenarioId)).toBe(false);
         visited.add(scenarioId);
         expect(await db.scenario.findUniqueOrThrow({ where: { id: scenarioId } })).toMatchObject({ difficulty: level.code, competencies: [`G${count + 1}`] });
-        await submitEvaluation(page);
+        await submitEvaluation(page, index === 0 && count === 0);
         const next = page.getByRole("region", { name: "What’s next" });
         await expect(next).toBeVisible();
         if (count < 5) {
@@ -96,7 +114,9 @@ test("Generalist and Technical practice progress in competency order and only Ad
     }
     expect(await db.moduleProgress.count({ where: { candidateId: learner.id } })).toBe(18);
     const generalist = { candidateId: learner.id, mode: "PRACTICE" as const, track: "GENERALIST" as const };
-    expect(await db.assessmentAttempt.count({ where: generalist })).toBe(18);
+    expect(await db.assessmentAttempt.count({ where: { ...generalist, status: "SUBMITTED" } })).toBe(18);
+
+    expect(await db.assessmentAttempt.count({ where: { ...generalist, status: "NEEDS_REVISION" } })).toBe(1);
 
     await page.goto("/technical-preview");
     await page.locator(".practice-catalog").getByRole("link", { name: "Open scenario" }).first().click();
@@ -117,7 +137,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
     await expect(technicalNext).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
     expect(await db.assessmentAttempt.count({ where: { ...generalist, track: "TECHNICAL_PREVIEW" } })).toBe(6);
-    expect(await db.assessmentAttempt.count({ where: generalist })).toBe(18);
+    expect(await db.assessmentAttempt.count({ where: { ...generalist, status: "SUBMITTED" } })).toBe(18);
   } finally {
     if (learnerId) {
       const where = { candidateId: learnerId };

@@ -17,6 +17,14 @@ function submission(index: number) {
 }
 
 describe("non-credentialing deterministic Technical Preview", () => {
+  it("recognizes an approved tie grounded in the positive-count trace", () => {
+    const result = evaluatePracticeScenario(scenario(4), { ...submission(4), judgment: "TIE",
+      writtenJustification: "Both solutions preserve the input and count only positive integers, so I rate them equally. Both return 2 for the supplied trace." });
+    expect(result.feedback.rationale.needsRevision).toBe(false);
+    expect(result.feedback.rationale.signals.slice(0, 2).map(item => item.met)).toEqual([true, true]);
+    expect(result.feedback.approvedAlternativeUsed).toBe(true);
+  });
+
   it.each(technicalPreviewScenarios.map((_, index) => index))("evaluates original exercise %i deterministically without finalizing or prose scoring", (index) => {
     const result = evaluatePracticeScenario(scenario(index), submission(index));
     expect(result.deterministicScore).toBe(95);

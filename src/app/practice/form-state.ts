@@ -9,7 +9,7 @@ export type PracticeFormState = {
   message: string; error?: string; fieldErrors?: Record<string, string>;
   inputIssue?: EvaluationInputIssue;
   values: Omit<PracticeDraftInput, "revision" | "scenarioId" | "scenarioVersion" | "rubricVersion">;
-  intent?: "save" | "submit" | "reset";
+  intent?: "save" | "submit" | "reset" | "revise";
   continuation?: LevelContinuation;
   nextTechnicalId?: string;
   result?: ReturnType<typeof evaluatePracticeScenario>;

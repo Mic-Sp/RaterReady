@@ -20,6 +20,6 @@ export default async function PracticeWorkspacePage({ params }: { params: Promis
     if (error instanceof PracticeEvaluationError) notFound();
     throw error;
   }
-  const continuation = data.draft?.submittedAt ? await getActiveLevelContinuation(prisma, user.id) : undefined;
+  const continuation = data.draft?.submittedAt && !data.result?.feedback.rationale.needsRevision ? await getActiveLevelContinuation(prisma, user.id) : undefined;
   return <PracticeWorkspace key={data.scenario.id} {...data} continuation={continuation} />;
 }

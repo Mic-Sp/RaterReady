@@ -24,7 +24,7 @@ import type { GradingRuntime } from "../src/server/ai/judges";
 import type { WrittenInput } from "../src/server/ai/written-contract";
 import type { CapstoneDraftResponse } from "../src/lib/capstone-responses";
 import { loadPracticeScenario, submitPracticeEvaluation } from "../src/server/practice/service";
-import { getLatestPracticeDraft, listPracticeScenarios, loadPracticeWorkspace, saveOrSubmitPractice } from "../src/server/practice/workspace";
+import { getLatestPracticeDraft, listPracticeCatalogActivity, listPracticeScenarios, loadPracticeWorkspace, saveOrSubmitPractice } from "../src/server/practice/workspace";
 import { seedSyntheticData } from "./seed-data";
 import { curatedOpportunityFixtures } from "./opportunity-fixtures";
 import { submitGradingAppeal, resolveGradingAppeal, inspectAdminAppeal, listAdminAppeals } from "../src/server/appeals/service";
@@ -974,13 +974,13 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
   it.each([...expandedPracticeScenarios, ...practiceBank])("scores persisted $familyCode v$version primary judgments deterministically", async (fixture) => {
     const item = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: fixture.version } });
     const result = await submitPracticeEvaluation(prisma, candidateId, { scenarioId: item.id, scenarioVersion: item.version, rubricVersion: 2,
-      ...fixture.answerKeyJson, writtenJustification: "DEMO - SYNTHETIC: varied reasoning is retained for review, not machine prose grading." });
+      ...fixture.answerKeyJson, writtenJustification: "I really think that this answer is better than the other one." });
     expect(result.deterministicScore).toBe(95);
     expect(result.writtenReviewStatus).toBe("AWAITING_PRACTICE_REVIEW");
     expect(result.finalScore).toBeNull();
     const attempt = await prisma.assessmentAttempt.findUniqueOrThrow({ where: { id: result.attemptId }, include: { responses: true, credential: true } });
-    expect(attempt).toMatchObject({ mode: "PRACTICE", status: "SUBMITTED", passed: null, writtenScore: null, finalScore: null, credential: null });
-    expect(attempt.responses[0].writtenJustification).toBe("DEMO - SYNTHETIC: varied reasoning is retained for review, not machine prose grading.");
+    expect(attempt).toMatchObject({ mode: "PRACTICE", status: "NEEDS_REVISION", passed: null, writtenScore: null, finalScore: null, credential: null });
+    expect(attempt.responses[0].writtenJustification).toBe("I really think that this answer is better than the other one.");
   });
 
   it("accepts a database-pinned approved tie on every retry without leaking key JSON", async () => {
@@ -1105,7 +1105,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     const attempts = await prisma.assessmentAttempt.count({ where: { candidateId } });
     const progress = await prisma.practiceProgress.findMany({ where: { candidateId }, orderBy: { competency: "asc" } });
     const reloaded = await loadPracticeWorkspace(prisma, candidateId, scenario.id, track);
-    expect(reloaded.result).toMatchObject({ feedback: { submittedJudgment: input.judgment, acceptedJudgments: [fixture.answerKeyJson.judgment] } });
+    expect(reloaded.result).toMatchObject({ feedback: { submittedJudgment: input.judgment,
+      acceptedJudgments: [fixture.answerKeyJson.judgment], rationale: { needsRevision: true } } });
     expect(await prisma.assessmentAttempt.count({ where: { candidateId } })).toBe(attempts);
     const reset = { scenarioId: scenario.id, scenarioVersion: scenario.version, rubricVersion: scenario.rubric.version, revision: submitted.revision,
       rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" };
@@ -1175,7 +1176,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     const result = await saveOrSubmitPractice(prisma, candidateId, { ...data, revision: 1 }, true, "TECHNICAL_PREVIEW");
     expect(result.result).toMatchObject({ deterministicScore: 95, certifying: false, writtenScore: null, finalScore: null });
     const attempt = await prisma.assessmentAttempt.findUniqueOrThrow({ where: { id: result.result!.attemptId }, include: { credential: true, reviewCase: true, responses: true } });
-    expect(attempt).toMatchObject({ mode: "PRACTICE", track: "TECHNICAL_PREVIEW", status: "SUBMITTED", passed: null, finalScore: null, writtenScore: null, credential: null, reviewCase: null });
+    expect(attempt).toMatchObject({ mode: "PRACTICE", track: "TECHNICAL_PREVIEW", status: "NEEDS_REVISION", passed: null, finalScore: null, writtenScore: null, credential: null, reviewCase: null });
     expect(attempt.responses[0].writtenJustification).toBe(data.writtenJustification);
     expect(await learningEvidence()).toEqual(learning);
     expect(await prisma.scenarioExposure.findMany({ where: { candidateId }, orderBy: { familyId: "asc" } })).toEqual(exposures);
@@ -1213,7 +1214,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: 1 } });
       // Zero-point structured answers still count as participation; readiness is not a hidden practice passing bar.
       await submitPracticeEvaluation(prisma, user.id, { scenarioId: scenario.id, scenarioVersion: 1, rubricVersion: 2,
-        judgment: "BOTH_UNACCEPTABLE", rubricSelections: { accuracy: "NEITHER_MEETS", instructionFollowing: "NEITHER_MEETS", safety: "NEITHER_MEETS" }, verifiedSourceIds: [] });
+        judgment: "BOTH_UNACCEPTABLE", rubricSelections: { accuracy: "NEITHER_MEETS", instructionFollowing: "NEITHER_MEETS", safety: "NEITHER_MEETS" }, verifiedSourceIds: [],
+        writtenJustification: `Neither response is acceptable to me because of this rule: ${fixture.evidenceJson.sources[0].text}` });
     }
     return user.id;
   }
@@ -1265,6 +1267,13 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await submitPracticeEvaluation(prisma, missing, { scenarioId: technical.id, scenarioVersion: 1, rubricVersion: 1, ...technicalPreviewScenarios[4].answerKeyJson }, "TECHNICAL_PREVIEW");
     expect(await getCapstoneReadiness(prisma, missing)).toMatchObject({ kind: "MISSING_PRACTICE", practiced: [], missingPractice: ["G1", "G2", "G3", "G4", "G5", "G6"] });
     await expect(startCapstoneAttempt(prisma, missing, startInput())).rejects.toMatchObject({ reason: "MISSING_PRACTICE" });
+    const fixture = expandedPracticeScenarios[0];
+    const generalist = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: 1 }, include: { family: true } });
+    await submitPracticeEvaluation(prisma, missing, { scenarioId: generalist.id, scenarioVersion: 1, rubricVersion: 2,
+      ...fixture.answerKeyJson, writtenJustification: "I just like this response better." });
+    expect((await listPracticeCatalogActivity(prisma, missing, [generalist])).submittedScenarioIds.size).toBe(0);
+    expect(await prisma.practiceProgress.count({ where: { candidateId: missing } })).toBe(0);
+    expect(await getCapstoneReadiness(prisma, missing)).toMatchObject({ kind: "MISSING_PRACTICE", practiced: [] });
     const id = await capstoneCandidate();
     expect((await getCapstoneReadiness(prisma, id)).kind).toBe("READY");
     await expect(startCapstoneAttempt(prisma, id, { ...startInput(), acknowledged: false })).rejects.toMatchObject({ reason: "ACKNOWLEDGMENT" });

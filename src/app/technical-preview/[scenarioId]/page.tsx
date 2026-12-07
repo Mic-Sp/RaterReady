@@ -20,6 +20,6 @@ export default async function TechnicalExercisePage({ params }: { params: Promis
     if (error instanceof PracticeEvaluationError) notFound();
     throw error;
   }
-  const nextTechnicalId = data.draft?.submittedAt ? await getNextTechnicalExercise(prisma, user.id) : undefined;
+  const nextTechnicalId = data.draft?.submittedAt && !data.result?.feedback.rationale.needsRevision ? await getNextTechnicalExercise(prisma, user.id) : undefined;
   return <PracticeWorkspace key={data.scenario.id} {...data} nextTechnicalId={nextTechnicalId} />;
 }

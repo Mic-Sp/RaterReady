@@ -1,5 +1,6 @@
 "use server";
 
+import { phrasePracticeCoaching } from "../../server/practice/narrative";
 import { revalidatePath } from "next/cache";
 import { requireCandidate } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
@@ -34,7 +35,7 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     rubricSelections: intent === "reset" ? {} : Object.fromEntries([...formData.entries()].filter(([name]) => name.startsWith("rating:")).map(([name, value]) => [name.slice(7), value])),
     verifiedSourceIds: intent === "reset" ? [] : formData.getAll("verifiedSourceIds"), writtenJustification: intent === "reset" ? "" : formData.get("writtenJustification") ?? "",
   });
-  if (!data.success || (intent !== "save" && intent !== "submit" && intent !== "reset")) {
+  if (!data.success || (intent !== "save" && intent !== "submit" && intent !== "reset" && intent !== "revise")) {
     return { ...previous, sequence, error: "Check your practice selections and justification length, then try again.", fieldErrors: {},
       inputIssue: intent === "submit" && !data.success ? evaluationInputIssue(data.error.issues) : undefined };
   }
@@ -65,20 +66,26 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     // Reset is a CAS-protected empty draft save. It clears the submitted marker, never completed progress or past attempts.
     const saved = await saveOrSubmitPractice(prisma, user.id, data.data, intent === "submit", track);
     // The submission has committed. A recommendation lookup failure must never report the save as failed.
-    const continuation = saved.submittedAt && track === "GENERALIST"
+    if (saved.result) {
+      const findings = saved.result.feedback.rationale;
+      findings.narrative = await phrasePracticeCoaching(findings, writtenJustification, user.isSyntheticFixture);
+    }
+    const eligibleForNext = saved.submittedAt && !saved.result?.feedback.rationale.needsRevision;
+    const continuation = eligibleForNext && track === "GENERALIST"
       ? await getActiveLevelContinuation(prisma, user.id).catch(() => undefined)
       : undefined;
-    const nextTechnicalId = saved.submittedAt && track === "TECHNICAL_PREVIEW"
+    const nextTechnicalId = eligibleForNext && track === "TECHNICAL_PREVIEW"
       ? await getNextTechnicalExercise(prisma, user.id).catch(() => undefined)
       : undefined;
     revalidatePath("/dashboard"); revalidatePath(track === "GENERALIST" ? "/practice" : "/technical-preview");
     return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent, continuation, nextTechnicalId,
       message: intent === "reset" ? "New practice attempt ready. All evaluation inputs are clear; completed practice remains saved."
+        : intent === "revise" ? "Your draft is ready. Revise your justification and submit again."
         : intent === "save" ? "Draft saved on the server. No evaluation was submitted." : "Practice submitted. Your feedback is ready.",
       ...(saved.result ? { result: saved.result } : {}) };
   } catch (error) {
     const inputIssue = intent === "submit" && error instanceof PracticeEvaluationError && error.code === "INVALID_SUBMISSION" ? error.inputIssue ?? "format" : undefined;
-    return { ...previous, sequence, ...(intent === "reset" ? {} : { values, result: undefined }), fieldErrors: {}, inputIssue,
+    return { ...previous, sequence, ...(intent === "reset" || intent === "revise" ? {} : { values, result: undefined }), fieldErrors: {}, inputIssue,
       error: error instanceof PracticeDraftConflict || error instanceof PracticeEvaluationError ? error.message : "Practice could not be saved. Your current entries are still shown. Try again or reload your saved draft." };
   }
 }

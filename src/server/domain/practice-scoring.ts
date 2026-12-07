@@ -1,4 +1,5 @@
 import "server-only";
+import { evaluatePracticeRationale } from "./practice-rationale";
 import { z } from "zod";
 import { evaluationJustificationLimit, type EvaluationInputIssue } from "../../lib/evaluation-input";
 
@@ -24,7 +25,7 @@ export type PracticeSubmission = z.infer<typeof practiceSubmissionSchema>;
 /** Internal server input, never a DTO or a permissible client/RSC payload. */
 export type PracticeScoringScenario = {
   id: string; version: number; bank: string; status: string; track: string; isSyntheticFixture: boolean;
-  answerKeyJson: unknown; allowedAlternativesJson: unknown; expertExplanation: string; evidenceJson: unknown;
+  answerKeyJson: unknown; allowedAlternativesJson: unknown; expertExplanation: string; prompt: string; evidenceJson: unknown;
   rubric: { id: string; version: number; criteriaJson: unknown };
 };
 
@@ -77,7 +78,8 @@ export function evaluatePracticeScenario(scenario: PracticeScoringScenario, rawS
       expertExplanation: scenario.expertExplanation,
       rubricCriteria: criterionIds.map((id) => ({ id, aligned: best.matchedCriteria.includes(id) })),
       verificationAligned: best.verificationPoints === 25,
-      reviewGuidance: "Review the pinned rubric and supplied evidence. Written justifications are accepted for practice review without automatic prose scoring.",
+      rationale: evaluatePracticeRationale({ submission, prompt: scenario.prompt, evidence: scenario.evidenceJson, rubric: scenario.rubric.criteriaJson,
+        explanation: best.alternativeExplanation ?? scenario.expertExplanation, ratings: best.ratings, verifiedSources: best.verifiedSources }),
     },
   };
 }
@@ -122,7 +124,7 @@ export function scorePinnedStructuredResponse(scenario: Pick<PracticeScoringScen
     const judgmentPoints = key.judgment === submission.judgment ? 40 : 0;
     const rubricPoints = Math.round(30 * matchedCriteria.length / criterionIds.length * 100) / 100;
     const verificationPoints = sameSources(submission.verifiedSourceIds, key.verifiedSourceIds) ? 25 : 0;
-    return { judgmentPoints, rubricPoints, verificationPoints, matchedCriteria, alternativeExplanation,
+    return { ratings: key.rubricSelections, verifiedSources: key.verifiedSourceIds, judgmentPoints, rubricPoints, verificationPoints, matchedCriteria, alternativeExplanation,
       score: judgmentPoints + rubricPoints + verificationPoints };
   });
   const best = evaluated.reduce((left, right) => right.score > left.score ? right : left);

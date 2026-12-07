@@ -73,9 +73,9 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
   const feedbackHeading = useRef<HTMLHeadingElement>(null);
   if (state.sequence !== handledSequence) {
     setHandledSequence(state.sequence);
-    if (!state.error && (state.intent === "save" || state.intent === "reset")) setSavedValues(state.values);
+    if (!state.error && (state.intent === "save" || state.intent === "reset" || state.intent === "revise")) setSavedValues(state.values);
     // Save acknowledgments reflect the posted snapshot. Keep edits made while that save was in flight.
-    if (!state.error && state.intent === "reset") setValues(state.values);
+    if (!state.error && (state.intent === "reset" || state.intent === "revise")) setValues(state.values);
   }
   const dirty = values.judgment !== savedValues.judgment || values.writtenJustification !== savedValues.writtenJustification
     || controls.criteria.some(({ id }) => values.rubricSelections[id] !== savedValues.rubricSelections[id])
@@ -92,6 +92,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
     if (state.sequence === 0) return;
     if (state.error) focusEvaluationFeedback(status.current);
     else if (showResults) focusEvaluationFeedback(feedbackHeading.current);
+    else if (state.intent === "revise") focusEvaluationFeedback(document.getElementById("written-justification"));
     else if (state.intent === "reset") focusEvaluationFeedback(document.querySelector<HTMLInputElement>('input[name="judgment"]'));
   }, [state.sequence, state.error, state.intent, showResults]);
 
@@ -103,7 +104,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
       {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
     </header>
     <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<CompetencyTag codes={competencyCodes}>{competencyCodes.join(" · ")} · Untimed</CompetencyTag>}
-      status={<StatusBadge tone={state.savedAt && !dirty && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
+      status={<StatusBadge tone={state.savedAt && (showResults || !dirty) && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Read the supplied evidence before judging either response.</p>
         {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
           : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}</>} />
@@ -124,7 +125,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
       <ResponseComparison responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
     </EvaluationMaterials>
       <div ref={status} className="practice-status" role="status" aria-live="polite" aria-atomic="true" tabIndex={-1}>
-        <p className={state.error ? "form-error" : ""}><SyntheticText rebrand>{pending ? "Saving your request on the server…" : state.error ?? (dirty && state.intent !== "save" ? "Unsaved changes. Save a draft or submit when ready." : state.message)}</SyntheticText></p>
+        <p className={state.error ? "form-error" : ""}><SyntheticText rebrand>{pending ? "Saving your request on the server…" : state.error ?? (!showResults && dirty && state.intent !== "save" ? "Unsaved changes. Save a draft or submit when ready." : state.message)}</SyntheticText></p>
         {!pending && !state.error && dirty && state.intent === "save" && <p>Current edits are not saved yet.</p>}
         {state.savedAt && <p>Last server-confirmed save: <time dateTime={state.savedAt}><SyntheticText>{serverTime(state.savedAt)}</SyntheticText></time> · revision {state.revision}</p>}
         {state.submittedAt && <p>Last submitted: <time dateTime={state.submittedAt}><SyntheticText>{serverTime(state.submittedAt)}</SyntheticText></time></p>}
@@ -161,7 +162,7 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
             onChange={({ target: { checked } }) => setValues((current) => ({ ...current, verifiedSourceIds: checked
               ? [...current.verifiedSourceIds, source.id] : current.verifiedSourceIds.filter((id) => id !== source.id) }))} /><span>Use source: {source.title}</span></label>)}
         </fieldset>
-        <div className="form-field"><label htmlFor="written-justification">Written justification</label><p className="field-hint" id="justification-hint">Connect your judgment to the pinned rubric and supplied evidence. Use only synthetic task information. This prose is retained for review, not automatically graded.</p>
+        <div className="form-field"><label htmlFor="written-justification">Written justification</label><p className="field-hint" id="justification-hint">Use only synthetic task information. Name your verdict, compare the responses, and explain which fact and criterion decided it.</p>
           <textarea id="written-justification" name="writtenJustification" rows={6} maxLength={evaluationJustificationLimit} value={values.writtenJustification} readOnly={locking}
             onChange={({ target: { value } }) => setValues((current) => ({ ...current, writtenJustification: value }))}
             aria-invalid={Boolean(state.fieldErrors?.writtenJustification)} aria-describedby={`justification-hint${state.fieldErrors?.writtenJustification ? " justification-error" : ""}`} />
@@ -178,28 +179,35 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
     </section>}
     {showResults && <section className="learning-section feedback-card" aria-labelledby="practice-feedback-heading">
       <h2 id="practice-feedback-heading" ref={feedbackHeading} tabIndex={-1}>Results &amp; Feedback</h2>
-      <p>Your submitted evaluation is locked. Start a new attempt for a clean set of inputs and unlimited practice.</p>
+      <p>{result?.feedback.rationale.needsRevision ? "Your justification needs revision. Reopen your draft to finish this skill check." : "Your submitted evaluation is locked. Start a new attempt for a clean set of inputs and unlimited practice."}</p>
       {result && <>
       <PracticeResultDetails result={result} criteria={controls.criteria} writtenJustification={state.values.writtenJustification} />
       <p>Your written justification is retained. No final score, passing decision or credential is issued. Practice completion does not establish Generalist Qualification Exam readiness.</p>
       {technical ? <button type="button" className="text-button" onClick={openLearningReference}>Review {scenario.competencies[0].code} · {scenario.competencies[0].title}</button>
         : <p><SyntheticText>Review a competency reference: </SyntheticText>{scenario.competencies.map((item) => <Link key={item.code} href={`/learn/${practiceLessonSlots[item.code]}`}><SyntheticText>{item.code}</SyntheticText> </Link>)}</p>}
       </>}
-      {!technical && next && <section className="learning-section" aria-labelledby="practice-next-heading">
+      {!result?.feedback.rationale.needsRevision && !technical && next && <section className="learning-section" aria-labelledby="practice-next-heading">
         <h3 id="practice-next-heading">What’s next</h3>
         {next.kind === "advance" && <p>You completed this level’s lessons and practice. Continue at the next level when you’re ready.</p>}
         {next.kind === "exam" && <p>You completed Advanced lessons and practice. Check your readiness for the timed exam.</p>}
         {practiceLevel && <p>Continue with your next unpracticed scenario in {practiceLevel}.</p>}
         <LevelContinuationAction continuation={next} practiceLabel="Next practice scenario" />
       </section>}
-      {technical && state.nextTechnicalId && <section className="learning-section" aria-labelledby="technical-next-heading">
+      {!result?.feedback.rationale.needsRevision && technical && state.nextTechnicalId && <section className="learning-section" aria-labelledby="technical-next-heading">
         <h3 id="technical-next-heading">What’s next</h3>
         <Link href={`/technical-preview/${state.nextTechnicalId}`} className="primary-button button-link">Next unpracticed exercise</Link>
       </section>}
       {/* Reset uses the acknowledged revision; a stale/failed reset retains this locked result and its feedback. */}
-      <form action={action} aria-busy={pending}>
+      <form action={action} aria-busy={pending} className="practice-buttons">
         <input type="hidden" name="scenarioId" value={scenario.id} /><input type="hidden" name="scenarioVersion" value={scenario.version} />
         <input type="hidden" name="rubricVersion" value={scenario.rubric.version} /><input type="hidden" name="revision" value={state.revision} />
+        {result?.feedback.rationale.needsRevision && <>
+          <input type="hidden" name="judgment" value={state.values.judgment ?? ""} />
+          {Object.entries(state.values.rubricSelections).map(([id, value]) => <input key={id} type="hidden" name={`rating:${id}`} value={value} />)}
+          {state.values.verifiedSourceIds.map(id => <input key={id} type="hidden" name="verifiedSourceIds" value={id} />)}
+          <input type="hidden" name="writtenJustification" value={state.values.writtenJustification} />
+          <button type="submit" name="intent" value="revise" className="primary-button" disabled={pending}>Revise justification</button>
+        </>}
         <button type="submit" name="intent" value="reset" className="secondary-button" disabled={pending}><SyntheticText>{pending ? "Preparing new attempt…" : "Start new attempt"}</SyntheticText></button>
       </form>
     </section>}

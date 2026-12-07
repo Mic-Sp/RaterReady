@@ -1,5 +1,5 @@
 import { practiceJudgmentLabel } from "../../lib/practice-controls";
-import { SyntheticText } from "../components/demo-badge";
+import { SyntheticBlock, SyntheticText } from "../components/demo-badge";
 import { EvaluationChecks } from "../components/evaluation-checks";
 import { IconBadge, IconHeading } from "../components/icon-badge";
 import { StatusBadge } from "../components/status-badge";
@@ -18,6 +18,13 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
   writtenJustification: string;
 }) {
   const { feedback } = result;
+  const { rationale } = feedback;
+  const prompts: Record<string, string> = {
+    "Comparative judgment": "Name your choice and contrast what each reply does, or explain why they tie.",
+    "Evidence grounding": "Quote a figure, rule, or observation and identify which reply it supports.",
+    "Rubric alignment": `Explain why ${rationale.criterion} matters for this decision.`,
+    "Substantive explanation": "Walk another evaluator from a concrete detail to your conclusion in your own words.",
+  };
   return <div className="practice-result-details">
     <section aria-labelledby="practice-scores-heading">
       <h3 id="practice-scores-heading">Score breakdown</h3>
@@ -89,7 +96,10 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
     <section className="practice-result-panel" aria-labelledby="practice-justification-heading">
       <h3 id="practice-justification-heading">Your submitted justification</h3>
       <blockquote className="candidate-justification"><SyntheticText>{writtenJustification}</SyntheticText></blockquote>
-      <p className="practice-result-note"><SyntheticText rebrand>{feedback.reviewGuidance}</SyntheticText></p>
+      <h4>Justification coaching</h4>
+      <StatusBadge tone={rationale.needsRevision ? "neutral" : "success"}>{rationale.needsRevision ? "Needs revision" : "Skill check complete"}</StatusBadge>
+      <ul>{rationale.signals.map(signal => <li key={signal.label}><strong>{signal.label}</strong> · {signal.met ? "Recognized" : prompts[signal.label]}</li>)}</ul>
+      <p className="practice-result-note wrap-anywhere"><SyntheticBlock>{rationale.narrative}</SyntheticBlock></p>
     </section>
   </div>;
 }

@@ -48,7 +48,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expectSourceFirst(page, "Supplied source material", "Pinned evaluation rubric");
     const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, orderBy: { position: "asc" }, include: { scenario: { include: { rubric: true } } } });
     const initialHtml = await page.content();
-    for (const key of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "approvedByAccountCode", "reviewGuidance", "verificationInstruction", "acceptedJudgments"]) expect(initialHtml).not.toContain(key);
+    for (const key of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "approvedByAccountCode", "Justification coaching", "needsRevision", "Revise justification", "reviewGuidance", "verificationInstruction", "acceptedJudgments"]) expect(initialHtml).not.toContain(key);
     for (const row of rows) expect(initialHtml).not.toContain(row.scenario.expertExplanation);
     await expect(page.getByText("Qualification Exam Mode — Coaching Disabled", { exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toBeVisible();
@@ -254,7 +254,7 @@ test("active exam protects materials and records advisory signals for independen
     const flight = await page.request.get(path, { headers: { RSC: "1" } });
     expect(flight.headers()["content-type"]).toContain("text/x-component");
     const payload = (await response!.text()) + (await flight.text());
-    for (const secret of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "reviewGuidance", "acceptedJudgments",
+    for (const secret of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "Justification coaching", "needsRevision", "Revise justification", "reviewGuidance", "acceptedJudgments",
       "alignment 0–2", "evaluationJudgmentPoints", "writtenJustificationPoints", "criteriaJson", "promptVersion", "inputSnapshotJson", "rationale",
       ...rows.map((row) => row.scenario.expertExplanation)]) expect(payload).not.toContain(secret);
     const readiness = await page.request.get("/capstone", { headers: { RSC: "1" } });

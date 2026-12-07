@@ -62,6 +62,25 @@ describe("deterministic practice evaluation", () => {
     expect(result.finalScore).toBeNull();
   });
 
+  it("recognizes a grounded comparison and names the deciding criterion and evidence in coaching", () => {
+    const result = evaluatePracticeScenario(scenario(), { ...submission(),
+      writtenJustification: "B is better because it accurately gives Friday’s closing time as 6 p.m.; A gives 5 instead. Factual accuracy decides this." });
+    const coaching = result.feedback.rationale;
+    expect(coaching.needsRevision).toBe(false);
+    expect(coaching.signals.map(signal => signal.met)).toEqual([true, true, true, true]);
+    expect(coaching.narrative).toContain("Factual accuracy");
+    expect(coaching.narrative).toContain("6 p.m.");
+    expect(result.writtenScore).toBeNull();
+  });
+
+  it.each(["zzzzzzzzzz", "word ".repeat(60), "Response B is better than Response A because it meets the rubric and provides better information.",
+    "Both travel plans allow a separate ferry ticket on bus transfers."])("requests revision for filler or evidence from another scenario", writtenJustification => {
+    const result = evaluatePracticeScenario(scenario(), { ...submission(), writtenJustification });
+    expect(result.feedback.rationale.needsRevision).toBe(true);
+    expect(result.feedback.rationale.signals.find(signal => signal.label === "Evidence grounding")?.met).toBe(false);
+    expect(result.deterministicScore).toBe(95);
+  });
+
   it("treats source IDs as sets and penalizes added unsupported sources", () => {
     const current = scenario();
     current.evidenceJson = { sources: [{ id: "s1" }, { id: "s2" }] };

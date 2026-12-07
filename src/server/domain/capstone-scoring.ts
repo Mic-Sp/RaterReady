@@ -1,7 +1,7 @@
 import "server-only";
 import { scorePinnedStructuredResponse, type PracticeScoringScenario } from "./practice-scoring";
 
-export type CapstoneScoringResponse = { position: number; scenario: Omit<PracticeScoringScenario, "expertExplanation">; submission: unknown };
+export type CapstoneScoringResponse = { position: number; scenario: Omit<PracticeScoringScenario, "expertExplanation" | "prompt">; submission: unknown };
 
 /**
  * Six equally weighted pinned slots normalize to 40/30/25 = 95. Reuse coherent

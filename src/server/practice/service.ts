@@ -82,16 +82,16 @@ export async function persistPracticeEvaluation(tx: Prisma.TransactionClient, ca
     // both timestamps so database clock/precision differences cannot invert their order.
     const submittedAt = new Date();
     const attempt = await tx.assessmentAttempt.create({ data: {
-      candidateId, mode: "PRACTICE", track: scenario.track, level: scenario.difficulty, status: "SUBMITTED", startedAt: submittedAt, submittedAt, deterministicScore: evaluation.deterministicScore,
+      candidateId, mode: "PRACTICE", track: scenario.track, level: scenario.difficulty, status: evaluation.feedback.rationale.needsRevision ? "NEEDS_REVISION" : "SUBMITTED", startedAt: submittedAt, submittedAt, deterministicScore: evaluation.deterministicScore,
       responses: { create: { scenarioId: scenario.id, position: 1,
         selectionsJson: { judgment: submission.judgment, rubricSelections: submission.rubricSelections, verifiedSourceIds: submission.verifiedSourceIds },
         writtenJustification: submission.writtenJustification ?? null } },
     }, select: { id: true } });
-    // Submitting practice records participation only, regardless of score. It does not
-    // finalize an assessment, issue a credential, or alter capstone readiness/eligibility.
-    // They never update profile choices, Generalist progress/exposures, capstones or credentials.
+    // Exposure survives a revision. Only completed Generalist skill checks award competency progress.
     if (track === "GENERALIST") {
       await tx.scenarioExposure.upsert({ where: { candidateId_familyId: { candidateId, familyId: scenario.familyId } }, create: { candidateId, familyId: scenario.familyId }, update: {} });
+    }
+    if (track === "GENERALIST" && !evaluation.feedback.rationale.needsRevision) {
       for (const competency of scenario.competencies) {
         await tx.practiceProgress.upsert({ where: { candidateId_competency_level: { candidateId, competency, level: scenario.difficulty } },
           create: { candidateId, competency, level: scenario.difficulty }, update: { submissionCount: { increment: 1 } } });

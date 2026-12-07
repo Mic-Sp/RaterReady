@@ -16,6 +16,9 @@ export const practiceDraftSchema = z.object({
 export type PracticeDraftInput = z.infer<typeof practiceDraftSchema>;
 export type PracticeScenarioDTO = Awaited<ReturnType<typeof loadPracticeScenario>>;
 
+const storedSelectionsSchema = practiceDraftSchema.pick({ judgment: true, rubricSelections: true, verifiedSourceIds: true })
+  .extend({ needsRevision: z.boolean().optional() }).strip();
+
 /** A stale draft is never overwritten, even when another tab has already submitted it. */
 export class PracticeDraftConflict extends Error {
   constructor() { super("This draft changed in another request. Reload the saved draft before trying again."); this.name = "PracticeDraftConflict"; }
@@ -70,20 +73,24 @@ export async function loadPracticeWorkspace(db: PrismaClient, candidateId: strin
   const scenario = await loadPracticeScenario(db, candidateId, scenarioId, track);
   if (!scenario.rubric.practice) throw new PracticeEvaluationError("INVALID_CONFIGURATION");
   const draft = await db.practiceDraft.findUnique({ where: { candidateId_scenarioId: { candidateId, scenarioId } } });
+  const storedSelections = draft ? storedSelectionsSchema.parse(draft.selectionsJson) : null;
+  const { needsRevision, ...selections } = storedSelections ?? {};
   const ownDraft = draft ? { savedAt: draft.savedAt.toISOString(), submittedAt: draft.submittedAt?.toISOString() ?? null,
     ...practiceDraftSchema.parse({ scenarioId, scenarioVersion: draft.scenarioVersion, rubricVersion: draft.rubricVersion, revision: draft.revision,
-      ...z.object({ judgment: practiceDraftSchema.shape.judgment, rubricSelections: practiceDraftSchema.shape.rubricSelections, verifiedSourceIds: practiceDraftSchema.shape.verifiedSourceIds }).parse(draft.selectionsJson), writtenJustification: draft.writtenJustification }) } : null;
+      ...selections, writtenJustification: draft.writtenJustification }) } : null;
   let result: ReturnType<typeof evaluatePracticeScenario> | undefined;
   if (ownDraft?.submittedAt) {
     // This trusted owned submission marker is checked before selecting keys. Reloading feedback never creates another attempt.
     const grading = await db.scenario.findFirst({ where: { id: scenarioId, bank: "PRACTICE", status: "PUBLISHED", track, isSyntheticFixture: true },
       select: { id: true, version: true, bank: true, status: true, track: true, isSyntheticFixture: true,
-        answerKeyJson: true, allowedAlternativesJson: true, expertExplanation: true, evidenceJson: true,
+        answerKeyJson: true, allowedAlternativesJson: true, expertExplanation: true, prompt: true, evidenceJson: true,
         rubric: { select: { id: true, version: true, criteriaJson: true } } } });
     if (!grading) throw new PracticeEvaluationError("UNAVAILABLE");
     result = evaluatePracticeScenario(grading, { scenarioId: ownDraft.scenarioId, scenarioVersion: ownDraft.scenarioVersion,
       rubricVersion: ownDraft.rubricVersion, judgment: ownDraft.judgment, rubricSelections: ownDraft.rubricSelections,
       verifiedSourceIds: ownDraft.verifiedSourceIds, writtenJustification: ownDraft.writtenJustification });
+    // Keep the decision awarded at submission. Historical submissions predate the revision gate.
+    result.feedback.rationale.needsRevision = needsRevision ?? false;
   }
   return { scenario, draft: ownDraft, result };
 }
@@ -121,6 +128,12 @@ export async function saveOrSubmitPractice(db: PrismaClient, candidateId: string
         if (changed.count !== 1) throw new PracticeDraftConflict();
       }
       const result = fullSubmission ? await persistPracticeEvaluation(tx, candidateId, fullSubmission, track) : null;
+      if (result) {
+        await tx.practiceDraft.update({
+          where: { candidateId_scenarioId: { candidateId, scenarioId: data.scenarioId } },
+          data: { selectionsJson: { ...draftData.selectionsJson, needsRevision: result.feedback.rationale.needsRevision } },
+        });
+      }
       return { revision: revision + 1, savedAt: savedAt.toISOString(), submittedAt: submit ? savedAt.toISOString() : null, result };
     });
   } catch (error) {
