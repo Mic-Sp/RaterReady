@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectSourceFirst } from "./workspace-order";
+import { expectPracticeResultsLayout, expectSourceFirst } from "./workspace-order";
 import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
 import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
@@ -313,12 +313,15 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.screenshot({ path: test.info().outputPath("technical-preview-desktop.png"), fullPage: true });
     await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
-    await expect(page.getByText(/^Your selection: Valid Tie — Response \(A\) and Response \(B\)/)).toBeVisible();
-    await expect(page.getByText(/^Accepted answer\(s\): Response \(A\); Valid Tie/)).toBeVisible();
+    const comparison = page.getByRole("region", { name: "Judgment comparison" });
+    const selection = comparison.locator("dd").first();
+    await expect(selection).toHaveText(/^Valid Tie — Response \(A\) and Response \(B\)/);
+    await expect(comparison.getByRole("listitem")).toHaveText(["Response (A)", /^Valid Tie — Response \(A\) and Response \(B\)/]);
     await expect(page.getByRole("radio")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Submit practice evaluation", exact: true })).toHaveCount(0);
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
+    await expectPracticeResultsLayout(page);
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);
     await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
@@ -343,7 +346,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.getByLabel("Written justification", { exact: true }).fill(prose);
     await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
-    await expect(page.getByText("Your selection: Response (A)", { exact: true })).toBeVisible();
+    await expect(selection).toHaveText("Response (A)");
     await page.getByRole("link", { name: "Browse Technical Preview exercises", exact: true }).click();
     await expect(page.locator(".practice-catalog > li")).toHaveCount(6);
     await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();

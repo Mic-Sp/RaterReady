@@ -12,7 +12,7 @@ import { evaluationJustificationLimit } from "../../lib/evaluation-input";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { loadPracticeWorkspace } from "../../server/practice/workspace";
-import { practiceJudgmentLabel, practiceJudgments } from "../../lib/practice-controls";
+import { practiceJudgments } from "../../lib/practice-controls";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { updatePractice, updateTechnicalPreview } from "./actions";
 import { TechnicalPreviewNotice } from "../components/technical-preview-notice";
@@ -28,6 +28,7 @@ import { catalogHeading } from "../../lib/catalog-presentation";
 import { syntheticBody } from "../../lib/synthetic-presentation";
 import { learningLevels, practiceLessonSlots } from "../../lib/learning-content";
 import { TechnicalReference } from "../technical-preview/technical-reference";
+import { PracticeResultDetails } from "./result-details";
 
 type WorkspaceData = Awaited<ReturnType<typeof loadPracticeWorkspace>>;
 
@@ -179,19 +180,8 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
       <h2 id="practice-feedback-heading" ref={feedbackHeading} tabIndex={-1}>Results &amp; Feedback</h2>
       <p>Your submitted evaluation is locked. Start a new attempt for a clean set of inputs and unlimited practice.</p>
       {result && <>
-      <p><strong>Your selection: <SyntheticText>{practiceJudgmentLabel(result.feedback.submittedJudgment, result.feedback.judgmentAccepted)}</SyntheticText></strong></p>
-      <p><strong>Accepted answer(s): <SyntheticText>{result.feedback.acceptedJudgments.map((judgment) => practiceJudgmentLabel(judgment, true)).join("; ")}</SyntheticText></strong></p>
-      <p>Each accepted choice must be supported by a coherent interpretation of the pinned rubric and supplied evidence.</p>
-      <EvaluationChecks score={result.deterministicScore} maximum={result.deterministicMax} />
-      <p>{result.feedback.verificationAligned
-          ? "Your source choices matched the evidence for an accepted evaluation."
-          : "Your source choices differed from the evidence for the accepted answer used to score your work. Revisit the supplied sources and expert explanation below."}</p>
-      <dl className="score-breakdown"><dt>Evaluation judgment</dt><dd>{result.breakdown.evaluationJudgment.earned} / 40</dd><dt>Rubric application</dt><dd>{result.breakdown.rubricApplication.earned} / 30</dd><dt>Factual verification</dt><dd>{result.breakdown.factualVerification.earned} / 25</dd></dl>
-      {result.feedback.approvedAlternativeUsed && <div className="success-note"><h3>Approved alternative accepted</h3><p><SyntheticText rebrand>{result.feedback.alternativeExplanation}</SyntheticText></p></div>}
-      <h3>Expert explanation</h3><p><SyntheticText rebrand>{result.feedback.expertExplanation}</SyntheticText></p>
-      <h3>Your submitted justification</h3><blockquote className="candidate-justification"><SyntheticText>{state.values.writtenJustification}</SyntheticText></blockquote>
-      <ul>{result.feedback.rubricCriteria.map((criterion) => <li key={criterion.id}><SyntheticText>{controls.criteria.find((item) => item.id === criterion.id)?.label ?? criterion.id}</SyntheticText>: <SyntheticText>{criterion.aligned ? "Aligned with an accepted interpretation" : "Revisit this criterion with the expert explanation"}</SyntheticText></li>)}</ul>
-      <p><SyntheticText rebrand>{result.feedback.reviewGuidance}</SyntheticText></p><p>Your written justification is retained. No final score, passing decision or credential is issued. Practice completion does not establish Generalist Qualification Exam readiness.</p>
+      <PracticeResultDetails result={result} criteria={controls.criteria} writtenJustification={state.values.writtenJustification} />
+      <p>Your written justification is retained. No final score, passing decision or credential is issued. Practice completion does not establish Generalist Qualification Exam readiness.</p>
       {technical ? <button type="button" className="text-button" onClick={openLearningReference}>Review {scenario.competencies[0].code} · {scenario.competencies[0].title}</button>
         : <p><SyntheticText>Review a competency reference: </SyntheticText>{scenario.competencies.map((item) => <Link key={item.code} href={`/learn/${practiceLessonSlots[item.code]}`}><SyntheticText>{item.code}</SyntheticText> </Link>)}</p>}
       </>}

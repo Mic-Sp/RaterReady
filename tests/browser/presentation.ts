@@ -70,7 +70,7 @@ export async function expectSyntheticBadges(page: Page) {
 }
 
 /** Check named block disclosures at desktop and 200% mobile text in both actual themes. */
-export async function expectSyntheticLayoutInThemes(page: Page, blocks: Locator) {
+export async function expectSyntheticLayoutInThemes(page: Page, blocks: Locator, checkLayout?: (mobile: boolean) => Promise<void>) {
   const viewport = page.viewportSize()!;
   const fontSize = await page.evaluate(() => document.documentElement.style.fontSize);
   const oldDark = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
@@ -81,6 +81,7 @@ export async function expectSyntheticLayoutInThemes(page: Page, blocks: Locator)
       await page.setViewportSize(mobile ? { width: 320, height: 740 } : { width: 1440, height: 1000 });
       await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, mobile ? "200%" : "");
       await expect(blocks.first()).toBeVisible();
+      await checkLayout?.(mobile);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await expectSyntheticBadges(page);
       expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);

@@ -1,5 +1,37 @@
 import { expect, type Page } from "@playwright/test";
-import { expectWorkspaceCards, expectSyntheticBadges } from "./presentation";
+import { expectWorkspaceCards, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+
+/** Check the full-credit results layout and accessible progress values on either practice track. */
+export async function expectPracticeResultsLayout(page: Page) {
+  const results = page.getByRole("region", { name: "Results & Feedback", exact: true });
+  const scores = results.getByRole("region", { name: "Score breakdown" });
+  await expect(scores.getByText("Full credit", { exact: true })).toHaveCount(3);
+  for (const [name, maximum] of [["Evaluation judgment", "40"], ["Rubric application", "30"], ["Factual verification", "25"]]) {
+    const meter = scores.getByRole("progressbar", { name, exact: true });
+    await expect(meter).toHaveAttribute("max", maximum);
+    await expect(meter).toHaveAttribute("value", maximum);
+  }
+  await expect(results.getByRole("region", { name: "Expert explanation" })).toBeVisible();
+  await expect(results.getByRole("region", { name: "Criterion alignment" }).getByRole("listitem")).toHaveCount(3);
+  await expectSyntheticLayoutInThemes(page, results, async (mobile) => {
+    const groups = [scores.getByRole("listitem"), results.locator(".practice-judgment-grid > div"), results.locator(".practice-review-grid > section")];
+    for (const group of groups) {
+      const cards = await Promise.all((await group.all()).map((card) => card.boundingBox()));
+      for (let index = 1; index < cards.length; index++) {
+        const previous = cards[index - 1]!;
+        const current = cards[index]!;
+        expect(current.width).toBeCloseTo(previous.width, 0);
+        if (mobile) {
+          expect(current.x).toBeCloseTo(previous.x, 0);
+          expect(current.y).toBeGreaterThan(previous.y + previous.height);
+        } else {
+          expect(current.x).toBeGreaterThan(previous.x + previous.width);
+          expect(current.y).toBeCloseTo(previous.y, 0);
+        }
+      }
+    }
+  });
+}
 
 /** Check DOM and visible heading geometry at the current viewport; source-first order must not be a desktop-only CSS illusion. */
 export async function expectSourceFirst(page: Page, evidence: string, rubric: string) {

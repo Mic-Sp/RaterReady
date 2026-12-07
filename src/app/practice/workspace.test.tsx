@@ -86,8 +86,10 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
-    expect(within(results).getByText("Your selection: Response (B)")).toBeDefined();
-    expect(within(results).getByText("Accepted answer(s): Response (B)")).toBeDefined();
+    const comparison = within(within(results).getByRole("region", { name: "Judgment comparison" }));
+    expect(comparison.getByText("Your selection")).toBeDefined();
+    expect(comparison.getByText("Accepted answer(s)")).toBeDefined();
+    expect(comparison.getAllByRole("definition").map((answer) => answer.textContent)).toEqual(["Response (B)", "Response (B)"]);
     expect((action.mock.calls[0][1] as FormData).getAll("verifiedSourceIds")).toEqual(acknowledgment.values.verifiedSourceIds);
     expect(acknowledgment.result.breakdown.factualVerification.earned).toBe(25);
     expect(within(results).getByText("Your source choices matched the evidence for an accepted evaluation.")).toBeDefined();
@@ -125,9 +127,12 @@ describe("source-first practice and explicit results lifecycle", () => {
     const data = workspace(index); const state = submitted(index, judgment);
     render(<PracticeWorkspace {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: 2, revision: 1,
       savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
-    expect(screen.getByText(`Your selection: ${label}`)).toBeDefined();
+    const comparison = within(screen.getByRole("region", { name: "Judgment comparison" }));
+    expect(comparison.getAllByRole("definition")[0].textContent).toBe(label);
     expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
     expect(screen.getByRole("button", { name: "Start new attempt" })).toBeDefined();
-    if (index === 5) expect(screen.getByText(/^Accepted answer/).textContent).toContain("Response (A); Valid Tie");
+    if (index === 5) expect(comparison.getAllByRole("listitem").map((answer) => answer.textContent)).toEqual([
+      "Response (A)", "Valid Tie — Response (A) and Response (B) are equally rated",
+    ]);
   });
 });
