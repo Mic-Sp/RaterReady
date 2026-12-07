@@ -15,8 +15,8 @@ const sections = [
 export function ControlPanelNav() {
   const path = usePathname();
   const current = sections.find(({ href }) => href !== "/admin" && path.startsWith(href))?.href ?? "/admin";
-  return <nav aria-label="Admin control panel" className="control-panel-nav">
-    <ul role="list">{sections.map(({ href, name }) => <li key={href}>
+  return <nav aria-label="Admin control panel" className="control-panel-nav operator-tabs">
+    <ul className="navigation-links" role="list">{sections.map(({ href, name }) => <li key={href}>
       <Link href={href} prefetch={false} aria-current={current === href ? (path === href ? "page" : "location") : undefined}>{name}</Link>
     </li>)}</ul>
   </nav>;

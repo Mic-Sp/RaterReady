@@ -280,6 +280,65 @@ test("reviewer header offers only the console, wide metrics, mobile reflow and s
   await page.goto("/admin"); await expect(page).toHaveURL("/login");
 });
 
+test("reviewer pills remain compact and admin tabs share the header rhythm", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, "admin-michael");
+  const header = page.getByRole("banner");
+  const pills = header.locator(".account-controls").locator(".role-badge, .demo-badge, .account-action");
+  await expect(pills).toHaveText(["Admin reviewer", "DEMO - SYNTHETIC", "Your account", "Sign out"]);
+  const consoleLink = header.getByRole("link", { name: "Reviewer Console", exact: true });
+  const adminNav = page.getByRole("navigation", { name: "Admin control panel" });
+  const tabs = adminNav.getByRole("link");
+  await expect(tabs).toHaveText(["Review & Grading", "Users & Access", "Site Telemetry", "Tester Feedback", "Audit Log"]);
+  await expect(adminNav).toHaveCSS("border-top-width", "0px");
+  await expect(consoleLink).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(tabs.first()).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(tabs.first()).toHaveCSS("padding", await consoleLink.evaluate(link => getComputedStyle(link).padding));
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    for (const width of [1440, 1024, 768, 640]) {
+      await page.setViewportSize({ width, height: 900 });
+      const geometry = await pills.evaluateAll(items => items.map(item => {
+        const bounds = item.getBoundingClientRect();
+        return { y: bounds.y, height: bounds.height, whiteSpace: getComputedStyle(item).whiteSpace };
+      }));
+      expect(geometry).toHaveLength(4);
+      expect(geometry.every(item => item.whiteSpace === "nowrap" && item.height === 44 && item.y === geometry[0].y)).toBe(true);
+      await noOverflow(page);
+      if (width === 1440) {
+        const badge = header.getByText("Operator Console", { exact: true });
+        expect(await badge.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      }
+    }
+    const name = header.getByText("Michael Anthony Sprague", { exact: true });
+    await expect(name).toHaveAttribute("title", "Michael Anthony Sprague");
+    await expect(name).toHaveCSS("text-overflow", "ellipsis");
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await noOverflow(page);
+    await accessible(page);
+    await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  }
+
+  await header.getByRole("link", { name: "Your account", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(header.getByRole("button", { name: "Sign out", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(consoleLink).toBeFocused();
+  await expect(consoleLink).toHaveCSS("outline-width", "3px");
+  await page.keyboard.press("Tab");
+  await expect(tabs.first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  const users = adminNav.getByRole("link", { name: "Users & Access", exact: true });
+  await expect(users).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/admin/users");
+  await expect(users).toHaveAttribute("aria-current", "page");
+});
+
 test("admin judge posture and the quota-limited fixture health check reflow with keyboard focus", async ({ page }) => {
   test.setTimeout(60_000);
   await signIn(page, "admin-michael");

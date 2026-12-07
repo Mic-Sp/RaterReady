@@ -47,7 +47,7 @@ export function NavigationLinks({ role }: { role: Role }) {
   const renderLinks = (items: typeof candidateLinks) => items.map(({ href, label }) => (
     <li key={href}><Link href={href} aria-current={current(href)}><SyntheticText>{label}</SyntheticText></Link></li>
   ));
-  return <nav aria-label="Main navigation" className={isCandidate ? "candidate-nav" : undefined}>
+  return <nav aria-label="Main navigation" className={isCandidate ? "candidate-nav" : "operator-tabs"}>
     <ul className="navigation-links">{renderLinks(links)}</ul>
     {isCandidate && <details className="navigation-explore" ref={explore} onKeyDown={(event) => {
       if (event.key === "Escape" && event.currentTarget.open) {
