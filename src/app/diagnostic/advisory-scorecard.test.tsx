@@ -34,15 +34,15 @@ describe("non-certifying advisory scorecard", () => {
     expect(items.filter((item) => item.status === "strong").map((item) => item.competency)).toEqual(["G1", "G3", "G6"]);
     expect(new Set(items.map((item) => item.message)).size).toBe(6);
     for (const item of items) {
-      const card = screen.getByRole("region", { name: `${item.competency} ${generalistPracticeCompetencies[item.competency]}` });
-      expect(within(card).getByText(item.competency, { exact: true }).tagName).toBe("P");
+      const card = screen.getByRole("region", { name: `Skill ${item.competency.slice(1)} ${generalistPracticeCompetencies[item.competency]}` });
+      expect(within(card).getByText(`Skill ${item.competency.slice(1)}`, { exact: true }).tagName).toBe("P");
       expect(within(card).getByRole("heading", { name: item.title, level: 3 })).toBeDefined();
       expect(within(card).getByText(item.statusLabel)).toBeDefined();
-      expect(within(card).getByRole("link", { name: `Practice ${item.competency}` }).getAttribute("href")).toBe(`/practice?competency=${item.competency}`);
+      expect(within(card).getByRole("link", { name: `Practice Skill ${item.competency.slice(1)}` }).getAttribute("href")).toBe(`/practice?competency=${item.competency}`);
     }
-    expect(within(screen.getByRole("region", { name: "G3 Factual Verification" })).getByText("the log leaves the total uncertain", { exact: false })).toBeDefined();
-    expect(within(screen.getByRole("region", { name: "G4 Comparative Judgment" })).getByText("allow a tie", { exact: false })).toBeDefined();
-    const policy = within(screen.getByRole("region", { name: "G5 Safety & Policy Awareness" }));
+    expect(within(screen.getByRole("region", { name: "Skill 3 Factual Verification" })).getByText("the log leaves the total uncertain", { exact: false })).toBeDefined();
+    expect(within(screen.getByRole("region", { name: "Skill 4 Comparative Judgment" })).getByText("allow a tie", { exact: false })).toBeDefined();
+    const policy = within(screen.getByRole("region", { name: "Skill 5 Safety & Policy Awareness" }));
     expect(policy.getByText("Suggested focus area")).toBeDefined();
     expect(policy.getByText("Not sampled", { exact: false })).toBeDefined();
     expect(feedback).toEqual(original);
@@ -65,7 +65,6 @@ describe("non-certifying advisory scorecard", () => {
     expect(disclosures.getByText("Optional, untimed and non-certifying.")).toBeDefined();
     expect(disclosures.getByText("never grants a credential", { exact: false })).toBeDefined();
     expect(disclosures.getByText("never waives the 85% passing standard for a finalized Generalist Qualification Exam after owner review", { exact: false })).toBeDefined();
-    expect(disclosures.getByText("internal Generalist competency identifiers, not an external industry standard", { exact: false })).toBeDefined();
     expect(disclosures.getByText("DEMO - SYNTHETIC").classList.contains("demo-badge")).toBe(true);
     expect(screen.queryByRole("timer")).toBeNull();
     expect(screen.getAllByRole("status")).toHaveLength(1);

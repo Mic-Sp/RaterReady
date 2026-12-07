@@ -1,3 +1,4 @@
+import { skillLabel } from "../../lib/skill-labels";
 import { examFormLabels } from "../../lib/capstone-results";
 import { RetakePractice } from "./retake-practice";
 import { IconHeading } from "../components/icon-badge";
@@ -55,7 +56,7 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
     {blueprint && <>
       <h2>Scoring and retakes</h2>
       <p className="exam-threshold">Passing threshold: {blueprint.scoringPolicy.passingThreshold}%</p>
-      <p>Evaluation judgment draws on G2, G4 and G5, rubric application on G1 and G5, factual verification on G3, and written justifications on G6.</p>
+      <p>Evaluation judgment draws on Skills 2, 4 and 5. Rubric application draws on Skills 1 and 5. Factual verification draws on Skill 3, and written justifications on Skill 6.</p>
       {!attempt && <dl className="blueprint-grid">
         <div><dt>Evaluation judgment</dt><dd>{blueprint.scoringPolicy.judgment} points</dd></div>
         <div><dt>Rubric application</dt><dd>{blueprint.scoringPolicy.rubric} points</dd></div>
@@ -66,11 +67,11 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
       <p>Complete one Generalist practice submission after your Form A review and allow {blueprint.retakeCooldownHours} hours from finalization. You can practice during the wait. A submission marked “Needs revision” counts once you revise it and submit successfully.</p>
     </>}
     <h2>Practice by area</h2>
-    <p>G1–G6 are RaterReady’s own practice areas. Lessons, the diagnostic, Workflow Skills Lab and Technical Preview don’t count toward exam practice coverage.</p>
+    <p>Lessons, the diagnostic, Workflow Skills Lab and Technical Preview don’t count toward exam practice coverage.</p>
     <ul>
       {(Object.keys(generalistPracticeCompetencies) as (keyof typeof generalistPracticeCompetencies)[]).map((code) => {
         const count = view.practiceSubmissionCounts[code];
-        return <li key={code}><Link className="inline-link" href={`/practice?competency=${code}`}>{code} · {generalistPracticeCompetencies[code]}</Link> · {count} {count === 1 ? "submission" : "submissions"}</li>;
+        return <li key={code}><Link className="inline-link" href={`/practice?competency=${code}`}>{skillLabel(code)} · {generalistPracticeCompetencies[code]}</Link> · {count} {count === 1 ? "submission" : "submissions"}</li>;
       })}
     </ul>
     <h2>Exam setup</h2>

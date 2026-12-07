@@ -1,5 +1,6 @@
 "use client";
 
+import { skillLabel } from "../../lib/skill-labels";
 import { CompetencyTag } from "../components/icon-badge";
 
 import Link from "next/link";
@@ -56,7 +57,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
         <label htmlFor="competency-filter">Competency</label>
         <select ref={firstFilter} id="competency-filter" name="competency" value={competency} onChange={(event) => changeFilter("competency", event.target.value)}>
           <option value="">All competencies</option>
-          {generalistCompetencyOrder.map((code) => <option key={code} value={code}>{code} · {generalistPracticeCompetencies[code]}</option>)}
+          {generalistCompetencyOrder.map((code) => <option key={code} value={code}>{skillLabel(code)} · {generalistPracticeCompetencies[code]}</option>)}
         </select>
       </div>
       <div className="form-field">
@@ -80,7 +81,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
     <ul className="practice-catalog learning-card-grid" role="list">{matches.map((card) => <li key={card.id}>
       <LearningCard headingId={`scenario-${card.id}`} title={card.title} href={`/practice/${card.id}`}
         metadata={<>
-          <CompetencyTag codes={card.competencies}>{card.competencies.join(", ")} · {practiceDifficulties[card.difficulty]}</CompetencyTag>
+          <CompetencyTag codes={card.competencies}>{card.competencies.map(skillLabel).join(", ")} · {practiceDifficulties[card.difficulty]}</CompetencyTag>
           <StatusBadge tone={statusTones[card.status]}>{card.status}</StatusBadge>
         </>}
         summary={<p>{card.summary}</p>} />

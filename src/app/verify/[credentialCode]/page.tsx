@@ -1,3 +1,4 @@
+import { skillLabel } from "../../../lib/skill-labels";
 import { notFound } from "next/navigation";
 import { generalistPracticeCompetencies } from "../../../lib/generalist-competencies";
 import { LearnMore } from "./learn-more";
@@ -53,7 +54,7 @@ export default async function CredentialVerificationPage({ params }: { params: P
         <h2 id="competencies-heading">Verified competencies</h2>
         <ul className="certificate-competencies" role="list">
           {credential.competencies.map((code) => <li key={code}>
-            <strong>{code}</strong><span>{generalistPracticeCompetencies[code]}</span>
+            <strong>{skillLabel(code)}</strong><span>{generalistPracticeCompetencies[code]}</span>
           </li>)}
         </ul>
       </section>

@@ -1,3 +1,4 @@
+import { skillLabel } from "../../lib/skill-labels";
 import { IconHeading, competencyIcon } from "../components/icon-badge";
 import { workedComparisonJudgments } from "../../lib/curriculum";
 import { WorkedComparisonCheck } from "./worked-comparison-check";
@@ -60,7 +61,8 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
       <summary>Background</summary>
       {lesson.sections.map((section, sectionIndex) => <section className="learning-section" key={section.heading} aria-labelledby={`instruction-${sectionIndex}`}>
         <h2 id={`instruction-${sectionIndex}`}>{section.heading}</h2>
-        {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        {/* Existing lesson records can still contain the original taxonomy note. */}
+        {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph.replace(" or treat an internal G1–G6 identifier as an external standard", "")}</p>)}
       </section>)}
     </details>
     <section className="learning-section" aria-labelledby="self-check-heading">
@@ -91,8 +93,8 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
     <section className="learning-section lesson-practice-card" aria-labelledby="related-practice-heading">
       <div className="learning-section-title"><h2 id="related-practice-heading">Related Generalist practice</h2><DemoBadge /></div>
       <p>Try {generalistPracticeCompetencies[primarySkill].toLowerCase()} in an exercise you can repeat at your own pace.</p>
-      <Link href={`/practice?competency=${primarySkill}&level=${lesson.level}`} className="secondary-button button-link">Practice this skill</Link>
-      {otherSkills.length > 0 && <ul>{otherSkills.map((code) => <li key={code}><Link href={`/practice?competency=${code}&level=${lesson.level}`} className="inline-link">Practice {code} · {generalistPracticeCompetencies[code]}</Link></li>)}</ul>}
+      <Link href={`/practice?competency=${primarySkill}&level=${lesson.level}`} className="secondary-button button-link">Practice {skillLabel(primarySkill)}</Link>
+      {otherSkills.length > 0 && <ul>{otherSkills.map((code) => <li key={code}><Link href={`/practice?competency=${code}&level=${lesson.level}`} className="inline-link">Practice {skillLabel(code)} · {generalistPracticeCompetencies[code]}</Link></li>)}</ul>}
       {relatedScenarios.length > 0 && <ul>{relatedScenarios.map((scenario) => <li key={scenario.id}>
         <Link href={`/practice/${scenario.id}`} className="inline-link">Open practice: <SyntheticText rebrand>{catalogHeading(scenario.title)}</SyntheticText> · {learningLevels.find((item) => item.code === scenario.difficulty)?.title}</Link>
       </li>)}</ul>}

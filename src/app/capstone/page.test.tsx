@@ -102,7 +102,7 @@ describe("Generalist Qualification Exam readiness page", () => {
     expect(screen.getByRole("heading", { name: "You're eligible to start" })).toBeDefined();
     expect(screen.getByText("6 of 6 areas practiced")).toBeDefined();
     expect(screen.getByRole("link", { name: "How ready am I?" }).getAttribute("href")).toBe("/practice?competency=G2");
-    expect(screen.getByText("G5 · Safety & Policy Awareness").parentElement?.textContent).toContain("1 submission");
+    expect(screen.getByText("Skill 5 · Safety & Policy Awareness").parentElement?.textContent).toContain("1 submission");
     expect(start.previousElementSibling).toBe(screen.getByText(/timer starts immediately and cannot be paused/).parentElement);
     expect(start.disabled).toBe(true);
     expect(consent.checked).toBe(false);

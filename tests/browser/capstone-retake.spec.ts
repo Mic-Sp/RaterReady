@@ -72,7 +72,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     expect(retake.expiresAt!.getTime() - retake.startedAt.getTime()).toBe(3600000);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     for (const row of retake.responses) {
-      await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: G`) }).press("Enter");
+      await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: Skill`) }).press("Enter");
       const key = row.scenario.answerKeyJson as { judgment: string; rubricSelections: Record<string, string> };
       await page.locator(`input[name="slot-${row.position}-judgment"][value="${key.judgment}"]`).check();
       for (const [criterion, rating] of Object.entries(key.rubricSelections)) {

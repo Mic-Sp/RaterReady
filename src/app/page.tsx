@@ -32,6 +32,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </ol>
     </section>
     <p className="learning-section">{publicRegistrationAllowed() ? "Early access is open to sign-ups." : "Public registration is currently closed."} You can start lessons and untimed practice before verifying your email. Fictional scenarios and demonstration accounts are marked <DemoBadge />.</p>
-    <p>RaterReady is independent and has no third-party endorsement. Its six Generalist skill areas (G1–G6) are specific to RaterReady. A pilot credential does not guarantee employment.</p>
+    <p>RaterReady is independent and has no third-party endorsement. Its six Generalist skill areas are specific to RaterReady. A pilot credential does not guarantee employment.</p>
   </article>;
 }

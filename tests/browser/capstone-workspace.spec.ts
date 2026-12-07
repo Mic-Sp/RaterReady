@@ -42,6 +42,8 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
   try {
     const prepared = await prepare(db, true); id = prepared.id;
     const attempt = await start(page, db, id);
+    await expect(page.getByText(/Justify your Skill 1 judgment/)).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/\b[GT][1-6]\b/);
     await expectResponseDisclosures(page, 2, 0);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     await expectClearWorkspaceHeader(page);
@@ -88,7 +90,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByRole("form", { name: "Slot 1 evaluation", exact: true }).locator('[data-save-state="saved"]')).toContainText("Saved to server at");
     const confirmed = await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } });
     await expect(saveStatus.locator("time").first()).toHaveAttribute("dateTime", confirmed.savedAt.toISOString());
-    const slotThree = page.getByRole("button", { name: /^Slot 3: G3/ });
+    const slotThree = page.getByRole("button", { name: /^Slot 3: Skill 3/ });
     await slotThree.focus(); await page.keyboard.press("Enter");
     const thirdProse = "DEMO - SYNTHETIC: a separate source-grounded thought for slot three.";
     await page.getByLabel("Written justification for slot 3", { exact: true }).fill(thirdProse);
@@ -99,11 +101,11 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByLabel("Written justification for slot 1", { exact: true })).toHaveValue(firstProse);
     await page.locator("summary", { hasText: "Temporary research scratchpad" }).click();
     await expect(page.getByLabel("Research scratchpad", { exact: true })).toHaveValue("");
-    await page.getByRole("button", { name: /^Slot 3: G3/ }).click();
+    await page.getByRole("button", { name: /^Slot 3: Skill 3/ }).click();
     await expect(page.getByLabel("Written justification for slot 3", { exact: true })).toHaveValue(thirdProse);
     let alternatives = 0;
     for (const row of rows) {
-      await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: G`) }).click();
+      await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: Skill`) }).click();
       await expectSourceFirst(page, "Supplied verification evidence");
       const approved = row.scenario.allowedAlternativesJson as unknown as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] }[];
       const key = (approved[0] ?? row.scenario.answerKeyJson) as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] };

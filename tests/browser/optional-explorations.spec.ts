@@ -25,7 +25,7 @@ async function accessible(page: Page) {
 async function expectTechnicalBoundary(page: Page) {
   const main = page.getByRole("main");
   const notice = main.getByRole("complementary", { name: "Technical Preview · non-credentialing" });
-  await expect(notice).toContainText("T1–T6 are RaterReady's internal Technical Preview competency identifiers, not an external industry standard, and do not grant a Technical credential or Generalist exam credit.");
+  await expect(notice).toContainText("They do not grant a Technical credential or Generalist exam credit.");
   await expect(notice).toContainText("optional and untimed");
   await expect(notice).toContainText("Written feedback carries no points");
   expect(await main.textContent()).not.toMatch(/\bG[1-6]\b/);
@@ -232,7 +232,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id, track: "TECHNICAL_PREVIEW" } });
     await signIn(page, "demo-elena");
     await page.getByRole("main").getByRole("link", { name: "Technical Preview", exact: true }).click();
-    await expect(page.getByRole("main").locator("h1 + .track-subtitle")).toContainText("T1–T6 · Build technical evaluation skills across six competencies");
+    await expect(page.getByRole("main").locator("h1 + .track-subtitle")).toContainText("Build technical evaluation skills across six competencies");
     await expectNoFixtureSlugs(page);
     await expectPageDemoBadge(page);
     const cards = page.locator(".practice-catalog .learning-card");
@@ -245,7 +245,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
       "Justify a technical verdict with test evidence",
     ]);
     await expect(cards.locator(".competency-tag")).toHaveText([
-      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration", "T6 · Advanced Calibration",
+      "Technical Skill 1 · Foundations", "Technical Skill 2 · Foundations", "Technical Skill 3 · Intermediate Practice", "Technical Skill 4 · Intermediate Practice", "Technical Skill 5 · Advanced Calibration", "Technical Skill 6 · Advanced Calibration",
     ]);
     await expect(cards.locator(".learning-card-summary")).toHaveText(technicalPreviewCompetencies.map(({ summary }) => summary));
     const competencyFilter = page.getByLabel("Technical competency");
@@ -254,7 +254,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(competencyFilter).toBeFocused();
     await expect(page).toHaveURL("/technical-preview?competency=T6");
     await page.reload();
-    await expect(cards.locator(".competency-tag")).toHaveText(["T6 · Advanced Calibration"]);
+    await expect(cards.locator(".competency-tag")).toHaveText(["Technical Skill 6 · Advanced Calibration"]);
     await competencyFilter.selectOption("");
     await expect(cards).toHaveCount(6);
     await expectTechnicalBoundary(page);
@@ -262,7 +262,8 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await catalogReference.press("Enter");
     await expect(catalogReference).toBeFocused();
     await expect(catalogReference.locator("..").getByRole("listitem")).toHaveCount(6);
-    await expect(catalogReference.locator("..").getByText("T5 · Comparative Technical Judgment", { exact: true })).toBeVisible();
+    await expect(catalogReference.locator("..").getByText("Technical Skill 5 · Comparative Technical Judgment", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/\b[GT][1-6]\b/);
     await checkTechnicalLayouts(page, async (mobile) => {
       if (mobile) {
         const positions = await cards.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
@@ -278,7 +279,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.locator("pre code")).toHaveCount(2);
     await expectResponseDisclosures(page, 2, 0);
     await expect(page.locator('[data-workspace-section="task"] .workspace-card-content')).toBeVisible();
-    await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("T5 · Untimed");
+    await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("Technical Skill 5 · Untimed");
     await expectSourceFirst(page, "Supplied verification evidence");
     const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
@@ -331,11 +332,11 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(page.getByText(/The simulated owner approves a tie because both solutions satisfy/)).toBeVisible();
     await expect(page.getByText(scenario.expertExplanation.replace(/^DEMO - SYNTHETIC: /, ""), { exact: true })).toBeVisible();
     await expectTechnicalBoundary(page);
-    const review = page.getByRole("button", { name: "Review T5 · Comparative Technical Judgment", exact: true });
+    const review = page.getByRole("button", { name: "Review Technical Skill 5 · Comparative Technical Judgment", exact: true });
     await review.press("Enter");
     const workspaceReference = page.locator("#workspace-learning-reference");
     await expect(workspaceReference.locator("summary")).toBeFocused();
-    await expect(workspaceReference.getByText("T5 · Comparative Technical Judgment", { exact: true })).toBeVisible();
+    await expect(workspaceReference.getByText("Technical Skill 5 · Comparative Technical Judgment", { exact: true })).toBeVisible();
     await accessible(page);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();

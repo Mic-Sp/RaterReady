@@ -1,3 +1,4 @@
+import { skillLabel } from "../../lib/skill-labels";
 import { examFormLabels } from "../../lib/capstone-results";
 import { RetakePractice } from "../capstone/retake-practice";
 import { LevelContinuationAction } from "../components/level-continuation";
@@ -97,9 +98,9 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <ul className="competency-grid learning-card-grid" role="list">{competencies.map(({ code }) => {
       const submissions = levelPractice.filter((item) => item.competency === code).reduce((sum, item) => sum + item.submissionCount, 0);
       return <li key={code}><LearningCard headingId={`practice-area-${code}`} headingLevel={3} title={generalistPracticeCompetencies[code]}
-        metadata={<CompetencyTag codes={[code]}>{code} · {level.title}</CompetencyTag>} summary={<p>{competencySummaries[code]}</p>}
+        metadata={<CompetencyTag codes={[code]}>{skillLabel(code)} · {level.title}</CompetencyTag>} summary={<p>{competencySummaries[code]}</p>}
         detail={submissions ? `${submissions} practice ${submissions === 1 ? "submission" : "submissions"}` : "Ready to try"}
-        href={`/practice?competency=${code}`} action={`Practice ${code}`} /></li>;
+        href={`/practice?competency=${code}`} action={`Practice ${skillLabel(code)}`} /></li>;
     })}</ul>
   </section>;
 
@@ -176,7 +177,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <ul><li><Link href="/workflow-lab">Workflow Skills Lab</Link> · Set up your workspace</li>
           <li>
             <h3><Link href="/technical-preview">Technical Preview</Link></h3>
-            <p className="track-subtitle">T1–T6 · {trackSubtitles.technical}</p>
+            <p className="track-subtitle">{trackSubtitles.technical}</p>
           </li></ul>
       </section>
     </div>

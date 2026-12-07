@@ -18,7 +18,7 @@ describe("accessible curriculum reader boundaries", () => {
     expect(within(screen.getByRole("region", { name: "Learning objectives" })).queryByText("DEMO - SYNTHETIC")).toBeNull();
     const practice = screen.getByRole("region", { name: "Related Generalist practice" });
     expect(within(practice).getAllByText("DEMO - SYNTHETIC")).toHaveLength(1);
-    expect(within(practice).getByRole("link", { name: "Practice this skill" }).getAttribute("href")).toBe(`/practice?competency=${lessons[4].relatedPractice[0]}&level=${lessons[4].level}`);
+    expect(within(practice).getByRole("link", { name: `Practice Skill ${lessons[4].relatedPractice[0].slice(1)}` }).getAttribute("href")).toBe(`/practice?competency=${lessons[4].relatedPractice[0]}&level=${lessons[4].level}`);
     expect(screen.getByRole("link", { name: /Open practice: comparison/ }).getAttribute("href")).toBe("/practice/published-example");
     expect(screen.getByRole("progressbar", { name: "Lessons completed at this level" }).getAttribute("value")).toBe("2");
     expect(screen.getByText(/It doesn’t affect your exam score/)).toBeDefined();

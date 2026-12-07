@@ -1,5 +1,6 @@
 "use client";
 
+import { skillLabel, writtenSkillPrompt } from "../../../lib/skill-labels";
 import { CompetencyTag } from "../../components/icon-badge";
 
 import { ResearchDrawer } from "../../components/research-drawer";
@@ -144,9 +145,8 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
       <p>{examFormLabels[session.current.form]}</p>
       <p className="page-intro">Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
       <p>Fixed server deadline: <time dateTime={session.current.expiresAt}><SyntheticText>{timestamp(session.current.expiresAt)}</SyntheticText></time>. The countdown is an estimate; the server enforces expiry on every request.</p>
-      <p>G1–G6 are RaterReady’s internal Generalist competency identifiers.</p>
     </header>
-    <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><CompetencyTag codes={slot ? [slot.competency] : []}>Slot {active + 1} of 6 · {slot?.competency}</CompetencyTag><StatusBadge>Coaching disabled</StatusBadge></>}
+    <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><CompetencyTag codes={slot ? [slot.competency] : []}>Slot {active + 1} of 6{slot && ` · ${skillLabel(slot.competency)}`}</CompetencyTag><StatusBadge>Coaching disabled</StatusBadge></>}
       status={<><span role="timer" aria-live="off" className="workspace-timer" aria-label="Estimated time remaining, synchronized with server"><SyntheticText>{duration(remaining)}</SyntheticText></span><CapstoneSaveStatus session={session} compact /></>}
       reference={<div className="exam-material"><p>Coaching stays disabled in this exam.</p>
         <WorkspaceRubric rubric={slot.rubric} instructions="Apply the priorities stated in the task. Rate each criterion independently."
@@ -158,10 +158,10 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     <CapstoneSaveStatus session={session} ref={validationSummary} />
     {session.blocked === "CONFLICT" || session.blocked === "INVALID" ? <button className="secondary-button" type="button" onClick={session.reloadServerDraft}>Reload the server draft (replaces unsaved local edits)</button> : session.blocked && <button className="secondary-button" type="button" onClick={() => { void session.retrySave(); }}>Retry saving</button>}
     <p>Slot {active + 1} of 6 · {completed} complete</p><nav aria-label="Qualification Exam scenario slots"><ol className="exam-slot-nav">{initial.slots.map((item, index) => <li key={item.position}>
-      <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setSlotNavigation({ index, reveal: true })}>Slot {item.position}: <SyntheticText>{item.competency}</SyntheticText> · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
+      <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setSlotNavigation({ index, reveal: true })}>Slot {item.position}: {skillLabel(item.competency)} · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
     </li>)}</ol></nav><progress max={6} value={completed} aria-label="Generalist Qualification Exam slots with all required fields completed" />
     {slot && draft && <section aria-labelledby={`slot-${slot.position}-heading`} className="exam-slot">
-      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · <SyntheticText>{slot.competency}</SyntheticText></h2><h3><SyntheticText rebrand disclosedAbove>{slot.title}</SyntheticText></h3>
+      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · {skillLabel(slot.competency)}</h2><h3><SyntheticText rebrand disclosedAbove>{slot.title}</SyntheticText></h3>
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
       <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task prompt" kind="task"><p><SyntheticText rebrand disclosedAbove>{slot.prompt}</SyntheticText></p></WorkspaceSection>
       <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={
@@ -188,7 +188,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
         </div>
         <fieldset disabled={disabled}><legend>Verification source selections</legend>{slot.evidence.map((source) => <label key={source.id} className="radio-choice"><input type="checkbox" value={source.id} checked={draft.verifiedSourceIds.includes(source.id)}
           onChange={(event) => session.edit(slot.position, { verifiedSourceIds: event.target.checked ? [...draft.verifiedSourceIds, source.id] : draft.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}</fieldset>
-        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written justification for slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand disclosedAbove>{slot.writtenPrompt}</SyntheticText></p>
+        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written justification for slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand disclosedAbove>{writtenSkillPrompt(slot.writtenPrompt)}</SyntheticText></p>
           <textarea data-exam-response id={`slot-${slot.position}-written`} required rows={6} maxLength={evaluationJustificationLimit} value={draft.writtenJustification} disabled={disabled} aria-describedby={`slot-${slot.position}-written-prompt`}
             onChange={(event) => session.edit(slot.position, { writtenJustification: event.target.value })} /></div>}
         <p role="status" aria-live="polite" className="exam-paste-notice">{notice}</p>

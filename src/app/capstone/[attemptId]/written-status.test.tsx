@@ -21,7 +21,7 @@ describe("candidate written grading status privacy and accessibility", () => {
     expect(screen.getByRole("heading", { name: "Your finalized Generalist Qualification Exam result" })).toBeTruthy();
     expect(screen.getByText(`${passed ? "Passed" : "Not yet passed"} · ${finalScore.toFixed(2)} / 100`)).toBeTruthy();
     expect(screen.getByText("5.00 / 5")).toBeTruthy();
-    for (const competency of ["G1", "G2", "G3", "G4", "G5", "G6"]) expect(screen.getByRole("link", { name: new RegExp(`^Practice ${competency}:`) }).getAttribute("href")).toBe(`/practice?competency=${competency}`);
+    for (const competency of ["G1", "G2", "G3", "G4", "G5", "G6"]) expect(screen.getByRole("link", { name: new RegExp(`^Practice Skill ${competency.slice(1)}:`) }).getAttribute("href")).toBe(`/practice?competency=${competency}`);
     expect(screen.getByRole("textbox", { name: "Appeal reason and evidence note" })).toBeTruthy();
     expect(container.innerHTML).not.toContain("answerKeyJson"); expect(container.innerHTML).not.toContain("rationale");
     expect(screen.queryByText(/Retake policy: cooldown ends/) !== null).toBe(!passed);

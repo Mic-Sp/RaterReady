@@ -146,7 +146,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expectNoFixtureSlugs(candidate);
       await expect(candidate.getByText(`${passed ? "Passed" : "Not yet passed"} · ${total.toFixed(2)} / 100`, { exact: true })).toBeVisible();
       await expect(candidate.getByText("5.00 / 5", { exact: true })).toBeVisible();
-      for (const competency of ["G1", "G2", "G3", "G4", "G5", "G6"]) await expect(candidate.getByRole("link", { name: new RegExp(`^Practice ${competency}:`) })).toHaveAttribute("href", `/practice?competency=${competency}`);
+      for (const competency of ["G1", "G2", "G3", "G4", "G5", "G6"]) await expect(candidate.getByRole("link", { name: new RegExp(`^Practice Skill ${competency.slice(1)}:`) })).toHaveAttribute("href", `/practice?competency=${competency}`);
       const resultHtml = await candidate.content();
       for (const field of ["answerKeyJson", "allowedAlternativesJson", "ownerPreliminaryJson", "rawVoteJson", "gradingReasons"]) expect(resultHtml).not.toContain(field);
       for (const job of jobs) {
@@ -219,7 +219,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
           await expect(verification.getByRole("status")).toHaveText("Verification code copied.");
           expect(await verification.evaluate(() => navigator.clipboard.readText())).toBe(credential.publicSlug);
           await expect(verification.locator(".verification-certificate")).toHaveCSS("border-top-width", "5px");
-          await expect(verification.getByText(/not an external industry standard/)).toBeVisible();
+          await expect(verification.getByText(/skills listed are specific to RaterReady/)).toBeVisible();
           await expect(verification.getByText(/unproctored browser-based assessment/)).toBeVisible();
           await expect(verification.getByText(/third-party AI lab or platform endorsement, proctored identity verification, or guaranteed employment/)).toBeVisible();
           const publicHtml = await verification.content();

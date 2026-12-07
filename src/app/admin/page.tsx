@@ -1,3 +1,4 @@
+import { skillLabel } from "../../lib/skill-labels";
 import { ReviewQueue } from "./reviews/review-queue";
 import { IconHeading } from "../components/icon-badge";
 import { SyntheticText } from "../components/demo-badge";
@@ -65,7 +66,7 @@ export default async function AdminConsolePage() {
         <p>Credential code: <SyntheticText>{record.credentialCode}</SyntheticText></p><p>Attempt reference: <SyntheticText>{record.attemptId}</SyntheticText></p>
         <p>Status: <SyntheticText>{record.status}</SyntheticText> · Sharing: <SyntheticText>{record.publicShareEnabled ? "Enabled" : "Disabled"}</SyntheticText></p>
         <p>Issued: <time dateTime={record.issuedAt}><SyntheticText>{reviewTimestamp(record.issuedAt)}</SyntheticText></time></p>
-        <p>Covered competencies: <SyntheticText>{record.competencies.join(" · ")}</SyntheticText></p><p>Blueprint version: {record.blueprintVersion ?? "Not recorded"} · Scoring policy version: {record.scoringPolicyVersion ?? "Not recorded"}</p>
+        <p>Covered competencies: <SyntheticText>{record.competencies.map(skillLabel).join(" · ")}</SyntheticText></p><p>Blueprint version: {record.blueprintVersion ?? "Not recorded"} · Scoring policy version: {record.scoringPolicyVersion ?? "Not recorded"}</p>
         <CredentialLifecycleControls credentialCode={record.credentialCode} currentStatus={record.status} />
       </li>)}</ul>}
     </section>

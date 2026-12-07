@@ -1,5 +1,6 @@
 "use client";
 
+import { skillLabel } from "../../lib/skill-labels";
 import { LevelContinuationAction } from "../components/level-continuation";
 import { CompetencyTag, IconHeading, competencyIcon } from "../components/icon-badge";
 
@@ -26,7 +27,7 @@ import { WorkspaceRubric } from "../components/workspace-rubric";
 import { focusEvaluationFeedback, preserveChoicePointerFocus } from "../components/workspace-focus";
 import { StatusBadge } from "../components/status-badge";
 import { catalogHeading } from "../../lib/catalog-presentation";
-import { syntheticBody } from "../../lib/synthetic-presentation";
+
 import { learningLevels, practiceLessonSlots } from "../../lib/learning-content";
 import { TechnicalReference } from "../technical-preview/technical-reference";
 import { PracticeResultDetails } from "./result-details";
@@ -55,7 +56,9 @@ function openLearningReference() {
 export function PracticeWorkspace({ scenario, draft, result: savedResult, continuation, nextTechnicalId }:
   WorkspaceData & Pick<PracticeFormState, "continuation" | "nextTechnicalId">) {
   const technical = scenario.track === "TECHNICAL_PREVIEW";
-  const headingTitle = (syntheticBody(scenario.title) ?? scenario.title).trim() || "Practice scenario";
+  const scenarioTitle = catalogHeading(scenario.title);
+  const skillHeadings = scenario.competencies.map(({ code, title }) => technical ? skillLabel(code) : `${skillLabel(code)}: ${title}`);
+  const heading = `${skillHeadings.join(" / ")} — ${scenarioTitle}`;
   const competencyCodes = scenario.competencies.map(({ code }) => code);
   const catalogPath = technical ? "/technical-preview" : "/practice";
   const controls = scenario.rubric.practice!;
@@ -101,10 +104,10 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
     onMouseDown={preserveChoicePointerFocus} onClickCapture={preserveChoicePointerFocus}>
     <header className="workspace-page-header">
       <div className="workspace-page-meta"><DemoBadge /><p className="eyebrow">Unlimited, untimed practice</p></div>
-      <IconHeading id="workspace-heading" icon={competencyIcon(competencyCodes)}><SyntheticText rebrand>{headingTitle}</SyntheticText></IconHeading>
-      {technical ? <TechnicalPreviewNotice /> : <p className="page-intro"><SyntheticText rebrand>{scenario.competencyDisclosure}</SyntheticText></p>}
+      <IconHeading id="workspace-heading" icon={competencyIcon(competencyCodes)}><SyntheticText rebrand>{heading}</SyntheticText></IconHeading>
+      {technical && <TechnicalPreviewNotice />}
     </header>
-    <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<CompetencyTag codes={competencyCodes}>{competencyCodes.join(" · ")} · Untimed</CompetencyTag>}
+    <WorkspaceBar title={scenarioTitle} metadata={<CompetencyTag codes={competencyCodes}>{competencyCodes.map(skillLabel).join(" · ")} · Untimed</CompetencyTag>}
       status={<StatusBadge tone={state.savedAt && (showResults || !dirty) && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Read the supplied evidence before judging either response.</p>
         <WorkspaceRubric rubric={{ ...scenario.rubric, criteria: controls.criteria }} instructions={controls.description}
@@ -180,8 +183,8 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
       {result && <>
       <PracticeResultDetails result={result} criteria={controls.criteria} writtenJustification={state.values.writtenJustification} />
       <p>Your written justification is retained. No final score, passing decision or credential is issued. Practice completion does not establish Generalist Qualification Exam readiness.</p>
-      {technical ? <button type="button" className="text-button" onClick={openLearningReference}>Review {scenario.competencies[0].code} · {scenario.competencies[0].title}</button>
-        : <p><SyntheticText>Review a competency reference: </SyntheticText>{scenario.competencies.map((item) => <Link key={item.code} href={`/learn/${practiceLessonSlots[item.code]}`}><SyntheticText>{item.code}</SyntheticText> </Link>)}</p>}
+      {technical ? <button type="button" className="text-button" onClick={openLearningReference}>Review {skillLabel(scenario.competencies[0].code)} · {scenario.competencies[0].title}</button>
+        : <ul>{scenario.competencies.map((item) => <li key={item.code}><Link className="inline-link" href={`/learn/${practiceLessonSlots[item.code]}`}>Review {skillLabel(item.code)}: {item.title}</Link></li>)}</ul>}
       </>}
       {!result?.feedback.rationale.needsRevision && !technical && next && <section className="learning-section" aria-labelledby="practice-next-heading">
         <h3 id="practice-next-heading">What’s next</h3>

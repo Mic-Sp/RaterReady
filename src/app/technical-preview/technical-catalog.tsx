@@ -1,5 +1,6 @@
 "use client";
 
+import { skillLabel } from "../../lib/skill-labels";
 import type { LearningLevel } from "@prisma/client";
 import { useSearchParams } from "next/navigation";
 import { catalogHeading } from "../../lib/catalog-presentation";
@@ -25,7 +26,7 @@ export function TechnicalCatalog({ catalog }: { catalog: readonly {
           window.history.replaceState(null, "", params.size ? `/technical-preview?${params}` : "/technical-preview");
         }}>
           <option value="">All competencies</option>
-          {technicalPreviewCompetencies.map(({ code, title }) => <option key={code} value={code}>{code} · {title}</option>)}
+          {technicalPreviewCompetencies.map(({ code, title }) => <option key={code} value={code}>{skillLabel(code)} · {title}</option>)}
         </select>
       </div>
     </div>
@@ -34,7 +35,7 @@ export function TechnicalCatalog({ catalog }: { catalog: readonly {
       : "No Technical Preview exercises match this selection."}</p>
     <ul className="practice-catalog learning-card-grid" role="list">{matches.map(({ scenario, competency }) => <li key={scenario.id}>
       <LearningCard headingId={`technical-scenario-${scenario.id}`} title={catalogHeading(scenario.title)} href={`/technical-preview/${scenario.id}`}
-        metadata={<CompetencyTag codes={[competency.code]}>{competency.code} · {learningLevels.find((level) => level.code === scenario.difficulty)!.title}</CompetencyTag>}
+        metadata={<CompetencyTag codes={[competency.code]}>{skillLabel(competency.code)} · {learningLevels.find((level) => level.code === scenario.difficulty)!.title}</CompetencyTag>}
         summary={<p>{competency.summary}</p>} />
     </li>)}</ul>
   </>;

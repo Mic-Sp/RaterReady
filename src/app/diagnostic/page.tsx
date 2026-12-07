@@ -27,7 +27,7 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
   return <section className="page-card learning-page" aria-labelledby="diagnostic-heading">
     <p className="eyebrow"><DemoBadge /> · Generalist learning</p><h1 id="diagnostic-heading">Optional skills check</h1>
     <p className="page-intro">Untimed and non-certifying. This is a small learning sample, not a pass/fail test. It never grants a credential or changes the 85% finalized Generalist Qualification Exam standard.</p>
-    <p>G1–G6 are RaterReady’s internal Generalist competency identifiers, not an external industry standard. Use only the fictional task information; no personal disclosures are requested.</p>
+    <p>Use only the fictional task information; no personal disclosures are requested.</p>
     {!completed && <form action={skipSkillsCheck}><button type="submit" className="secondary-button">Skip the diagnostic</button><p className="field-hint">You can skip before answering anything, without explanation or penalty.</p></form>}
     {notice === "saved" && <p role="status" className="success-note">Your selections are saved. You can leave and resume later.</p>}
     {notice === "not-saved" && <p role="status" className="form-error">Selections were not saved. Reload to get the latest check and choose at least one response for feedback, or skip at any time.</p>}
@@ -36,7 +36,7 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
     {!session || session.status === "SKIPPED" || hasOlderDraft ? <form action={beginSkillsCheck}><button className="primary-button" type="submit">Start optional skills check</button></form>
       : !completed ? <form action={submitDiagnostic} className="diagnostic-form">
         <input type="hidden" name="revision" value={session.revision} />
-        {diagnosticTasks.map((task) => <fieldset key={task.competency}><legend><SyntheticText>{task.competency}</SyntheticText> · <SyntheticText rebrand>{competencies.find((item) => item.code === task.competency)!.title}</SyntheticText></legend>
+        {diagnosticTasks.map((task, index) => <fieldset key={task.competency}><legend>Question {index + 1} · <SyntheticText rebrand>{competencies.find((item) => item.code === task.competency)!.title}</SyntheticText></legend>
           <p id={`${task.competency}-prompt`}><SyntheticText>{task.prompt}</SyntheticText></p>
           {task.options.map((option, index) => <label className="radio-choice" key={option}>
             <input type="radio" name={task.competency} value={String(index)} defaultChecked={answers[task.competency] === String(index)} aria-describedby={`${task.competency}-prompt`} />

@@ -29,7 +29,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
     </section>
     <section className="learning-section" aria-labelledby="optional-check-heading">
       <h2 id="optional-check-heading">Optional skills diagnostic</h2>
-      <p>Untimed, non-certifying and skippable at any point. Selected-response tasks provide advisory feedback across G1–G6, RaterReady’s internal Generalist competency identifiers.</p>
+      <p>Untimed, non-certifying and skippable at any point. Selected-response tasks provide advisory feedback across all six Generalist skills.</p>
       <form action={beginSkillsCheck}><button type="submit" className="secondary-button"><SyntheticText>{profile.diagnosticStatus === "COMPLETED" ? "View advisory feedback" : "Take the optional skills check"}</SyntheticText></button></form>
       {profile.diagnosticStatus !== "COMPLETED" && <form action={skipSkillsCheck}><button type="submit" className="text-button">Skip the diagnostic</button></form>}
     </section>

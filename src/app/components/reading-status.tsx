@@ -1,4 +1,4 @@
-export const learningIndependenceNote = "G1–G6 are RaterReady’s own evaluation skills, not an industry standard. RaterReady is independent and has no employer endorsement.";
+export const learningIndependenceNote = "RaterReady is independent and has no employer endorsement.";
 
 /** Give compact lesson marks a non-color cue and an accessible status. */
 export function ReadingStatus({ complete }: { complete: boolean }) {

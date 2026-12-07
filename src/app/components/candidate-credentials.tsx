@@ -1,5 +1,6 @@
 "use client";
 
+import { skillLabel } from "../../lib/skill-labels";
 import { SyntheticText } from "./demo-badge";
 
 import Link from "next/link";
@@ -68,7 +69,7 @@ export function CandidateCredentials({ records, compact = false }: { records: Ca
       <h3 id={`credential-${record.credentialCode}`}>RaterReady Generalist credential</h3><CredentialDisclosures disclosedAbove isDemo={record.isDemo} includeCompetencies={!compact} />
       <p>Status: <SyntheticText>{compact ? (record.status === "ACTIVE" ? "Active" : "Currently unavailable") : record.status}</SyntheticText></p><p>Credential code: <SyntheticText>{record.credentialCode}</SyntheticText></p>
       <p>Issued: <time dateTime={record.issuedAt}><SyntheticText>{reviewTimestamp(record.issuedAt)}</SyntheticText></time></p>
-      <p>Covered competencies: <SyntheticText>{record.competencies.join(" · ")}</SyntheticText></p><p>Blueprint version: {record.blueprintVersion ?? "Not recorded"} · Scoring policy version: {record.scoringPolicyVersion ?? "Not recorded"}</p>
+      <p>Covered competencies: <SyntheticText>{record.competencies.map(skillLabel).join(" · ")}</SyntheticText></p><p>Blueprint version: {record.blueprintVersion ?? "Not recorded"} · Scoring policy version: {record.scoringPolicyVersion ?? "Not recorded"}</p>
       <p>Public verification is available only while this credential is active and you have enabled sharing.</p>
       {record.publicShareEnabled && record.status === "ACTIVE" && <ShareLinks record={record} />}
       <CredentialSharing record={record} compact={compact} />

@@ -19,7 +19,7 @@ describe("public certificate presentation", () => {
     expect(html).toContain('<dl class="certificate-metadata">');
     expect(html).toContain("public-code");
     expect(html).toContain("PRELIMINARY PILOT CREDENTIAL");
-    expect(html).toContain("not an external industry standard");
+    expect(html).toContain("skills listed are specific to RaterReady");
     expect(html).toContain("does not imply third-party AI lab or platform endorsement");
     expect(html).toContain("Owner-reviewed and finalized passing result");
     expect(html).toContain("justice-impacted and nontraditional talent");

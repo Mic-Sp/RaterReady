@@ -80,7 +80,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
           await expect(example.getByText("Aligned with rubric", { exact: true })).toBeVisible();
           for (const paragraph of content.example.reasoning) await expect(example.getByText(paragraph)).toBeVisible();
         }
-        await expect(page.getByRole("link", { name: "Practice this skill" })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}&level=${level.code}`);
+        await expect(page.getByRole("link", { name: `Practice Skill ${content.relatedPractice[0].slice(1)}` })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}&level=${level.code}`);
         await expect(page.getByRole("link", { name: /^Open practice:/ }).first()).toHaveAttribute("href", /^\/practice\/[^?]+$/);
         const previous = page.getByRole("link", { name: /^Previous lesson:/ });
         if (index === 0) await expect(previous).toHaveCount(0);

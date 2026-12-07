@@ -1,3 +1,4 @@
+import { writtenSkillPrompt } from "../../../../lib/skill-labels";
 import { examFormLabels } from "../../../../lib/capstone-results";
 import { IconHeading } from "../../../components/icon-badge";
 import { DemoBadge, SyntheticBlock, SyntheticText } from "../../../components/demo-badge";
@@ -76,7 +77,7 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
           </section>
           <ResponseComparison responseA={prompt.scenario.responseA} responseB={prompt.scenario.responseB} idPrefix={`review-${prompt.position}`} />
         </>}>
-          <h3>Written prompt</h3><p><SyntheticText rebrand>{prompt.writtenPrompt}</SyntheticText></p>
+          <h3>Written prompt</h3><p><SyntheticText rebrand>{writtenSkillPrompt(prompt.writtenPrompt)}</SyntheticText></p>
           <h3>Candidate written justification</h3>
           <blockquote className="candidate-justification"><SyntheticText rebrand>{prompt.writtenJustification || "No written justification was submitted."}</SyntheticText></blockquote>
         </EvaluationMaterials>

@@ -38,7 +38,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await expect(cards).toHaveCount(18);
     await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("link", { name: "Open recommended scenario" })).toHaveAttribute("href", /^\/practice\/[^/]+$/);
     const codes = ["G1", "G2", "G3", "G4", "G5", "G6"];
-    await expect(cards.locator(".competency-tag")).toHaveText(["Foundations", "Intermediate", "Advanced"].flatMap((tier) => codes.map((code) => `${code} · ${tier}`)));
+    await expect(cards.locator(".competency-tag")).toHaveText(["Foundations", "Intermediate", "Advanced"].flatMap((tier) => codes.map((_, index) => `Skill ${index + 1} · ${tier}`)));
     expect(new Set(await cards.locator(".learning-card-summary").allTextContents()).size).toBe(18);
     await expect(cards.locator("[data-synthetic-badge]")).toHaveCount(0);
     await expect(page.getByRole("main").locator("[data-synthetic-badge]")).toHaveCount(1);
@@ -104,6 +104,8 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expectNoFixtureSlugs(page);
     const initialHtml = await page.content();
     for (const key of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(initialHtml).not.toContain(key);
+    await expect(page.getByRole("heading", { level: 1, name: /^Skill 6: Evaluation Justification & Calibration/ })).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/\b[GT][1-6]\b/);
     await expectResponseDisclosures(page, 2, 0);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
@@ -178,6 +180,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     const passed = page.locator(".automated-checks-passed");
     await expect(passed).toContainText("Tier 1 submission checks passed");
+    await expect(page.getByRole("link", { name: "Review Skill 6: Evaluation Justification & Calibration", exact: true })).toHaveAttribute("href", "/learn/G5");
     await expectPracticeResultsLayout(page);
     await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);

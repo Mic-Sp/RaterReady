@@ -19,7 +19,7 @@ export default async function TechnicalPreviewPage() {
   const scenarios = await listPracticeScenarios(prisma, {}, "TECHNICAL_PREVIEW");
   const catalog = orderTechnicalExercises(scenarios);
   return <article className="page-card learning-page" aria-labelledby="technical-heading"><p className="eyebrow"><DemoBadge /> · optional · untimed</p><IconHeading id="technical-heading" icon="code">Technical Preview</IconHeading>
-    <p className="track-subtitle">T1–T6 · {trackSubtitles.technical}</p>
+    <p className="track-subtitle">{trackSubtitles.technical}</p>
     <p className="page-intro">Start with any JavaScript exercise. You can save a draft and retry as often as you like.</p>
     <TechnicalPreviewNotice />
     {catalog.length ? <TechnicalCatalog catalog={catalog} /> : <p role="status">No Technical Preview exercises are available yet. Check back later.</p>}

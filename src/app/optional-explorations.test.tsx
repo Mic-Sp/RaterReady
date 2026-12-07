@@ -67,7 +67,7 @@ describe("optional exploration boundaries and semantics", () => {
     const { container } = render(await TechnicalPreviewPage());
     const cards = within(screen.getByRole("article", { name: "Technical Preview" })).getAllByRole("article");
     expect(cards.map((card) => card.querySelector(".competency-tag")?.textContent)).toEqual([
-      "T1 · Foundations", "T2 · Foundations", "T3 · Intermediate Practice", "T4 · Intermediate Practice", "T5 · Advanced Calibration", "T6 · Advanced Calibration",
+      "Technical Skill 1 · Foundations", "Technical Skill 2 · Foundations", "Technical Skill 3 · Intermediate Practice", "Technical Skill 4 · Intermediate Practice", "Technical Skill 5 · Advanced Calibration", "Technical Skill 6 · Advanced Calibration",
     ]);
     const options = within(screen.getByLabelText("Technical competency")).getAllByRole<HTMLOptionElement>("option");
     expect(options.map(({ value }) => value)).toEqual(["", "T1", "T2", "T3", "T4", "T5", "T6"]);
@@ -75,7 +75,7 @@ describe("optional exploration boundaries and semantics", () => {
       expect(within(cards[index]).getByText(summary, { exact: true })).toBeDefined();
       expect(within(cards[index]).getByRole("link", { name: "Open scenario" }).getAttribute("href")).toBe(`/technical-preview/${familyCode}`);
     }
-    expect(container.textContent).not.toMatch(/\bG[1-6]\b/);
+    expect(container.textContent).not.toMatch(/\b[GT][1-6]\b/);
   });
 
   it("denies unauthorized roles before any catalog, draft or exercise lookup", async () => {

@@ -1,3 +1,4 @@
+import { skillLabel } from "../../../lib/skill-labels";
 import type { Metadata } from "next";
 import { prisma } from "../../../lib/prisma";
 import { generalistPracticeCompetencies } from "../../../lib/generalist-competencies";
@@ -39,7 +40,7 @@ function CohortTelemetry({ data, demo }: { data: Cohort; demo: boolean }) {
         <th scope="col" role="columnheader">Average exam score</th>
       </tr></thead>
       <tbody role="rowgroup">{data.skills.map((skill) => <tr role="row" key={skill.code}>
-        <th scope="row" role="rowheader">{skill.code} · {generalistPracticeCompetencies[skill.code]}</th>
+        <th scope="row" role="rowheader">{skillLabel(skill.code)} · {generalistPracticeCompetencies[skill.code]}</th>
         <td role="cell"><span className="mobile-cell-label" aria-hidden="true">Practice submissions</span>{skill.practiceSubmissions}</td>
         <td role="cell"><span className="mobile-cell-label" aria-hidden="true">Average practice score</span>{format(skill.practiceAverage)}{skill.practiceScored > 0 && <small> ({skill.practiceScored} scored)</small>}</td>
         <td role="cell"><span className="mobile-cell-label" aria-hidden="true">Average exam score</span>{format(skill.examAverage)}{skill.examScored > 0 && <small> ({skill.examScored} scored)</small>}</td>
@@ -65,7 +66,7 @@ export default async function TelemetryPage() {
         <li>Cohorts use account type and include historical learner activity. Operator accounts are excluded. Demo email verification reflects seeded demo status.</li>
         <li>Activity means a signed-in visit or recorded lesson, practice, or exam work. Older lesson activity uses saved completion records.</li>
         <li>Practice coverage counts submitted Generalist exercises. Passing counts owner-finalized results, including resolved score adjustments.</li>
-        <li>G1–G6 are RaterReady’s internal skill areas. Averages use structured scores converted to percentages. Written scores and overall appeal adjustments remain part of the exam result. A dash means no scored sample.</li>
+        <li>Averages use structured scores converted to percentages. Written scores and overall appeal adjustments remain part of the exam result. A dash means no scored sample.</li>
         <li>Judge rates use terminal Generalist exam judge receipts from the last seven days. One exam can produce several judge receipts.</li>
       </ul>
     </details>

@@ -57,7 +57,6 @@ export async function loadPracticeScenario(db: PrismaClient, candidateId: string
   }
   return { ...publicScenario, track,
     competencies: scenario.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })),
-    competencyDisclosure: "G1–G6 are RaterReady's internal Generalist competency identifiers, not an external industry standard.",
   };
 }
 

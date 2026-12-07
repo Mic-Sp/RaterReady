@@ -60,7 +60,7 @@ describe("rubric and criteria reference", () => {
     expect(guide.textContent).toContain("guidelines supplied for that task");
     expect(guide.textContent).toContain("The examples below are fictional teaching examples");
     expect(guide.querySelector("[data-synthetic-badge]")).toBeNull();
-    expect(guide.textContent).toContain("not an external industry standard");
+    expect(guide.textContent).toContain("does not represent an employer’s assessment policy");
   });
 
   it("opens the Practice guide on demand without a forced walkthrough", async () => {

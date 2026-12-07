@@ -116,7 +116,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     }
     await expect(page.getByRole("timer")).toHaveCount(0);
     await expectSyntheticLayoutInThemes(page, page.locator("#G1-prompt .synthetic-block"));
-    const taskScopeChoices = page.getByRole("group", { name: /^G1/ }).getByRole("radio");
+    const taskScopeChoices = page.getByRole("group", { name: /^Question 1/ }).getByRole("radio");
     await taskScopeChoices.first().focus();
     await page.keyboard.press("ArrowUp");
     await expect(taskScopeChoices.nth(3)).toBeFocused();
@@ -131,7 +131,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await expect(page.getByRole("main").getByRole("status")).toContainText("Skills check skipped");
     await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
     // The diagnostic's G4 sample maps to G3 Factual Verification practice.
-    await page.getByRole("group", { name: /^G4/ }).getByRole("radio").first().check();
+    await page.getByRole("group", { name: /^Question 4/ }).getByRole("radio").first().check();
     await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your advisory learning snapshot", exact: true })).toBeVisible();
     const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
@@ -140,9 +140,9 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await expect(summary).toContainText("Based on 2 of 6 optional responses");
     await expect(page.getByRole("button", { name: "Get advisory feedback", exact: true })).toHaveCount(0);
     for (const code of ["G1", "G2", "G3", "G4", "G5", "G6"] as const) {
-      const card = page.getByRole("region", { name: `${code} ${generalistPracticeCompetencies[code]}`, exact: true });
+      const card = page.getByRole("region", { name: `Skill ${code.slice(1)} ${generalistPracticeCompetencies[code]}`, exact: true });
       await expect(card.getByRole("heading", { name: generalistPracticeCompetencies[code], exact: true })).toBeVisible();
-      await expect(card.getByRole("link", { name: `Practice ${code}`, exact: true })).toHaveAttribute("href", `/practice?competency=${code}`);
+      await expect(card.getByRole("link", { name: `Practice Skill ${code.slice(1)}`, exact: true })).toHaveAttribute("href", `/practice?competency=${code}`);
       await expect(card.getByText(code === "G3" ? "Strong signal" : "Suggested focus area", { exact: true })).toBeVisible();
     }
     await expect(page.getByText("Not sampled · this optional item was left unanswered", { exact: true })).toHaveCount(4);
@@ -150,8 +150,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await expect(disclosures).toContainText("Optional, untimed and non-certifying");
     await expect(disclosures).toContainText("never grants a credential");
     await expect(disclosures).toContainText("never waives the 85% passing standard for a finalized Generalist Qualification Exam after owner review");
-    await expect(disclosures).toContainText("internal Generalist competency identifiers, not an external industry standard");
-    // Inspect actual layout at desktop, tablet, mobile and enlarged text; DOM and keyboard order stay G1–G6.
+    // Inspect actual layout at desktop, tablet, mobile and enlarged text; DOM and keyboard order follow Skills 1–6.
     await page.setViewportSize({ width: 1440, height: 1000 });
     const cards = page.locator(".advisory-signal-card");
     const desktop = await cards.evaluateAll((elements) => elements.map((element) => ({ x: element.getBoundingClientRect().x, y: element.getBoundingClientRect().y })));
@@ -178,7 +177,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.getByRole("link", { name: "Choose your starting level", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Choose your learning level", exact: true })).toBeFocused();
-    await page.getByRole("link", { name: "Practice G3", exact: true }).focus();
+    await page.getByRole("link", { name: "Practice Skill 3", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/practice?competency=G3");
     await expect(page.getByRole("heading", { name: "Generalist practice scenarios", exact: true })).toBeVisible();
@@ -208,7 +207,7 @@ for (const [correctCount, expectedLevel] of [
       await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
       for (const [index, correctChoice] of [2, 1, 3, 0, 2, 1].entries()) {
         const choice = index < correctCount ? correctChoice : (correctChoice + 1) % 4;
-        await page.getByRole("group", { name: new RegExp(`^G${index + 1}`) }).getByRole("radio").nth(choice).check();
+        await page.getByRole("group", { name: new RegExp(`^Question ${index + 1} ·`) }).getByRole("radio").nth(choice).check();
       }
       await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
       const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
@@ -257,7 +256,7 @@ test("restarts an older question bank draft and preserves completed historical f
     await db.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "COMPLETED" } });
     await page.goto("/diagnostic");
     await expect(page.getByRole("region", { name: "Suggested Starting Level" }).getByText("Intermediate Practice", { exact: true })).toBeVisible();
-    await expect(page.getByRole("region", { name: "G3 Factual Verification" })).toContainText(message);
+    await expect(page.getByRole("region", { name: "Skill 3 Factual Verification" })).toContainText(message);
     await expect(page.getByRole("radio")).toHaveCount(0);
   } finally { await db.$disconnect(); }
 });

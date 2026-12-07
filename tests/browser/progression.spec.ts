@@ -122,7 +122,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
     await page.locator(".practice-catalog").getByRole("link", { name: "Open scenario" }).first().click();
     const technicalNext = page.getByRole("link", { name: "Next unpracticed exercise" });
     for (let number = 1; number <= 6; number++) {
-      await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText(`T${number} · Untimed`);
+      await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText(`Technical Skill ${number} · Untimed`);
       await expect(page.getByRole("region", { name: "Your independent evaluation" })).toBeVisible();
       await submitEvaluation(page);
       await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();

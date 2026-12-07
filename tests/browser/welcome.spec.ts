@@ -129,7 +129,6 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     const disclosures = page.getByRole("complementary", { name: "Non-certifying welcome check-in", exact: true });
     await expect(disclosures).toContainText("never grants a credential");
     await expect(disclosures).toContainText("85% passing standard for a finalized Generalist Qualification Exam after owner review");
-    await expect(disclosures).toContainText("internal Generalist competency identifiers");
     await page.setViewportSize({ width: 320, height: 740 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await accessible(page);

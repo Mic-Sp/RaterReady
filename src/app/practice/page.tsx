@@ -37,7 +37,7 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
     <p className="track-subtitle">{trackSubtitles.calibration}</p>
     <p className="page-intro">Choose a scenario and try it as often as you like. Exam scenarios are separate and open only when you start the Generalist Qualification Exam.</p>
     <PracticeCatalog cards={cards} activeLevel={profile.selectedLevel} continuation={continuation} />
-    <p className="learning-independence-note">Practice is untimed. G1–G6 are RaterReady’s internal skill areas.</p>
+    <p className="learning-independence-note">Practice is untimed.</p>
     <EvaluationReference />
     <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
   </section>;

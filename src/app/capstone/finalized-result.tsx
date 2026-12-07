@@ -1,8 +1,9 @@
+import { skillLabel } from "../../lib/skill-labels";
 import { SyntheticText } from "../components/demo-badge";
 import Link from "next/link";
 import type { FinalizedCapstoneResult } from "../../lib/capstone-results";
 import { competencyResultGuidance, examFormLabels } from "../../lib/capstone-results";
-import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
+import { generalistCompetencyOrder, generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { reviewTimestamp } from "../../lib/review-presentation";
 import { CandidateCredentials } from "../components/candidate-credentials";
 import { CandidateAppeals } from "../appeals/candidate-appeals";
@@ -22,10 +23,10 @@ export function FinalizedResult({ result, compact = false }: { result: Finalized
     {compact ? <Link href={`/capstone/${result.attemptId}`} className="inline-link">View finalized result and competency guidance</Link> : <>
       <p><SyntheticText>{result.passed ? "You met the Generalist Qualification Exam standard. You can keep practicing any competency area." : "You can build on this attempt. Use the focused practice links below."}</SyntheticText></p>
       <section className="learning-section" aria-labelledby="result-guidance-heading"><h3 id="result-guidance-heading">Competency practice guidance</h3>
-        <p>G1–G6 are RaterReady’s internal Generalist competency identifiers. These practice suggestions are not item-level Generalist Qualification Exam answer explanations.</p>
-        <ul className="curriculum-list">{Object.entries(generalistPracticeCompetencies).map(([code, title]) => <li key={code}>
-          <h3><SyntheticText>{code}</SyntheticText> · <SyntheticText rebrand>{title}</SyntheticText></h3><p><SyntheticText>{competencyResultGuidance[code as keyof typeof competencyResultGuidance]}</SyntheticText></p>
-          <Link href={`/practice?competency=${code}`} className="inline-link">Practice <SyntheticText>{code}</SyntheticText>: <SyntheticText rebrand>{title}</SyntheticText></Link></li>)}</ul>
+        <p>These practice suggestions are not item-level Generalist Qualification Exam answer explanations.</p>
+        <ul className="curriculum-list">{generalistCompetencyOrder.map((code) => <li key={code}>
+          <h3>{skillLabel(code)} · {generalistPracticeCompetencies[code]}</h3><p><SyntheticText>{competencyResultGuidance[code]}</SyntheticText></p>
+          <Link href={`/practice?competency=${code}`} className="inline-link">Practice {skillLabel(code)}: {generalistPracticeCompetencies[code]}</Link></li>)}</ul>
       </section>
       <Link href="/capstone" className="inline-link">View exam readiness</Link>
       {result.credential && <CandidateCredentials records={[result.credential]} />}

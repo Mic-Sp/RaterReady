@@ -24,7 +24,7 @@ function workspace(index = 0, track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENER
   const written = rubric.criteriaJson.written;
   const metadata = track === "TECHNICAL_PREVIEW"
     ? { track, competencies: [technicalPreviewCompetencies.find(({ familyCode }) => familyCode === fixture.familyCode)!] as const }
-    : { track, competencies: fixture.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })), competencyDisclosure: "G1–G6 are internal identifiers." };
+    : { track, competencies: fixture.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })) };
   return { draft: null, result: undefined, scenario: { id: `practice-${index}`, familyId: "family", version: 1,
     title: fixture.title, difficulty: fixture.difficulty, ...metadata,
     demoLabel: "DEMO - SYNTHETIC", prompt: fixture.prompt, responseA: fixture.responseA, responseB: fixture.responseB, evidence: labelEvidenceSources(fixture.evidenceJson.sources),
@@ -67,7 +67,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.getByRole("group", { name: "Comparative judgment" }).getAttribute("aria-describedby")).toBe("practice-comparison-caption");
     expect(screen.getByRole("group", { name: "Rubric ratings" }).getAttribute("aria-describedby")).toBe("practice-rubric-caption");
     if (track === "TECHNICAL_PREVIEW") {
-      expect(screen.getByText("T1 · Untimed")).toBeDefined();
+      expect(screen.getByText("Technical Skill 1 · Untimed")).toBeDefined();
       expect(screen.getByText("Technical Preview reference")).toBeDefined();
       expect(container.textContent).not.toMatch(/\bG[1-6]\b/);
     }
@@ -101,7 +101,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(evidence.getByText(sourceTitle)).toBeDefined();
     expect(results.textContent).not.toMatch(/\bdemo-[a-z0-9-]+/);
     if (track === "TECHNICAL_PREVIEW") {
-      expect(within(results).getByRole("button", { name: "Review T1 · Code Comprehension" })).toBeDefined();
+      expect(within(results).getByRole("button", { name: "Review Technical Skill 1 · Code Comprehension" })).toBeDefined();
       expect(results.textContent).not.toMatch(/\bG[1-6]\b/);
       expect(results.querySelector('a[href^="/learn/"]')).toBeNull();
     }

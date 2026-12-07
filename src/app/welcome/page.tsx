@@ -23,7 +23,6 @@ export default async function WelcomePage() {
       <h2>A starting suggestion, always your choice</h2>
       <p>This optional, untimed check-in never grants a credential or a pass/fail result. It does not establish exam readiness or waive the 85% passing standard for a finalized Generalist Qualification Exam after owner review.</p>
       <p>Your check-in answers stay on this page; only a learning level you choose is saved. Reloading clears these answers. Your completed lessons stay saved.</p>
-      <p>G1–G6 are RaterReady’s internal Generalist competency identifiers, not an external industry standard.</p>
     </aside>
     <EvaluationReference />
   </section>;

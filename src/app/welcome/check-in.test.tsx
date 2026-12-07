@@ -35,7 +35,6 @@ describe("welcome check-in boundaries and semantics", () => {
     expect(disclosures.getByText("85% passing standard for a finalized Generalist Qualification Exam after owner review", { exact: false })).toBeDefined();
     expect(disclosures.getByText("never grants a credential", { exact: false })).toBeDefined();
     expect(disclosures.getByText("only a learning level you choose is saved", { exact: false })).toBeDefined();
-    expect(disclosures.getByText("internal Generalist competency identifiers", { exact: false })).toBeDefined();
     expect(mocks.snapshot).toHaveBeenCalledWith("TEST_DB", "guarded-learner");
   });
 

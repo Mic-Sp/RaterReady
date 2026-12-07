@@ -1,3 +1,4 @@
+import { skillLabel } from "../../lib/skill-labels";
 import Link from "next/link";
 import type { DiagnosticFeedback } from "../../server/domain/diagnostic";
 import { learningLevels } from "../../lib/learning-content";
@@ -27,19 +28,18 @@ export function AdvisoryScorecard({ feedback }: { feedback: DiagnosticFeedback }
     <div className="advisory-grid">{items.map((item) => <section key={item.competency} className="advisory-signal-card" data-competency={item.competency}
       aria-labelledby={`signal-${item.competency}-code signal-${item.competency}-heading`}>
       <header>
-        <p className="advisory-competency-code" id={`signal-${item.competency}-code`}>{item.competency}</p>
+        <p className="advisory-competency-code" id={`signal-${item.competency}-code`}>{skillLabel(item.competency)}</p>
         <h3 id={`signal-${item.competency}-heading`}>{item.title}</h3>
         <span className={`advisory-signal-badge signal-${item.status}`} data-signal={item.status}>{item.statusLabel}</span>
       </header>
       <p className="advisory-signal-context">{item.sampled ? "In this short sample" : "Not sampled · this optional item was left unanswered"}</p>
       <p><SyntheticText>{item.message}</SyntheticText></p>
-      <div className="advisory-card-action"><Link href={`/practice?competency=${item.competency}`} className="secondary-button button-link">Practice {item.competency}</Link></div>
+      <div className="advisory-card-action"><Link href={`/practice?competency=${item.competency}`} className="secondary-button button-link">Practice {skillLabel(item.competency)}</Link></div>
     </section>)}</div>
     {/* Disclosures remain visible together, rather than repeated in each card or hidden behind a disclosure control. */}
     <aside className="advisory-disclosures" aria-label="Non-certifying advisory feedback">
       <p><SyntheticBlock><strong>Optional, untimed and non-certifying.</strong> This check never grants a credential or a pass/fail result.</SyntheticBlock></p>
       <p>It never waives the 85% passing standard for a finalized Generalist Qualification Exam after owner review, and does not establish exam readiness.</p>
-      <p>G1–G6 are RaterReady’s internal Generalist competency identifiers, not an external industry standard.</p>
     </aside>
   </section>;
 }

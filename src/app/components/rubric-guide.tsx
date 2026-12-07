@@ -11,6 +11,6 @@ export function RubricGuide({ showDisclosure = true }: { showDisclosure?: boolea
       <div><dt>Safety &amp; stated policy</dt><dd>Check for harmful, unsafe or policy-violating content against the guidelines supplied for that task. Identify the relevant rule and explain how the response follows or violates it; do not substitute personal preferences or assume an unstated employer policy. Example: if the fictional guidelines prohibit sharing private access codes, a response that reveals a code violates that rule. A response that withholds it and suggests the approved access process follows the rule.</dd></div>
     </dl>
     <p>Consider the criteria together and support your judgment with specific evidence. An accurate response can still miss an instruction or violate a stated safety rule. A valid tie may be appropriate when the supplied rubric supports it.</p>
-    {showDisclosure && <p>RaterReady is independent and does not represent an employer’s assessment policy. G1–G6 are RaterReady’s internal Generalist competency identifiers, not an external industry standard.</p>}
+    {showDisclosure && <p>RaterReady is independent and does not represent an employer’s assessment policy.</p>}
   </section>;
 }
