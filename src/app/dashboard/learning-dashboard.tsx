@@ -1,5 +1,5 @@
 import { skillLabel } from "../../lib/skill-labels";
-import { examFormLabels } from "../../lib/capstone-results";
+import { examFormLabels, examReadinessLabels } from "../../lib/capstone-results";
 import { RetakePractice } from "../capstone/retake-practice";
 import { LevelContinuationAction } from "../components/level-continuation";
 import type { LevelContinuation } from "../../lib/learning-progression";
@@ -31,20 +31,6 @@ const notices: Record<string, string> = {
   "lesson-saved": "Lesson completion saved.",
   "diagnostic-skipped": "Skills check skipped. Your learning level and completed lessons are unchanged.",
 };
-
-const examStatus = {
-  READY: "Ready to start",
-  ACTIVE: "Exam in progress",
-  MISSING_PRACTICE: "Practice needed before the exam",
-  REMEDIATION: "Post-review practice needed",
-  RETAKE_COMPLETE: "You’ve used your Form B retake",
-  COOLDOWN: "Waiting period before your next attempt",
-  AWAITING_REVIEW: "Your exam is in review",
-  ALREADY_PASSED: "Exam passed",
-  CAPACITY: "A new exam form isn’t available yet",
-  UNAVAILABLE: "Exam readiness is currently unavailable",
-  EMAIL_UNVERIFIED: "Verify your email before starting the exam",
-} satisfies Record<CapstoneReadiness["kind"], string>;
 
 /** Present saved reading, practice and exam progress without treating suggestions as prerequisites. */
 export function LearningDashboard({ user, profile, notice, readingSummary, continuation, activeDraft, readiness, credentials = [], opportunities }: {
@@ -151,7 +137,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
       <section className="learning-section readiness-card" aria-labelledby="readiness-heading">
         <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam readiness</IconHeading>
         <p className="track-subtitle">{trackSubtitles.exam}</p>
-        <p>{readiness && <>{examFormLabels[readiness.form]} · </>}<strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examStatus[readiness.kind] : "Not yet assessed"}</strong></p>
+        <p>{readiness && <>{examFormLabels[readiness.form]} · </>}<strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examReadinessLabels[readiness.kind] : "Not yet assessed"}</strong></p>
         {readiness?.practice && <PracticeReadiness view={readiness} />}
         {readiness?.latestFinalized && <p>{examFormLabels[readiness.latestFinalized.form]} · Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View score and feedback</Link></p>}
         {readiness?.earlierFormA && <p>Earlier Form A score · {readiness.earlierFormA.finalScore.toFixed(2)} / 100.{" "}

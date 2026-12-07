@@ -5,6 +5,7 @@ import Google from "next-auth/providers/google";
 import { googleCredentials, resolveGoogleCandidate, safeAuthRedirect } from "./google";
 import { readGoogleIntent } from "./google-intent";
 import Credentials from "next-auth/providers/credentials";
+import { renewedSessionVersion } from "./session-renewal";
 import { authenticateCredentials, findActiveSessionUser } from "./accounts";
 
 /** Build the shared Auth.js configuration; injectable database enables real-provider integration tests. */
@@ -38,12 +39,12 @@ export function createAuthConfig(db: PrismaClient, secret: string): NextAuthConf
           return true;
         } catch { return "/login?error=GoogleSignIn"; }
       },
-      async jwt({ token, user }) {
+      async jwt({ token, user, trigger }) {
         // Client session updates and token role claims never assign authority. Revalidate
         // status/version on every auth() or /api/auth/session request, including sign-in.
         const current = await findActiveSessionUser(db, {
           id: user?.id ?? token.sub,
-          sessionVersion: user?.sessionVersion ?? token.sessionVersion,
+          sessionVersion: trigger === "update" ? renewedSessionVersion(token.sub, token.sessionVersion) : user?.sessionVersion ?? token.sessionVersion,
         });
         if (!current) return null;
         return { sub: current.id, name: current.name, role: current.role,

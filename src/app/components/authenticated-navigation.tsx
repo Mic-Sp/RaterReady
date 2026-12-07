@@ -12,7 +12,7 @@ export function AuthenticatedNavigation({ user }: { user: AuthIdentity }) {
       <div className="account-controls">
       <span className="role-badge"><SyntheticText>{user.role === "ADMIN_REVIEWER" ? "Admin reviewer" : "Candidate"}</SyntheticText></span>
       {user.isSyntheticFixture ? <DemoBadge /> : <span className="role-badge">Closed Alpha</span>}
-      {user.role === "CANDIDATE" && !user.isSyntheticFixture && <Link href="/account" className="account-action">Your account</Link>}
+      {(user.role === "ADMIN_REVIEWER" || !user.isSyntheticFixture) && <Link href="/account" className="account-action">Your account</Link>}
       <form action={submitSignOut}><button type="submit" className="account-action">Sign out</button></form>
       </div>
     </div>

@@ -1,8 +1,23 @@
 import type { Competency, ExamForm } from "@prisma/client";
 import type { CandidateCredential } from "./credential-content";
+import type { CapstoneReadinessKind } from "../server/domain/capstone-timer";
 import type { AppealView } from "./appeal-content";
 
 export const examFormLabels = { A: "Form A", B: "Form B (Retake)" } satisfies Record<ExamForm, string>;
+
+export const examReadinessLabels = {
+  READY: "Ready to start",
+  ACTIVE: "Exam in progress",
+  MISSING_PRACTICE: "Practice needed before the exam",
+  REMEDIATION: "Post-review practice needed",
+  RETAKE_COMPLETE: "You’ve used your Form B retake",
+  COOLDOWN: "Waiting period before your next attempt",
+  AWAITING_REVIEW: "Your exam is in review",
+  ALREADY_PASSED: "Exam passed",
+  CAPACITY: "A new exam form isn’t available yet",
+  UNAVAILABLE: "Exam readiness is currently unavailable",
+  EMAIL_UNVERIFIED: "Verify your email before starting the exam",
+} satisfies Record<CapstoneReadinessKind, string>;
 
 /** Guidance concerns transferable competencies, never secure item answers, model votes, or reviewer prose. */
 export const competencyResultGuidance: Record<Competency, string> = {

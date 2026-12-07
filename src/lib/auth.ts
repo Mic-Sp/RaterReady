@@ -3,10 +3,18 @@ import NextAuth from "next-auth";
 import { env } from "./env";
 import { prisma } from "./prisma";
 import { createAuthConfig } from "../server/auth/config";
+import { withSessionRenewal } from "../server/auth/session-renewal";
 import { authorizeSession } from "../server/auth/guards";
 
 /** Auth.js handlers/session helpers; with database-backed session revocation. */
-export const { handlers, auth, signIn, signOut } = NextAuth(createAuthConfig(prisma, env.AUTH_SECRET));
+const { handlers, auth, signIn, signOut, unstable_update } = NextAuth(createAuthConfig(prisma, env.AUTH_SECRET));
+export { handlers, auth, signIn, signOut };
+
+/** Renew only the requesting cookie after its authorized settings mutation invalidates older versions. */
+export async function renewCurrentSession(id: string, previousVersion: number, nextVersion: number) {
+  const session = await withSessionRenewal({ id, previousVersion, nextVersion }, () => unstable_update({}));
+  return session?.user.id === id && session.user.sessionVersion === nextVersion;
+}
 
 /** Require a current authenticated account and return its minimal database-verified identity. */
 export async function requireSession() {

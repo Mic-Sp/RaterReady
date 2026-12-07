@@ -266,3 +266,24 @@ describe("Credentials and database-authoritative RBAC", () => {
     expect(response.headers.getSetCookie().some((cookie) => cookie.startsWith("authjs.session-token="))).toBe(false);
   });
 });
+
+it("only renews the requesting cookie when a verified server mutation supplies the matching version transition", async () => {
+  const { createAuthConfig } = await import("../server/auth/config");
+  const { withSessionRenewal } = await import("../server/auth/session-renewal");
+  const { prisma } = await import("./prisma");
+  const jwt = createAuthConfig(prisma, "test-secret").callbacks!.jwt!;
+  const [candidate, other] = records;
+  candidate.sessionVersion = 1;
+  const stale = { sub: candidate.id, sessionVersion: 0 };
+  // Public session update data cannot grant the caller a newer session version or identity.
+  expect(await jwt({ token: stale, user: undefined!, trigger: "update",
+    session: { user: { id: candidate.id, sessionVersion: 1 } } })).toBeNull();
+  await withSessionRenewal({ id: candidate.id, previousVersion: 0, nextVersion: 1 }, async () => {
+    await expect(jwt({ token: { sub: other.id, sessionVersion: 0 }, user: undefined!, trigger: "update" }))
+      .resolves.toMatchObject({ sub: other.id, sessionVersion: 0 });
+    await expect(jwt({ token: stale, user: undefined! })).resolves.toBeNull();
+    await expect(jwt({ token: stale, user: undefined!, trigger: "update" })).resolves.toMatchObject({ sub: candidate.id, sessionVersion: 1 });
+    candidate.sessionVersion = 2;
+    await expect(jwt({ token: stale, user: undefined!, trigger: "update" })).resolves.toBeNull();
+  });
+});

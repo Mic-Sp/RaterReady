@@ -2,7 +2,7 @@
  * Default-private route policy: only explicit auth pages, homepage, public credential
  * verification and Auth.js protocol are public. Nested/new learner routes inherit authentication.
  */
-export function routeAccess(pathname: string): "public" | "authenticated" | "candidate" | "admin" {
+export function routeAccess(pathname: string): "public" | "authenticated" | "candidate" | "admin" | "account" {
   let path: string;
   try {
     // Decode before segment checks so encoded admin segments do not evade the role gate.
@@ -15,7 +15,8 @@ export function routeAccess(pathname: string): "public" | "authenticated" | "can
   }
   const inTree = (root: string) => path === root || path.startsWith(`${root}/`);
   if (inTree("/admin") || inTree("/api/admin")) return "admin";
-  if (["/dashboard", "/account", "/onboarding", "/welcome", "/diagnostic", "/learn", "/practice", "/workflow-lab", "/technical-preview", "/capstone", "/opportunities", "/appeals"].some(inTree)) return "candidate";
+  if (inTree("/account")) return "account";
+  if (["/dashboard", "/onboarding", "/welcome", "/diagnostic", "/learn", "/practice", "/workflow-lab", "/technical-preview", "/capstone", "/opportunities", "/appeals"].some(inTree)) return "candidate";
   if (["/", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password"].includes(path) || inTree("/verify") || inTree("/api/auth")) return "public";
   return "authenticated";
 }

@@ -52,12 +52,15 @@ export function getPasswordChecklist(password: string) {
   ];
 }
 
+/** Shared bounds for display names entered at registration or in account settings. */
+export const accountDisplayNameSchema = z.string().trim().max(60, "Use 60 characters or fewer.")
+  .refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value), "Use a display name without control characters.");
+
 /** Strict public payload: authority, timestamps, account codes and synthetic flags are never accepted. */
 export const registrationSchema = z.strictObject({
   email: z.string().transform(normalizeEmail).pipe(z.email("Enter a valid email address.").max(254, "Use 254 characters or fewer.")),
   password: accountPasswordSchema,
-  displayName: z.string().trim().max(60, "Use 60 characters or fewer.")
-    .refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value), "Use a display name without control characters.").optional().default(""),
+  displayName: accountDisplayNameSchema.optional().default(""),
   consent: z.literal("accepted", { error: "Read and accept the Closed-Alpha Privacy & Non-Endorsement Terms." }),
   consentVersion: z.literal(CLOSED_ALPHA_TERMS_VERSION, { error: "The terms have changed. Reload this page, read the current terms, and accept them." }),
   website: z.literal("").optional().default(""),
