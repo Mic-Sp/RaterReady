@@ -17,8 +17,8 @@ export function WorkspaceRubric({ rubric, instructions, writtenNote }: {
   return <details className="reference-panel workspace-rubric-reference">
     <summary>Evaluation rubric &amp; scoring weights</summary>
     <p className="workspace-rubric-title"><strong>{rubric.title}</strong>{" "}<StatusBadge>Version {rubric.version}</StatusBadge></p>
-    <p><SyntheticText rebrand>{instructions}</SyntheticText></p>
-    <ul>{rubric.criteria.map(({ id, label }) => <li key={id}><SyntheticText>{label}</SyntheticText></li>)}</ul>
+    <p><SyntheticText rebrand disclosedAbove>{instructions}</SyntheticText></p>
+    <ul>{rubric.criteria.map(({ id, label }) => <li key={id}><SyntheticText disclosedAbove>{label}</SyntheticText></li>)}</ul>
     <p className="workspace-rubric-weights">
       <span><strong>Evaluation judgment:</strong> {evaluationJudgment} points</span>
       <span><strong>Rubric application:</strong> {rubricApplication} points</span>

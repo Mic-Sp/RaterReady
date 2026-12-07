@@ -33,7 +33,7 @@ export function CapstoneStartForm({ blueprint, ready, active, children }: {
       <li>
         {blueprint && <details className="exam-policy">
           <summary>Read the Independent-Work Policy</summary>
-          <ul>{blueprint.rules.map((rule) => <li key={rule}><SyntheticText rebrand>{rule}</SyntheticText></li>)}</ul>
+          <ul>{blueprint.rules.map((rule) => <li key={rule}><SyntheticText rebrand disclosedAbove>{rule}</SyntheticText></li>)}</ul>
         </details>}
         <label className="radio-choice">
           <input ref={acknowledgment} type="checkbox" name="acknowledge" value="yes" checked={active || (canAccept && accepted)}

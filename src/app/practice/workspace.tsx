@@ -112,14 +112,14 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
         {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
           : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}</>} />
     {/* Source-first DOM order applies at every breakpoint: task, evidence, outputs, then evaluation controls. */}
-    <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
+    <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand disclosedAbove>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <EvaluationMaterials id="practice-materials" reference={
       <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
         <VerificationEvidence sources={scenario.evidence} />
-        <ResearchDrawer />
+        <ResearchDrawer disclosedAbove />
       </WorkspaceSection>
     }>
-      <ResponseComparison responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
+      <ResponseComparison disclosedAbove responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
     </EvaluationMaterials>
       <div ref={status} className="practice-status" role="status" aria-live="polite" aria-atomic="true" tabIndex={-1}>
         <p className={state.error ? "form-error" : ""}><SyntheticText rebrand>{pending ? "Saving your request on the server…" : state.error ?? (!showResults && dirty && state.intent !== "save" ? "Unsaved changes. Save a draft or submit when ready." : state.message)}</SyntheticText></p>

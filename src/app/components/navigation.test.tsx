@@ -58,7 +58,8 @@ describe("rubric and criteria reference", () => {
     expect(guide.textContent).toContain("Priorities describe which requirements take precedence");
     expect(guide.textContent).toContain("harmful, unsafe or policy-violating");
     expect(guide.textContent).toContain("guidelines supplied for that task");
-    expect(guide.textContent).toContain("DEMO - SYNTHETIC");
+    expect(guide.textContent).toContain("The examples below are fictional teaching examples");
+    expect(guide.querySelector("[data-synthetic-badge]")).toBeNull();
     expect(guide.textContent).toContain("not an external industry standard");
   });
 

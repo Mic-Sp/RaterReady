@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectSyntheticBadges } from "./presentation";
+import { expectPageDemoBadge, expectSyntheticBadges } from "./presentation";
 
 /** Validate computed card geometry, single contextual CTAs and unlinked headings, rather than a screenshot-only approximation. */
 async function cardHierarchy(page: Page) {
@@ -58,6 +58,7 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
     expect(await page.getByRole("button", { name: "Sign out", exact: true }).evaluate((button) => getComputedStyle(button).outlineWidth)).toBe("3px");
     await expect(page.getByRole("region", { name: "Generalist practice progress", exact: true }).getByRole("article")).toHaveCount(6);
     await cardHierarchy(page); await accessible(page);
+    await expectPageDemoBadge(page);
     await page.screenshot({ path: test.info().outputPath("dashboard-polished.png"), fullPage: true });
 
     for (const path of ["/practice", "/technical-preview", "/welcome", "/onboarding", "/dashboard"]) {
@@ -68,7 +69,7 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
       if (["/practice", "/technical-preview"].includes(path)) {
         await cardHierarchy(page);
         const cards = page.locator(".practice-catalog .learning-card");
-        expect(await cards.locator(".learning-card-meta [data-synthetic-badge]").count()).toBe(path === "/practice" ? 0 : await cards.count());
+        await expectPageDemoBadge(page);
         expect(await cards.getByRole("heading").evaluateAll((headings) => headings.every((heading) => !heading.textContent?.startsWith("DEMO - SYNTHETIC")))).toBe(true);
         await cards.first().screenshot({ path: test.info().outputPath(`${path.slice(1)}-card.png`) });
         const action = cards.first().getByRole("link", { name: "Open scenario", exact: true });

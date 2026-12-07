@@ -3,7 +3,7 @@
 import { CompetencyTag } from "../../components/icon-badge";
 
 import { ResearchDrawer } from "../../components/research-drawer";
-import { DemoBadge, SyntheticBlock, SyntheticText } from "../../components/demo-badge";
+import { DemoBadge, SyntheticText } from "../../components/demo-badge";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -126,7 +126,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
         : session.current.writtenGrading === "EVALUATING" ? "Written grading checks are being evaluated. Owner review is required before any final result."
         : session.current.writtenGrading === "AWAITING_OWNER_REVIEW" ? "Written grading checks completed. Awaiting owner review."
         : "Written grading and owner review are pending."}</SyntheticText></p>
-      <p><SyntheticBlock>Simulated judge outputs do not determine a final result or issue a credential.</SyntheticBlock></p>
+      <p>Simulated judge outputs do not determine a final result or issue a credential.</p>
       {session.clockError && <p>Server status could not be refreshed. Please try again.</p>}
       <button type="button" className="secondary-button" onClick={() => { void session.sync(); }}>Refresh grading status</button>
     </section>}
@@ -158,16 +158,16 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
       <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setSlotNavigation({ index, reveal: true })}>Slot {item.position}: <SyntheticText>{item.competency}</SyntheticText> · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
     </li>)}</ol></nav><progress max={6} value={completed} aria-label="Generalist Qualification Exam slots with all required fields completed" />
     {slot && draft && <section aria-labelledby={`slot-${slot.position}-heading`} className="exam-slot">
-      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · <SyntheticText>{slot.competency}</SyntheticText></h2><h3><SyntheticText rebrand>{slot.title}</SyntheticText></h3>
+      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · <SyntheticText>{slot.competency}</SyntheticText></h2><h3><SyntheticText rebrand disclosedAbove>{slot.title}</SyntheticText></h3>
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
-      <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task prompt" kind="task"><p><SyntheticText rebrand>{slot.prompt}</SyntheticText></p></WorkspaceSection>
+      <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task prompt" kind="task"><p><SyntheticText rebrand disclosedAbove>{slot.prompt}</SyntheticText></p></WorkspaceSection>
       <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={
         <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied verification evidence" kind="evidence">
           <VerificationEvidence sources={slot.evidence} />
-          <ResearchDrawer attemptId={session.current.id} />
+          <ResearchDrawer disclosedAbove attemptId={session.current.id} />
         </WorkspaceSection>
       }>
-        <ResponseComparison responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />
+        <ResponseComparison disclosedAbove responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />
       </EvaluationMaterials>
       </div>
       <form className="practice-evaluation-form" noValidate onSubmit={(event) => {
@@ -185,7 +185,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
         </div>
         <fieldset disabled={disabled}><legend>Verification source selections</legend>{slot.evidence.map((source) => <label key={source.id} className="radio-choice"><input type="checkbox" value={source.id} checked={draft.verifiedSourceIds.includes(source.id)}
           onChange={(event) => session.edit(slot.position, { verifiedSourceIds: event.target.checked ? [...draft.verifiedSourceIds, source.id] : draft.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}</fieldset>
-        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written justification for slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand>{slot.writtenPrompt}</SyntheticText></p>
+        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written justification for slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand disclosedAbove>{slot.writtenPrompt}</SyntheticText></p>
           <textarea data-exam-response id={`slot-${slot.position}-written`} required rows={6} maxLength={evaluationJustificationLimit} value={draft.writtenJustification} disabled={disabled} aria-describedby={`slot-${slot.position}-written-prompt`}
             onChange={(event) => session.edit(slot.position, { writtenJustification: event.target.value })} /></div>}
         <p role="status" aria-live="polite" className="exam-paste-notice">{notice}</p>

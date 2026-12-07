@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DemoBadge, SyntheticText } from "./demo-badge";
 import { WorkspaceSection } from "./workspace-section";
@@ -14,7 +14,7 @@ describe("qualification terminology and synthetic presentation", () => {
     expect(qualificationExamText("/capstone/attempt demo-generalist-capstone-rubric")).toBe("/capstone/attempt demo-generalist-capstone-rubric");
   });
 
-  it("labels known and fallback evidence without displaying IDs and marks legacy synthetic text", () => {
+  it("renders known and fallback evidence under a single page disclosure", () => {
     const records = [
       { id: "demo-generalist-g2-record", text: "DEMO - SYNTHETIC: Count the blank forms in the blue drawer." },
       { id: "demo-unmapped-record", text: "Fictional reorder sheet." },
@@ -22,13 +22,14 @@ describe("qualification terminology and synthetic presentation", () => {
     ];
     const sources = labelEvidenceSources(records);
     expect(sources.map(({ id, text }) => ({ id, text }))).toEqual(records);
-    const { container } = render(<VerificationEvidence sources={sources} />);
+    const { container } = render(<><DemoBadge /><VerificationEvidence sources={sources} /></>);
     const items = screen.getAllByRole("listitem");
     expect(items.map((item) => item.querySelector("strong")?.textContent))
       .toEqual(["Supply Desk Reference Card", "Reference Record 2", "Reference Record 3"]);
-    for (const item of items) {
-      expect(within(item).getAllByText("DEMO - SYNTHETIC")).toHaveLength(1);
-    }
+    expect(screen.getAllByText("DEMO - SYNTHETIC")).toHaveLength(1);
+    expect(items.map((item) => item.querySelector("p")?.textContent)).toEqual([
+      "Count the blank forms in the blue drawer.", "Fictional reorder sheet.", "Fictional shift notes.",
+    ]);
     for (const { id } of records) expect(container.textContent).not.toContain(id);
   });
 
@@ -80,12 +81,12 @@ describe("qualification terminology and synthetic presentation", () => {
   });
 
   it("labels Technical code once above the source and preserves indentation and escaping", () => {
-    const code = '  const example = "<script>";\n  return example;';
-    const { container } = render(<ResponseComparison technical responseA={`// DEMO - SYNTHETIC: simulated AI code/text output\r\n${code}`} responseB={code} />);
+    const code = '  const example = "<script>DEMO - SYNTHETIC";\n  return example;';
+    const { container } = render(<ResponseComparison disclosedAbove technical responseA={`// DEMO - SYNTHETIC: simulated AI code/text output\r\n${code}`} responseB={code} />);
     const response = screen.getByRole("region", { name: "Response A" });
     expect(response.querySelector("code")?.textContent).toBe(code);
-    expect(response.querySelectorAll(".demo-badge")).toHaveLength(1);
-    expect(response.querySelector("header .synthetic-body")?.textContent).toBe("Simulated AI output");
+    expect(response.querySelectorAll(".demo-badge")).toHaveLength(0);
+    expect(response.querySelector("header .simulation-label")?.textContent).toBe("Simulated AI output");
     expect(container.querySelector("script")).toBeNull();
   });
 

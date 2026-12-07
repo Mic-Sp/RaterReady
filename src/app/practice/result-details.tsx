@@ -1,5 +1,5 @@
 import { practiceJudgmentLabel } from "../../lib/practice-controls";
-import { SyntheticBlock, SyntheticText } from "../components/demo-badge";
+import { SyntheticText } from "../components/demo-badge";
 import { EvaluationChecks } from "../components/evaluation-checks";
 import { IconBadge, IconHeading } from "../components/icon-badge";
 import { StatusBadge } from "../components/status-badge";
@@ -67,10 +67,10 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
     <div className="practice-review-grid">
       <section className="practice-result-panel practice-expert-explanation" aria-labelledby="practice-expert-heading">
         <IconHeading id="practice-expert-heading" as="h3" icon="review">Expert explanation</IconHeading>
-        <p><SyntheticText rebrand>{feedback.expertExplanation}</SyntheticText></p>
+        <p><SyntheticText rebrand disclosedAbove>{feedback.expertExplanation}</SyntheticText></p>
         {feedback.approvedAlternativeUsed && <div className="success-note">
           <h4>Approved alternative accepted</h4>
-          <p><SyntheticText rebrand>{feedback.alternativeExplanation}</SyntheticText></p>
+          <p><SyntheticText rebrand disclosedAbove>{feedback.alternativeExplanation}</SyntheticText></p>
         </div>}
         <p className="practice-result-note">{feedback.verificationAligned
           ? "Your source choices matched the evidence for an accepted evaluation."
@@ -95,11 +95,11 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
 
     <section className="practice-result-panel" aria-labelledby="practice-justification-heading">
       <h3 id="practice-justification-heading">Your submitted justification</h3>
-      <blockquote className="candidate-justification"><SyntheticText>{writtenJustification}</SyntheticText></blockquote>
+      <blockquote className="candidate-justification"><SyntheticText disclosedAbove>{writtenJustification}</SyntheticText></blockquote>
       <h4>Justification coaching</h4>
       <StatusBadge tone={rationale.needsRevision ? "neutral" : "success"}>{rationale.needsRevision ? "Needs revision" : "Skill check complete"}</StatusBadge>
       <ul>{rationale.signals.map(signal => <li key={signal.label}><strong>{signal.label}</strong> · {signal.met ? "Recognized" : prompts[signal.label]}</li>)}</ul>
-      <p className="practice-result-note wrap-anywhere"><SyntheticBlock>{rationale.narrative}</SyntheticBlock></p>
+      <p className="practice-result-note wrap-anywhere"><SyntheticText disclosedAbove>{rationale.narrative}</SyntheticText></p>
     </section>
   </div>;
 }

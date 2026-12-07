@@ -91,7 +91,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
       const resultNext = page.getByRole("region", { name: "What’s next" });
       if (upcoming) {
         await expect(resultNext.getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
-        if (index === 0) await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
+        if (index === 0) await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
         await page.goto("/dashboard");
         await expect(dashboardNext.getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
         await expect(dashboardNext.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);

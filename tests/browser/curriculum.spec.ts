@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { curriculumLessons } from "../../prisma/curriculum-lessons";
 import { learningLevels } from "../../src/lib/learning-content";
-import { expectNoFixtureSlugs, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectNoFixtureSlugs, expectPageDemoBadge, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
 
 /** Sign in via the real form with the disposable database’s synthetic fixture password. */
@@ -145,7 +145,7 @@ test("completes each level in sequence, then preserves reading across reloads an
         await expect(start).toBeVisible();
         await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
         await expect(page.locator("main .primary-button")).toHaveCount(1);
-        await expect(page.getByRole("region", { name: "Generalist practice progress" }).locator("[data-synthetic-badge]")).toHaveCount(1);
+        await expectPageDemoBadge(page);
         const curriculum = page.getByRole("region", { name: "Six-module curriculum" });
         expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist practice progress" }).boundingBox())!.y);
         await start.click();

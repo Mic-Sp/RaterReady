@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { SyntheticText } from "./demo-badge";
 import { independentMethod } from "../../lib/learning-content";
 import { RubricGuide } from "./rubric-guide";
 
@@ -9,7 +8,7 @@ export function EvaluationReference({
 }: { includeRubricGuide?: boolean; id?: string; summary?: string; intro?: ReactNode }) {
   return <details className="reference-panel" id={id}><summary>{summary}</summary>
     {intro ?? <p>Open this reference whenever it helps, at any learning level. No walkthrough is required.</p>}
-    <ol>{independentMethod.map((step) => <li key={step}><SyntheticText>{step}</SyntheticText></li>)}</ol>
+    <ol>{independentMethod.map((step) => <li key={step}>{step}</li>)}</ol>
     {includeRubricGuide && <RubricGuide />}
   </details>;
 }

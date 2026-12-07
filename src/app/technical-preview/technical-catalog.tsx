@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { catalogHeading } from "../../lib/catalog-presentation";
 import { learningLevels } from "../../lib/learning-content";
 import { technicalPreviewCompetencies, type TechnicalPreviewCompetency } from "../../lib/technical-preview-content";
-import { DemoBadge } from "../components/demo-badge";
 import { CompetencyTag } from "../components/icon-badge";
 import { LearningCard } from "../components/learning-card";
 
@@ -35,7 +34,7 @@ export function TechnicalCatalog({ catalog }: { catalog: readonly {
       : "No Technical Preview exercises match this selection."}</p>
     <ul className="practice-catalog learning-card-grid" role="list">{matches.map(({ scenario, competency }) => <li key={scenario.id}>
       <LearningCard headingId={`technical-scenario-${scenario.id}`} title={catalogHeading(scenario.title)} href={`/technical-preview/${scenario.id}`}
-        metadata={<><DemoBadge /><CompetencyTag codes={[competency.code]}>{competency.code} · {learningLevels.find((level) => level.code === scenario.difficulty)!.title}</CompetencyTag></>}
+        metadata={<CompetencyTag codes={[competency.code]}>{competency.code} · {learningLevels.find((level) => level.code === scenario.difficulty)!.title}</CompetencyTag>}
         summary={<p>{competency.summary}</p>} />
     </li>)}</ul>
   </>;

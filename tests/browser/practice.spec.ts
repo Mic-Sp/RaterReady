@@ -98,14 +98,14 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expectSourceFirst(page, "Supplied verification evidence");
     const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
     await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
-    await expect(evidence.locator("li [data-synthetic-badge]").first()).toHaveText("DEMO - SYNTHETIC");
+    await expect(evidence.locator("li [data-synthetic-badge]")).toHaveCount(0);
     await expectPinnedRubric(page, "Generalist Evaluation Rubric", "Version 2", true);
     await expect(page.getByText(/Scenario version|Pinned rubric version/)).toHaveCount(0);
     await expectNoFixtureSlugs(page);
     const initialHtml = await page.content();
     for (const key of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(initialHtml).not.toContain(key);
-    await expectResponseDisclosures(page, 2);
-    await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
+    await expectResponseDisclosures(page, 2, 0);
+    await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
     const b = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
     expect(b!.x).toBeGreaterThan(a!.x); expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);

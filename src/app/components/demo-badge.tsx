@@ -7,19 +7,23 @@ export function DemoBadge() {
   return <span className="demo-badge" data-synthetic-badge="true">{syntheticMarker}</span>;
 }
 
-/** Stack a leading disclosure and its content in phrasing elements, valid within paragraphs and headings. */
-export function SyntheticBlock({ children }: { children: ReactNode }) {
+/** Stack an independent disclosure or return the content under an existing page disclosure. */
+export function SyntheticBlock({ children, disclosedAbove = false }: { children: ReactNode; disclosedAbove?: boolean }) {
+  if (disclosedAbove) return children;
   return <span className="synthetic-block">
     <span className="synthetic-label-row"><DemoBadge /></span>
     <span className="synthetic-body">{children}</span>
   </span>;
 }
 
-/** Render leading disclosures above escaped text and keep markers within prose inline. */
-export function SyntheticText({ children, rebrand = false }: { children: string | null | undefined | false; rebrand?: boolean }) {
+/** Render escaped fixture text with an optional leading disclosure supplied by the page. */
+export function SyntheticText({ children, rebrand = false, disclosedAbove = false }: {
+  children: string | null | undefined | false; rebrand?: boolean; disclosedAbove?: boolean;
+}) {
   if (typeof children !== "string") return null;
   const text = rebrand ? qualificationExamText(children) : children;
   const body = syntheticBody(text);
+  if (disclosedAbove) return body ?? text;
   if (body === "") return <DemoBadge />;
   const content = (body ?? text).split(syntheticMarker).map((part, index) => <Fragment key={index}>{index > 0 && <DemoBadge />}{part}</Fragment>);
   return body === null ? content : <SyntheticBlock>{content}</SyntheticBlock>;

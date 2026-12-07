@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { expectClearWorkspaceHeader, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
-import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
+import { expectNoFixtureSlugs, expectPageDemoBadge, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
 
 /** All fixtures use config-guarded local test DBs. Prefer approved-alternative cases to exercise real final-scoring paths. */
 async function prepare(db: PrismaClient, alternatives = false) {
@@ -42,8 +42,8 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
   try {
     const prepared = await prepare(db, true); id = prepared.id;
     const attempt = await start(page, db, id);
-    await expectResponseDisclosures(page, 2);
-    await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
+    await expectResponseDisclosures(page, 2, 0);
+    await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     await expectClearWorkspaceHeader(page);
     await expectSourceFirst(page, "Supplied verification evidence");
     const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, orderBy: { position: "asc" }, include: { scenario: { include: { rubric: true } } } });
@@ -112,7 +112,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       for (const [criterion, value] of Object.entries(key.rubricSelections)) await page.locator(`input[name="slot-${row.position}-${criterion}"][value="${value}"]`).check();
       const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
       await expect(evidence.getByText("Reference Record 1", { exact: true })).toBeVisible();
-      await expect(evidence.locator("li [data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");
+      await expect(evidence.locator("li [data-synthetic-badge]")).toHaveCount(0);
       await expectPinnedRubric(page, "Qualification Exam Rubric", `Version ${row.scenario.rubric.version}`, row.position === 1);
       await expectNoFixtureSlugs(page);
       expect(key.verifiedSourceIds).toHaveLength(1);
@@ -155,6 +155,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeFocused();
+    await expectPageDemoBadge(page);
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
     await expectNoFixtureSlugs(page);

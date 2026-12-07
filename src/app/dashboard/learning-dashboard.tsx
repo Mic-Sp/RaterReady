@@ -82,7 +82,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   </section>;
 
   const practice = <section className="learning-section dashboard-wide" aria-labelledby="practice-progress-heading">
-    <div className="learning-section-title"><h2 id="practice-progress-heading">Generalist practice progress</h2><DemoBadge /></div>
+    <h2 id="practice-progress-heading">Generalist practice progress</h2>
     <p className="track-subtitle">{trackSubtitles.calibration}</p>
     <p className="progress-metric">{practiceAreas.size} of 6 competency areas practiced</p>
     <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
@@ -99,8 +99,11 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   </section>;
 
   return <section className="page-card learning-page learning-dashboard" aria-labelledby="landing-heading">
-    <IconHeading id="landing-heading" icon="dashboard">Your candidate dashboard</IconHeading>
-    <p className="page-intro">Welcome, <SyntheticText>{user.name}</SyntheticText>.</p>
+    <header>
+      <p className="eyebrow"><DemoBadge /> · Practice and exam scenarios</p>
+      <IconHeading id="landing-heading" icon="dashboard">Your candidate dashboard</IconHeading>
+      <p className="page-intro">Welcome, <SyntheticText disclosedAbove>{user.name}</SyntheticText>.</p>
+    </header>
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
 
     <WorkflowBanner />

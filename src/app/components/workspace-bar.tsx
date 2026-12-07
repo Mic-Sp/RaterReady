@@ -21,7 +21,7 @@ export function WorkspaceBar({ title, metadata, status, reference }: { title: st
     return () => { observer?.disconnect(); window.removeEventListener("resize", measure); document.removeEventListener("focusin", closeReference); document.documentElement.style.removeProperty("--workspace-sticky-height"); };
   }, []);
   return <section ref={bar} className="workspace-status-bar" aria-label="Evaluation workspace status">
-    <div className="workspace-bar-context"><p className="workspace-bar-title" title={title}><SyntheticText rebrand>{title}</SyntheticText></p><div className="workspace-bar-meta">{metadata}</div></div>
+    <div className="workspace-bar-context"><p className="workspace-bar-title" title={title}><SyntheticText rebrand disclosedAbove>{title}</SyntheticText></p><div className="workspace-bar-meta">{metadata}</div></div>
     <div className="workspace-bar-status">{status}</div>
     <details className="workspace-quick-reference" ref={disclosure} onKeyDown={(event) => {
       if (event.key === "Escape" && disclosure.current?.open) { event.preventDefault(); disclosure.current.open = false; toggle.current?.focus(); }

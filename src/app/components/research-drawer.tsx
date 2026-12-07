@@ -53,7 +53,7 @@ function Reader({ entry, back }: { entry: ResearchEntry; back: () => void }) {
 }
 
 /** In-tab research with native dialog focus management. An exam attempt enables metering and omits practice coaching. */
-export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
+export function ResearchDrawer({ attemptId, disclosedAbove = false }: { attemptId?: string; disclosedAbove?: boolean }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -150,7 +150,7 @@ export function ResearchDrawer({ attemptId }: { attemptId?: string }) {
         }
       </form>
       <p role="status">{busy ? "Searching…" : error || (result ? result.entries.length ? `${result.entries.length} ${result.entries.length === 1 ? "result" : "results"}` : "No organic results found." : "")}</p>
-      {result?.offline && <p><SyntheticBlock>Offline search examples. Searching a sample of two publisher records.</SyntheticBlock></p>}
+      {result?.offline && <p><SyntheticBlock disclosedAbove={disclosedAbove}>Offline search examples. Searching a sample of two publisher records.</SyntheticBlock></p>}
       {result && <ol className="research-results">{result.entries.map((entry) => <li key={entry.link}>
         <span className="competency-tag">{badge(entry.domain)}</span> <span>{entry.domain}</span>
         <h3>{entry.title}</h3><p>{entry.date ?? "Date unavailable"}</p><p>{entry.snippet}</p>

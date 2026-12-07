@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { expectWorkspaceCards, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectWorkspaceCards, expectPageDemoBadge, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Check the full-credit results layout and accessible progress values on either practice track. */
 export async function expectPracticeResultsLayout(page: Page) {
@@ -12,6 +12,7 @@ export async function expectPracticeResultsLayout(page: Page) {
     await expect(meter).toHaveAttribute("value", maximum);
   }
   await expect(results.getByRole("region", { name: "Expert explanation" })).toBeVisible();
+  await expectPageDemoBadge(page);
   await expect(results.getByRole("region", { name: "Criterion alignment" }).getByRole("listitem")).toHaveCount(3);
   await expectSyntheticLayoutInThemes(page, results, async (mobile) => {
     const groups = [scores.getByRole("listitem"), results.locator(".practice-judgment-grid > div"), results.locator(".practice-review-grid > section")];
@@ -37,6 +38,7 @@ export async function expectPracticeResultsLayout(page: Page) {
 export async function expectSourceFirst(page: Page, evidence: string) {
   await expectWorkspaceCards(page);
   await expectSyntheticBadges(page);
+  await expectPageDemoBadge(page);
   const titles = ["Task prompt", "Reference material", evidence, "AI responses to evaluate", "Response A", "Response B"];
   const headings = await page.locator("main h2").allTextContents();
   const indexes = titles.map((title) => headings.indexOf(title));

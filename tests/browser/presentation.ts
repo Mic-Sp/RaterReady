@@ -92,18 +92,28 @@ export async function expectSyntheticLayoutInThemes(page: Page, blocks: Locator,
   await page.emulateMedia({ colorScheme: oldDark ? "dark" : "light" });
 }
 
-/** Each response has one disclosure in its header, before the escaped response body. */
-export async function expectResponseDisclosures(page: Page, count: number) {
+/** Page content has one synthetic badge above its title, independent of shared account navigation. */
+export async function expectPageDemoBadge(page: Page) {
+  const main = page.getByRole("main");
+  const badge = main.locator("[data-synthetic-badge]");
+  await expect(badge).toHaveCount(1);
+  await expect(badge).toHaveText("DEMO - SYNTHETIC");
+  await expect(badge).toBeVisible();
+  expect((await badge.boundingBox())!.y).toBeLessThan((await main.getByRole("heading", { level: 1 }).boundingBox())!.y);
+}
+
+/** Compare the response headers in learner workspaces and independently disclosed reviewer cards. */
+export async function expectResponseDisclosures(page: Page, count: number, badgesPerResponse: number) {
   const responses = page.locator('.workspace-card[data-workspace-section^="response-"]');
   await expect(responses).toHaveCount(count);
   for (const response of await responses.all()) {
-    await expect(response.locator('[data-synthetic-badge]')).toHaveCount(1);
-    await expect(response.locator("header .synthetic-body")).toHaveText("Simulated AI output");
+    await expect(response.locator('[data-synthetic-badge]')).toHaveCount(badgesPerResponse);
+    await expect(response.locator("header .simulation-label")).toContainText("Simulated AI output");
     await expect(response.locator(".response-copy")).not.toContainText("DEMO - SYNTHETIC");
   }
 }
 
-/** Each learning surface must own a visible header/body and border; all five cards retain their reading order. */
+/** Each workspace card has a visible header, body and border in source-first order. */
 export async function expectWorkspaceCards(page: Page) {
   const cards = page.locator("[data-workspace-section]");
   expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-workspace-section")))).toEqual(["task", "evidence", "response-a", "response-b"]);

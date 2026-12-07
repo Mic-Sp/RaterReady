@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectPracticeResultsLayout, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
-import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
+import { expectNoFixtureSlugs, expectPageDemoBadge, expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
 import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
 /** Authenticate normally; config and setup restrict every database operation to a disposable local fixture database. */
@@ -234,6 +234,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.getByRole("main").getByRole("link", { name: "Technical Preview", exact: true }).click();
     await expect(page.getByRole("main").locator("h1 + .track-subtitle")).toContainText("T1–T6 · Build technical evaluation skills across six competencies");
     await expectNoFixtureSlugs(page);
+    await expectPageDemoBadge(page);
     const cards = page.locator(".practice-catalog .learning-card");
     await expect(cards.getByRole("heading")).toHaveText([
       "Code comprehension: trace a positive sum",
@@ -275,13 +276,13 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
       await page.keyboard.press(index === 4 ? "Enter" : "Tab");
     }
     await expect(page.locator("pre code")).toHaveCount(2);
-    await expectResponseDisclosures(page, 2);
-    await expect(page.locator('[data-workspace-section="task"] .synthetic-block')).toBeVisible();
+    await expectResponseDisclosures(page, 2, 0);
+    await expect(page.locator('[data-workspace-section="task"] .workspace-card-content')).toBeVisible();
     await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("T5 · Untimed");
     await expectSourceFirst(page, "Supplied verification evidence");
     const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
-    await expect(evidence.locator("li [data-synthetic-badge]").first()).toHaveText("DEMO - SYNTHETIC");
+    await expect(evidence.locator("li [data-synthetic-badge]")).toHaveCount(0);
     await expectPinnedRubric(page, "Technical Evaluation Rubric", "Version 1", true);
     await expectNoFixtureSlugs(page);
     await expectTechnicalBoundary(page);
