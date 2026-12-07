@@ -21,7 +21,8 @@ const metaSelect = {
   id: true, status: true, revision: true, startedAt: true, expiresAt: true, submittedAt: true, expiredAt: true, submissionKey: true,
   deterministicScore: true, writtenScore: true, finalScore: true, passed: true, finalizedAt: true, capstoneBlueprintId: true, scoringPolicyId: true,
   capstoneBlueprint: { select: { code: true, version: true, scoringPolicyId: true, retakeCooldownHours: true, slots: { orderBy: { position: "asc" }, select: { position: true, competency: true, writtenPrompt: true } } } },
-  scoringPolicy: { select: { version: true } },
+  scoringPolicy: { select: { version: true, evaluationJudgmentPoints: true, rubricApplicationPoints: true,
+    factualVerificationPoints: true, writtenJustificationPoints: true } },
   responses: { select: { position: true, savedAt: true, gradingJobs: { select: { status: true } } } },
   reviewCase: { select: { status: true } },
   credential: { select: credentialPrivateSelect },
@@ -89,6 +90,9 @@ async function loadPublicSlots(tx: Prisma.TransactionClient, a: Meta) {
   const rows = await tx.submissionResponse.findMany({ where: { attemptId: a.id }, orderBy: { position: "asc" },
     select: { position: true, selectionsJson: true, writtenJustification: true, scenario: { select: publicScenarioSelect } } });
   if (rows.length !== 6 || a.capstoneBlueprint!.slots.length !== 6) throw new CapstoneWorkspaceError();
+  const policy = a.scoringPolicy!;
+  const deterministicWeights = { evaluationJudgment: policy.evaluationJudgmentPoints, rubricApplication: policy.rubricApplicationPoints,
+    factualVerification: policy.factualVerificationPoints };
   return rows.map((row, index) => {
     const slot = a.capstoneBlueprint!.slots[index];
     const s = row.scenario;
@@ -100,7 +104,8 @@ async function loadPublicSlots(tx: Prisma.TransactionClient, a: Meta) {
     const draft = capstoneDraftResponseSchema.parse({ position: row.position, ...selections, writtenJustification: row.writtenJustification ?? "" });
     return { position: row.position, competency: slot.competency, writtenPrompt: slot.writtenPrompt,
       title: s.title, scenarioVersion: s.version, prompt: s.prompt, responseA: s.responseA, responseB: s.responseB, evidence: labelEvidenceSources(evidence),
-      rubric: { title: assessmentRubricTitles.CAPSTONE, version: s.rubric.version, criteria: rubric.practice.criteria }, draft };
+      rubric: { title: assessmentRubricTitles.CAPSTONE, version: s.rubric.version, criteria: rubric.practice.criteria,
+        deterministicWeights, writtenWeight: policy.writtenJustificationPoints }, draft };
   });
 }
 

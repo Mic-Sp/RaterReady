@@ -100,7 +100,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
             }
             if (path === "/technical-preview") await expect(page.locator(".practice-catalog .competency-tag .icon-badge")).toHaveCount(6);
             if (path.startsWith("/practice/")) {
-              await expect(page.locator("[data-workspace-section] .workspace-card-header .icon-badge[aria-hidden=true]")).toHaveCount(5);
+              await expect(page.locator("[data-workspace-section] .workspace-card-header .icon-badge[aria-hidden=true]")).toHaveCount(4);
             }
             if (path === "/practice" || path === "/capstone" || path === "/technical-preview") {
               await expect(page.locator("h1 + .track-subtitle")).toBeVisible();

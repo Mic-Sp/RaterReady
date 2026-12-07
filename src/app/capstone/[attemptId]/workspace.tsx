@@ -20,6 +20,7 @@ import { CapstoneSaveStatus } from "./save-status";
 import { WorkspaceSection } from "../../components/workspace-section";
 import { VerificationEvidence } from "../../components/verification-evidence";
 import { WorkspaceBar } from "../../components/workspace-bar";
+import { WorkspaceRubric } from "../../components/workspace-rubric";
 import { focusEvaluationFeedback, preserveChoicePointerFocus } from "../../components/workspace-focus";
 import { StatusBadge } from "../../components/status-badge";
 import { EvaluationChecks } from "../../components/evaluation-checks";
@@ -144,8 +145,9 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     </header>
     <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><CompetencyTag codes={slot ? [slot.competency] : []}>Slot {active + 1} of 6 · {slot?.competency}</CompetencyTag><StatusBadge>Coaching disabled</StatusBadge></>}
       status={<><span role="timer" aria-live="off" className="workspace-timer" aria-label="Estimated time remaining, synchronized with server"><SyntheticText>{duration(remaining)}</SyntheticText></span><CapstoneSaveStatus session={session} compact /></>}
-      reference={<div className="exam-material"><p>Coaching stays disabled in this exam.</p><p>{slot.rubric.title}</p>
-        <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
+      reference={<div className="exam-material"><p>Coaching stays disabled in this exam.</p>
+        <WorkspaceRubric rubric={slot.rubric} instructions="Apply the priorities stated in the task. Rate each criterion independently."
+          writtenNote="The written component is scored during review after submission." />
         <p>Use the acknowledged Independent-Work Policy. No external generative AI assistance. Ordinary research notes remain temporary.</p>
         <p>The owner can review focus changes, time away, blocked pastes and capture shortcuts.</p></div>} />
     {remaining <= 300 && <p role="status" className="form-error"><SyntheticText>{remaining === 0 ? "Checking expiry with the server. Editing is paused." : remaining <= 60 ? "One minute or less remains. Only server-confirmed saves are retained." : "Five minutes or less remain."}</SyntheticText></p>}
@@ -159,15 +161,12 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
       <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · <SyntheticText>{slot.competency}</SyntheticText></h2><h3><SyntheticText rebrand>{slot.title}</SyntheticText></h3>
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
       <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task prompt" kind="task"><p><SyntheticText rebrand>{slot.prompt}</SyntheticText></p></WorkspaceSection>
-      <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={<>
-        <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied source material" kind="evidence">
+      <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={
+        <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied verification evidence" kind="evidence">
           <VerificationEvidence sources={slot.evidence} />
           <ResearchDrawer attemptId={session.current.id} />
         </WorkspaceSection>
-        <WorkspaceSection headingId={`slot-${slot.position}-rubric`} title="Pinned evaluation rubric" kind="rubric"><p><strong>{slot.rubric.title}</strong>{" "}<StatusBadge>Version {slot.rubric.version}</StatusBadge></p>
-          <ul>{slot.rubric.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
-        </WorkspaceSection>
-      </>}>
+      }>
         <ResponseComparison responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />
       </EvaluationMaterials>
       </div>

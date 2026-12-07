@@ -14,21 +14,27 @@ const initial: CapstoneWorkspace = { snapshot: { id: "attempt", status: "IN_PROG
   savedAt: null, submittedAt: null, deterministicScore: null, blueprintVersion: 1, scoringPolicyVersion: 1 },
   slots: Array.from({ length: 6 }, (_, index) => ({ position: index + 1, competency: "G1", title: "DEMO - SYNTHETIC task", writtenPrompt: "Use the evidence.", scenarioVersion: 1,
     prompt: "Task context", responseA: "Output A", responseB: "Output B", evidence: [{ id: "demo-private-record", text: "Supplied policy and evidence", title: "Reference Record 1" }],
-    rubric: { title: "Qualification Exam Rubric", version: 1, criteria: [] },
+    rubric: { title: "Qualification Exam Rubric", version: 1, criteria: [],
+      deterministicWeights: { evaluationJudgment: 40, rubricApplication: 30, factualVerification: 25 }, writtenWeight: 5 },
     draft: { position: index + 1, rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" } })) };
 beforeEach(() => { vi.useFakeTimers(); vi.resetAllMocks(); HTMLElement.prototype.scrollIntoView = vi.fn(); mocks.sync.mockResolvedValue(initial.snapshot); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("source-first Generalist Qualification Exam and truthful live save confirmation", () => {
-  it("orders the task, evidence, pinned rubric and A/B outputs before the form", () => {
+  it("orders the task, full-width evidence and A/B outputs before the form", () => {
     const { container } = render(<CapstoneExam initial={initial} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
-    const order = ["Task prompt", "Supplied source material", "Pinned evaluation rubric", "Response A", "Response B"].map((title) => headings.indexOf(title));
+    const order = ["Task prompt", "Supplied verification evidence", "Response A", "Response B"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     const responseB = screen.getByRole("heading", { name: "Response B" });
     expect(responseB.compareDocumentPosition(screen.getByRole("form", { name: "Slot 1 evaluation" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Pinned evaluation rubric" }).textContent).toContain("Qualification Exam Rubric Version 1");
-    expect(screen.getByRole("region", { name: "Supplied source material" }).textContent).toContain("Reference Record 1");
+    const drawer = screen.getByRole("region", { name: "Evaluation workspace status" }).querySelector(".workspace-quick-reference") as HTMLDetailsElement;
+    const rubric = drawer.querySelector(".workspace-rubric-reference") as HTMLDetailsElement;
+    expect(drawer.open).toBe(false);
+    expect(rubric.open).toBe(false);
+    expect(rubric.textContent).toContain("Qualification Exam Rubric Version 1");
+    expect(rubric.textContent).toContain("Written justification: 5 points");
+    expect(screen.getByRole("region", { name: "Supplied verification evidence" }).textContent).toContain("Reference Record 1");
     expect((screen.getByRole("checkbox", { name: "Use source: Reference Record 1" }) as HTMLInputElement).value).toBe("demo-private-record");
     expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);
   });

@@ -89,14 +89,13 @@ describe("qualification terminology and synthetic presentation", () => {
     expect(container.querySelector("script")).toBeNull();
   });
 
-  it("provides distinct named task/evidence/rubric and response cards without changing reading order", () => {
+  it("provides distinct named task, evidence and response cards without changing reading order", () => {
     const { container } = render(<article>
       <WorkspaceSection headingId="task" title="Task prompt" kind="task"><p>Context</p></WorkspaceSection>
       <WorkspaceSection headingId="evidence" title="Supplied evidence" kind="evidence"><p>Source</p></WorkspaceSection>
-      <WorkspaceSection headingId="rubric" title="Pinned evaluation rubric" kind="rubric"><p>Version 1</p></WorkspaceSection>
       <ResponseComparison responseA="DEMO - SYNTHETIC: A" responseB="DEMO - SYNTHETIC: B" />
     </article>);
-    expect([...container.querySelectorAll("[data-workspace-section]")].map((card) => card.getAttribute("data-workspace-section"))).toEqual(["task", "evidence", "rubric", "response-a", "response-b"]);
+    expect([...container.querySelectorAll("[data-workspace-section]")].map((card) => card.getAttribute("data-workspace-section"))).toEqual(["task", "evidence", "response-a", "response-b"]);
     for (const card of container.querySelectorAll("[data-workspace-section]")) {
       expect(card.querySelector(":scope > .workspace-card-header")).not.toBeNull();
       expect(card.querySelector(":scope > .workspace-card-content")).not.toBeNull();

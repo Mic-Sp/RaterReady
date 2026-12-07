@@ -375,7 +375,6 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
   .reviewer-workspace .evaluation-materials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 :is(.practice-workspace, .capstone-exam) .evaluation-materials { gap: 1rem; margin-block: 1rem; }
-:is(.practice-workspace, .capstone-exam) .evaluation-reference-row,
 :is(.practice-workspace, .capstone-exam) .evaluation-pane > .practice-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -386,7 +385,6 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 .evaluation-reference-row .research-tool { justify-content: flex-start; }
 .evaluation-reference-row .research-tool > button { width: fit-content; max-width: 100%; }
 @media (min-width: 48rem) {
-  :is(.practice-workspace, .capstone-exam) .evaluation-reference-row,
   :is(.practice-workspace, .capstone-exam) .evaluation-pane > .practice-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -406,15 +404,13 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 .automated-checks-passed > p:first-child { color: var(--success); }
 .automated-checks-stopped { border-color: var(--warning-border); background: var(--surface-warning); color: var(--warning); }
 .response-panel { min-width: 0; border: 1px solid var(--border); padding: 1.25rem; border-radius: .65rem; background: var(--surface-muted); }
-/* Task/evidence/rubric cards and A/B surfaces share explicit boundaries, while heading text distinguishes their purpose without color. */
+/* Task, evidence and response cards use labeled boundaries. */
 .workspace-card { min-width: 0; margin-top: 1.75rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--surface-card); }
 .workspace-card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); border-radius: .65rem .65rem 0 0; background: var(--surface-raised); }
 .learning-page .workspace-card-header h2 { margin: 0; font-size: 1.25rem; }
 .workspace-card-content { padding: 1.25rem; }
 .workspace-evidence { background: var(--surface-emerald); }
 .workspace-evidence .workspace-card-header { background: var(--surface-emerald); }
-.workspace-rubric { background: var(--surface-indigo); }
-.workspace-rubric .workspace-card-header { background: var(--surface-indigo); }
 .workspace-card.response-panel { padding: 0; margin-top: 0; background: var(--surface-card); }
 .workspace-card .response-copy { margin-top: 0; }
 .workspace-card-header .simulation-label { margin-top: .65rem; }
@@ -539,6 +535,15 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .workspace-reference-content > :first-child { margin-top: 0; }
 .workspace-reference-content .text-button { display: block; }
 .workspace-reference-content .rubric-criteria { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.workspace-rubric-reference { margin-block: .75rem; padding: .65rem .85rem; overflow-wrap: anywhere; }
+.workspace-rubric-reference > summary { padding-block: .35rem; }
+.workspace-rubric-title { display: flex; gap: .35rem .6rem; flex-wrap: wrap; align-items: center; }
+.workspace-rubric-weights { display: flex; flex-wrap: wrap; gap: .25rem .6rem; }
+.workspace-rubric-weights > span + span::before { content: "·" / ""; margin-inline-end: .6rem; }
+@media (max-width: 30rem) {
+  .workspace-rubric-weights { flex-direction: column; }
+  .workspace-rubric-weights > span + span::before { content: none; }
+}
 
 .review-prompt-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
 .independent-rubric-card, .judge-comparison-card { margin-top: 1.25rem; padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-muted); }

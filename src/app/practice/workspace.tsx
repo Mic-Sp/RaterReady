@@ -22,6 +22,7 @@ import { WorkspaceSection } from "../components/workspace-section";
 import { VerificationEvidence } from "../components/verification-evidence";
 import type { PracticeFormState } from "./form-state";
 import { WorkspaceBar } from "../components/workspace-bar";
+import { WorkspaceRubric } from "../components/workspace-rubric";
 import { focusEvaluationFeedback, preserveChoicePointerFocus } from "../components/workspace-focus";
 import { StatusBadge } from "../components/status-badge";
 import { catalogHeading } from "../../lib/catalog-presentation";
@@ -106,22 +107,18 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
     <WorkspaceBar title={catalogHeading(scenario.title)} metadata={<CompetencyTag codes={competencyCodes}>{competencyCodes.join(" · ")} · Untimed</CompetencyTag>}
       status={<StatusBadge tone={state.savedAt && (showResults || !dirty) && !pending && !state.error ? "success" : "neutral"}>{pending ? "Saving to server…" : showResults ? "Results locked" : state.error ? "Save needs attention" : dirty ? "Unsaved changes" : state.savedAt ? "Draft saved to server" : "No draft saved"}</StatusBadge>}
       reference={<><p>Read the supplied evidence before judging either response.</p>
+        <WorkspaceRubric rubric={{ ...scenario.rubric, criteria: controls.criteria }} instructions={controls.description}
+          writtenNote="Practice retains your justification for coaching. The written points and final score stay unassigned." />
         {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
           : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}</>} />
-    {/* Source-first DOM order applies at every breakpoint: task, evidence/notes, pinned rubric, outputs, then evaluation controls. */}
+    {/* Source-first DOM order applies at every breakpoint: task, evidence, outputs, then evaluation controls. */}
     <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
-    <EvaluationMaterials id="practice-materials" reference={<>
+    <EvaluationMaterials id="practice-materials" reference={
       <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
         <VerificationEvidence sources={scenario.evidence} />
         <ResearchDrawer />
       </WorkspaceSection>
-      <WorkspaceSection headingId="rubric-heading" title="Pinned evaluation rubric" kind="rubric">
-        <p><strong>{scenario.rubric.title}</strong>{" "}<StatusBadge>Version {scenario.rubric.version}</StatusBadge></p>
-        <p><SyntheticText rebrand>{controls.description}</SyntheticText></p><p>Evaluation judgment: 40 points · rubric application: 30 points · factual verification: 25 points.</p>
-        <p>Written justifications are retained for practice review. The written five-point component and final score remain unassigned; practice never issues credentials.</p>
-        <ul>{controls.criteria.map((criterion) => <li key={criterion.id}><SyntheticText>{criterion.label}</SyntheticText></li>)}</ul>
-      </WorkspaceSection>
-    </>}>
+    }>
       <ResponseComparison responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
     </EvaluationMaterials>
       <div ref={status} className="practice-status" role="status" aria-live="polite" aria-atomic="true" tabIndex={-1}>

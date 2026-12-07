@@ -49,13 +49,17 @@ function submitted(index = 0, judgment: "A_BETTER" | "B_BETTER" | "TIE" = "B_BET
 beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 describe("source-first practice and explicit results lifecycle", () => {
-  it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("orders %s context, evidence, pinned rubric and outputs before controls", (track) => {
+  it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("orders %s context, evidence and outputs before controls", (track) => {
     const data = workspace(0, track);
     const { container } = render(<PracticeWorkspace {...data} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
-    const order = ["Task prompt", "Supplied verification evidence", "Pinned evaluation rubric", "Response A", "Response B", "Your independent evaluation"].map((title) => headings.indexOf(title));
+    const order = ["Task prompt", "Supplied verification evidence", "Response A", "Response B", "Your independent evaluation"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
-    const rubric = within(screen.getByRole("region", { name: "Pinned evaluation rubric" }));
+    const drawer = screen.getByRole("region", { name: "Evaluation workspace status" }).querySelector(".workspace-quick-reference") as HTMLDetailsElement;
+    const pinned = drawer.querySelector(".workspace-rubric-reference") as HTMLDetailsElement;
+    expect(drawer.open).toBe(false);
+    expect(pinned.open).toBe(false);
+    const rubric = within(pinned);
     expect(rubric.getByText(track === "GENERALIST" ? "Generalist Evaluation Rubric" : "Technical Evaluation Rubric")).toBeDefined();
     expect(rubric.getByText(track === "GENERALIST" ? "Version 2" : "Version 1")).toBeDefined();
     expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);

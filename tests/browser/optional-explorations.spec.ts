@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectPracticeResultsLayout, expectSourceFirst } from "./workspace-order";
+import { expectPracticeResultsLayout, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
 import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
 import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
@@ -278,13 +278,11 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expectResponseDisclosures(page, 2);
     await expect(page.locator('[data-workspace-section="task"] .synthetic-block')).toBeVisible();
     await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("T5 · Untimed");
-    await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+    await expectSourceFirst(page, "Supplied verification evidence");
     const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
     await expect(evidence.locator("li [data-synthetic-badge]").first()).toHaveText("DEMO - SYNTHETIC");
-    const rubric = page.getByRole("region", { name: "Pinned evaluation rubric" });
-    await expect(rubric.getByText("Technical Evaluation Rubric", { exact: true })).toBeVisible();
-    await expect(rubric.getByText("Version 1", { exact: true })).toBeVisible();
+    await expectPinnedRubric(page, "Technical Evaluation Rubric", "Version 1", true);
     await expectNoFixtureSlugs(page);
     await expectTechnicalBoundary(page);
     for (const field of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(await page.content()).not.toContain(field);
@@ -303,7 +301,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.reload();
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue(prose);
     await checkTechnicalLayouts(page, async (mobile) => {
-      await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+      await expectSourceFirst(page, "Supplied verification evidence");
       const a = (await page.getByRole("region", { name: "Response A", exact: true }).boundingBox())!;
       const b = (await page.getByRole("region", { name: "Response B", exact: true }).boundingBox())!;
       if (mobile) {
@@ -343,7 +341,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.getByRole("button", { name: "Start new attempt", exact: true }).click();
     await expect(page.locator('input[type="radio"]:checked, input[type="checkbox"]:checked')).toHaveCount(0);
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue("");
-    await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+    await expectSourceFirst(page, "Supplied verification evidence");
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "Response A is better", exact: true }).check();
     for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     await source.check();

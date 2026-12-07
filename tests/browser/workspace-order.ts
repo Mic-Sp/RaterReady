@@ -34,38 +34,70 @@ export async function expectPracticeResultsLayout(page: Page) {
 }
 
 /** Check DOM and visible heading geometry at the current viewport; source-first order must not be a desktop-only CSS illusion. */
-export async function expectSourceFirst(page: Page, evidence: string, rubric: string) {
+export async function expectSourceFirst(page: Page, evidence: string) {
   await expectWorkspaceCards(page);
   await expectSyntheticBadges(page);
-  const titles = ["Task prompt", "Reference material", evidence, rubric, "AI responses to evaluate", "Response A", "Response B"];
+  const titles = ["Task prompt", "Reference material", evidence, "AI responses to evaluate", "Response A", "Response B"];
   const headings = await page.locator("main h2").allTextContents();
   const indexes = titles.map((title) => headings.indexOf(title));
   expect(indexes.every((position, index) => position >= 0 && (index === 0 || position > indexes[index - 1]))).toBe(true);
   const region = (name: string) => page.getByRole("region", { name, exact: true });
+  await expect(region("Reference material").locator(".workspace-rubric-reference")).toHaveCount(0);
   const reference = (await region("Reference material").boundingBox())!;
+  const evidenceCard = (await region(evidence).boundingBox())!;
   const responses = (await region("AI responses to evaluate").boundingBox())!;
   const task = (await region("Task prompt").boundingBox())!;
   expect(reference.y - task.y - task.height).toBeGreaterThan(0);
   expect(responses.y - reference.y - reference.height).toBeGreaterThan(0);
-  for (const section of [reference, responses]) {
+  for (const section of [reference, evidenceCard, responses]) {
     expect(section.x).toBeCloseTo(task.x, 0);
     expect(section.width).toBeCloseTo(task.width, 0);
   }
 
   await expect(region(evidence).getByRole("button", { name: "Verify Claims (Live Web Check)", exact: true })).toBeVisible();
   const wide = await page.evaluate(() => matchMedia("(min-width: 48rem)").matches);
-  for (const [left, right] of [[evidence, rubric], ["Response A", "Response B"]]) {
-    const first = (await region(left).boundingBox())!;
-    const second = (await region(right).boundingBox())!;
-    expect(first.width).toBeCloseTo(second.width, 0);
-    if (wide) {
-      expect(first.x + first.width).toBeLessThan(second.x);
-      expect(first.y).toBeCloseTo(second.y, 0);
-    } else {
-      expect(first.x).toBeCloseTo(second.x, 0);
-      expect(first.y + first.height).toBeLessThan(second.y);
-    }
+  const first = (await region("Response A").boundingBox())!;
+  const second = (await region("Response B").boundingBox())!;
+  expect(first.width).toBeCloseTo(second.width, 0);
+  if (wide) {
+    expect(first.x + first.width).toBeLessThan(second.x);
+    expect(first.y).toBeCloseTo(second.y, 0);
+  } else {
+    expect(first.x).toBeCloseTo(second.x, 0);
+    expect(first.y + first.height).toBeLessThan(second.y);
   }
+}
+
+/** Open both disclosures by keyboard and check each track's pinned rubric and optional theme/reflow audit. */
+export async function expectPinnedRubric(page: Page, title: string, version: string, auditLayout: boolean) {
+  const bar = page.getByRole("region", { name: "Evaluation workspace status" });
+  const toggle = bar.getByText("Quick reference", { exact: true });
+  const panel = bar.locator(".workspace-rubric-reference");
+  const summary = panel.getByText("Evaluation rubric & scoring weights", { exact: true });
+  const name = panel.getByText(title, { exact: true });
+  await expect(summary).toBeHidden();
+  await toggle.press("Enter");
+  await expect(summary).toBeVisible();
+  await expect(name).toBeHidden();
+  await summary.press("Enter");
+  await expect(summary).toBeFocused();
+  await expect(name).toBeVisible();
+  await expect(panel.getByText(version, { exact: true })).toBeVisible();
+  await expect(panel.getByRole("listitem")).toHaveCount(3);
+  for (const [label, points] of [["Evaluation judgment:", 40], ["Rubric application:", 30], ["Factual verification:", 25], ["Written justification:", 5]] as const) {
+    const weight = panel.locator("strong").filter({ hasText: label });
+    await expect(weight).toBeVisible();
+    await expect(weight.locator("..")).toContainText(`${label} ${points} points`);
+  }
+  if (auditLayout) await expectSyntheticLayoutInThemes(page, panel, async () => {
+    await expect(name).toBeVisible();
+    expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+  await summary.press("Enter");
+  await expect(name).toBeHidden();
+  await summary.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(summary).toBeHidden();
 }
 
 /** The page title and fixture label are visible before the sticky toolbar enters its scroll position. */

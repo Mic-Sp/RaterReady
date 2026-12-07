@@ -106,7 +106,7 @@ export async function expectResponseDisclosures(page: Page, count: number) {
 /** Each learning surface must own a visible header/body and border; all five cards retain their reading order. */
 export async function expectWorkspaceCards(page: Page) {
   const cards = page.locator("[data-workspace-section]");
-  expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-workspace-section")))).toEqual(["task", "evidence", "rubric", "response-a", "response-b"]);
+  expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-workspace-section")))).toEqual(["task", "evidence", "response-a", "response-b"]);
   expect(await cards.evaluateAll((elements) => elements.every((element) => {
     const header = element.querySelector(":scope > .workspace-card-header");
     const style = getComputedStyle(element);

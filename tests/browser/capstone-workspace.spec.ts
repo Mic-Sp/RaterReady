@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
-import { expectClearWorkspaceHeader, expectSourceFirst } from "./workspace-order";
+import { expectClearWorkspaceHeader, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
 import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
 
 /** All fixtures use config-guarded local test DBs. Prefer approved-alternative cases to exercise real final-scoring paths. */
@@ -45,7 +45,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expectResponseDisclosures(page, 2);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .synthetic-block'));
     await expectClearWorkspaceHeader(page);
-    await expectSourceFirst(page, "Supplied source material", "Pinned evaluation rubric");
+    await expectSourceFirst(page, "Supplied verification evidence");
     const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, orderBy: { position: "asc" }, include: { scenario: { include: { rubric: true } } } });
     const initialHtml = await page.content();
     for (const key of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "approvedByAccountCode", "Justification coaching", "needsRevision", "Revise justification", "reviewGuidance", "verificationInstruction", "acceptedJudgments"]) expect(initialHtml).not.toContain(key);
@@ -54,9 +54,9 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByRole("timer")).toBeVisible();
     const workspaceBar = page.getByRole("region", { name: "Evaluation workspace status", exact: true });
     await expect(workspaceBar).toHaveCSS("position", "sticky");
-    const quickReference = workspaceBar.locator("summary");
+    const quickReference = workspaceBar.getByText("Quick reference", { exact: true });
     await quickReference.focus(); await page.keyboard.press("Enter");
-    await expect(workspaceBar.locator("details")).toHaveAttribute("open", "");
+    await expect(workspaceBar.locator(".workspace-quick-reference")).toHaveAttribute("open", "");
     await expect(workspaceBar).toContainText("Coaching stays disabled");
     await expect(workspaceBar).toContainText("Qualification Exam Rubric");
     await page.keyboard.press("Escape");
@@ -104,18 +104,16 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     let alternatives = 0;
     for (const row of rows) {
       await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: G`) }).click();
-      await expectSourceFirst(page, "Supplied source material", "Pinned evaluation rubric");
+      await expectSourceFirst(page, "Supplied verification evidence");
       const approved = row.scenario.allowedAlternativesJson as unknown as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] }[];
       const key = (approved[0] ?? row.scenario.answerKeyJson) as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] };
       if (approved[0]) alternatives += 1;
       await page.locator(`input[name="slot-${row.position}-judgment"][value="${key.judgment}"]`).check();
       for (const [criterion, value] of Object.entries(key.rubricSelections)) await page.locator(`input[name="slot-${row.position}-${criterion}"][value="${value}"]`).check();
-      const evidence = page.getByRole("region", { name: "Supplied source material" });
+      const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
       await expect(evidence.getByText("Reference Record 1", { exact: true })).toBeVisible();
       await expect(evidence.locator("li [data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");
-      const rubric = page.getByRole("region", { name: "Pinned evaluation rubric" });
-      await expect(rubric.getByText("Qualification Exam Rubric", { exact: true })).toBeVisible();
-      await expect(rubric.getByText(`Version ${row.scenario.rubric.version}`, { exact: true })).toBeVisible();
+      await expectPinnedRubric(page, "Qualification Exam Rubric", `Version ${row.scenario.rubric.version}`, row.position === 1);
       await expectNoFixtureSlugs(page);
       expect(key.verifiedSourceIds).toHaveLength(1);
       const source = page.getByRole("checkbox", { name: "Use source: Reference Record 1", exact: true });
@@ -133,7 +131,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await accessible(page);
     await page.setViewportSize({ width: 320, height: 740 }); await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     const mobileFrame = await learnerFrame(page);
-    await expectSourceFirst(page, "Supplied source material", "Pinned evaluation rubric");
+    await expectSourceFirst(page, "Supplied verification evidence");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
     const b = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();

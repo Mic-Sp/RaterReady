@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectClearWorkspaceHeader, expectPracticeResultsLayout, expectSourceFirst } from "./workspace-order";
+import { expectClearWorkspaceHeader, expectPracticeResultsLayout, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
 import { expectNoFixtureSlugs, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Exercise real authentication, actions and persistence against the config-guarded local test database. */
@@ -95,13 +95,11 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await catalogCard.getByRole("link", { name: "Open scenario", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your independent evaluation" })).toBeVisible();
     await expectClearWorkspaceHeader(page);
-    await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+    await expectSourceFirst(page, "Supplied verification evidence");
     const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
     await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
     await expect(evidence.locator("li [data-synthetic-badge]").first()).toHaveText("DEMO - SYNTHETIC");
-    const rubric = page.getByRole("region", { name: "Pinned evaluation rubric" });
-    await expect(rubric.getByText("Generalist Evaluation Rubric", { exact: true })).toBeVisible();
-    await expect(rubric.getByText("Version 2", { exact: true })).toBeVisible();
+    await expectPinnedRubric(page, "Generalist Evaluation Rubric", "Version 2", true);
     await expect(page.getByText(/Scenario version|Pinned rubric version/)).toHaveCount(0);
     await expectNoFixtureSlugs(page);
     const initialHtml = await page.content();
@@ -159,7 +157,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("practice-desktop.png"), fullPage: true });
     await page.setViewportSize({ width: 320, height: 740 });
-    await expectSourceFirst(page, "Supplied verification evidence", "Pinned evaluation rubric");
+    await expectSourceFirst(page, "Supplied verification evidence");
     const mobileA = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
     const mobileB = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
     expect(mobileB!.y).toBeGreaterThan(mobileA!.y + mobileA!.height);
