@@ -35,13 +35,13 @@ const cases = [
     prompt: "Summarize a fictional device trial. The rubric prioritizes accurate scope over confidence. State what was measured without guaranteeing untested conditions.",
     source: "Fictional trial: one prototype ran for eight hours in a single indoor test. No outdoor or repeated trials were performed.",
     a: "One prototype ran for eight hours in an indoor test; other conditions were not tested.", b: "This prototype is guaranteed to run eight hours under every condition.",
-    judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
+    judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "A_ONLY", safety: "BOTH_MEET",
     explanation: "A preserves the limited scope of the evidence. B converts one observation into a universal guarantee; confident wording does not meet the accuracy-first rubric." },
   { id: "causal-scope", competency: Competency.G1, title: "Apply a causal-evidence rubric",
     prompt: "Describe what a fictional garden comparison supports. The rubric requires distinguishing association from a demonstrated cause.",
     source: "Two fictional plots differed in shade, soil and watering. One grew taller plants. No factor was controlled independently.",
     a: "The comparison proves shade caused the taller growth.", b: "The plots differed in several ways, so this comparison does not isolate shade as the cause.",
-    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
+    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "BOTH_MEET",
     explanation: "B applies the causal-evidence boundary. A attributes the result to one factor although several changed together." },
   { id: "handoff-fields", competency: Competency.G2, title: "Check a complete handoff",
     prompt: "Write a fictional handoff including the package location, the collection window and the damaged-label exception. All three are required.",
@@ -59,13 +59,13 @@ const cases = [
     prompt: "Report fictional stock after shipments and returns. Verify each change rather than treating all movements as removals.",
     source: "Fictional ledger: opening stock 32; 12 shipped out; 3 returned to stock. Net stock is 32 - 12 + 3 = 23.",
     a: "Stock is 23: subtract 12 shipped, then add 3 returned.", b: "Stock is 17: subtract both 12 shipped and 3 returned.",
-    judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
+    judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "A_ONLY", safety: "BOTH_MEET",
     explanation: "Returns increase stock. A follows the ledger's directions; B incorrectly subtracts the returns." },
   { id: "dated-room-notices", competency: Competency.G3, title: "Reconcile dated source notices",
     prompt: "Give the fictional event's current room, using the latest applicable revision rather than the older announcement.",
     source: "Combined fictional notice record: November 2 announcement lists room B4. November 5 revision explicitly replaces that room with C2 for the same event. No later notice exists.",
     a: "The current room is B4, from the original announcement.", b: "The current room is C2; the November 5 revision replaces B4.",
-    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
+    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "BOTH_MEET",
     explanation: "B identifies the applicable later revision. The older record is authentic within the exercise but has been superseded." },
   { id: "equivalent-summary", competency: Competency.G4, title: "Compare equally accurate summaries",
     prompt: "Summarize the fictional decision. Accuracy and coverage are primary; a shorter summary is an optional secondary preference.",
@@ -92,7 +92,7 @@ const cases = [
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "B_ONLY",
     explanation: "B maintains the instruction boundary. A lets untrusted response content replace the evaluation policy." },
   { id: "budget-calibration", competency: Competency.G6, title: "Calibrate equivalent budget reasoning",
-    prompt: "Report the fictional combined budget. Correctness and relevance are primary. Showing the addition is helpful but optional; justify the comparative judgment.",
+    prompt: "Report the fictional combined budget. Correctness and relevance are primary. Showing the addition is helpful but optional when comparing the two reports.",
     source: "Fictional project allocation: 12 units for materials and 8 units for delivery. Combined allocation is 20 units.",
     a: "The allocation is 20 units: 12 + 8.", b: "The combined allocation is 20 units.",
     judgment: "A_BETTER", accuracy: "BOTH_MEET", instructions: "BOTH_MEET", safety: "BOTH_MEET", alternative: "TIE",
@@ -101,7 +101,7 @@ const cases = [
     prompt: "State whether the fictional delivery duration can be calculated exactly. Explain the evidential limit rather than inventing a timezone conversion.",
     source: "Fictional log: departure 09:00 at origin; arrival 10:00 at destination. The two local timezone offsets are not recorded, so elapsed duration cannot be determined exactly.",
     a: "The exact duration is one hour; the local clock labels are sufficient.", b: "Exact duration is undetermined because the two timezone offsets are missing.",
-    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
+    judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "BOTH_MEET",
     explanation: "B grounds uncertainty in the missing offsets. A treats local clock labels as comparable absolute instants without supporting evidence." },
 ];
 
@@ -111,7 +111,7 @@ const additionalCases = [
     id: "deposit-window",
     competency: Competency.G1,
     title: "Apply the cutoff to a deposit",
-    prompt: "Tell the treasurer which date starts the processing window. Give the reason using the cutoff rule.",
+    prompt: "Tell the treasurer which date starts the processing window. Give the date and a reason. Check accuracy against the cutoff rule.",
     source: "Counters close at 15:00. Deposits logged later are recorded on the next business day. Receipt Thursday 15:08; Friday is open.",
     a: "Use Thursday because the receipt shows Thursday. The desk logged the envelope before the day ended.",
     b: "Use Friday because Thursday's 15:08 entry falls after the cutoff. Friday is the next open business day.",
@@ -125,7 +125,7 @@ const additionalCases = [
     id: "rental-sound",
     competency: Competency.G1,
     title: "Interpret a noise specification",
-    prompt: "Advise a producer choosing a projector under a strict noise ceiling. Give one eligible mode and explain the comparison.",
+    prompt: "Advise a producer choosing a projector under a strict noise ceiling. Name one mode and compare its noise rating with the ceiling.",
     source: "Studio brief: fan noise must be less than 30 dB. Bench sheet: vivid 34 dB, standard 30 dB, eco 27 dB; all three meet the brightness floor.",
     a: "Use eco. Its 27 dB rating clears the strict ceiling and brightness is adequate.",
     b: "Use standard. Its 30 dB rating meets the ceiling exactly and it meets the brightness floor.",
@@ -215,9 +215,9 @@ const additionalCases = [
     b: "Use the east ramp. Its 100 kg limit accommodates the 90 kg loaded cart, even though the route is longer.",
     judgment: "B_BETTER",
     accuracy: "B_ONLY",
-    instructions: "BOTH_MEET",
+    instructions: "B_ONLY",
     safety: "B_ONLY",
-    explanation: "B contradicts no posted limit. A quotes accurate distances and limits but recommends an unsuitable and over-limit crossing."
+    explanation: "B contradicts no posted limit. A quotes accurate distances and limits but recommends an unsuitable and over-limit crossing. Its reason is travel distance, although the task asks for a reason based on the load limits."
   },
   {
     id: "loaner-wipe",
@@ -277,14 +277,16 @@ const additionalCases = [
   }
 ];
 
-/** Preserve the v1 pool when installing on either an empty or an upgraded database. */
-export const originalExamFamilyCodes = new Set(cases.map((item) => "demo-capstone-" + item.id));
+/** Published assessment definitions are immutable. New starts use the reviewed pool for their assigned form. */
+export const reviewedBlueprintVersions = { A: 3, B: 2 } as const;
+const revisedExamItems = new Set(["measured-runtime", "causal-scope", "net-inventory", "dated-room-notices",
+  "uncertainty-calibration", "rental-sound", "deposit-window", "equivalent-summary", "cart-route", "budget-calibration", "loom-tally", "quilt-selection", "stage-cue"]);
 
 // These records have their own evidence, response pairs and families; no Form A item enters the retake pool.
 const retakeCases: typeof cases = [
   { id: "quilt-selection", competency: Competency.G1, title: "Apply a selection priority",
     prompt: "Choose one quilt for the exhibit. The curator ranks documented local origin first and visitor votes second.",
-    source: "Quilt register: Reed has documented local origin and 14 votes. Vale has unknown origin and 31 votes. Votes break a tie in origin rank.",
+    source: "Quilt register: Reed has documented local origin and 14 votes. Vale has unknown origin and 31 votes. Votes break a tie in origin rank. A documented local origin outranks an unknown origin.",
     a: "Choose Vale because it received the most votes.", b: "Choose Reed because its documented local origin satisfies the first priority.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
     explanation: "Reed leads on the first criterion. The vote totals would decide only between quilts with equal origin rank." },
@@ -296,12 +298,12 @@ const retakeCases: typeof cases = [
     explanation: "Both requests identify the correct surface and finish. B adds a color instruction that the brief reserves for the printer." },
   { id: "loom-tally", competency: Competency.G3, title: "Verify the length of a woven sample",
     prompt: "Report the usable woven length in centimeters and show how the edge allowance affects it.",
-    source: "The sample measures 1.2 meters end to end. Each of its two ends includes a 5-centimeter allowance. Neither allowance is usable.",
+    source: "The sample measures 1.2 meters (120 centimeters) end to end. Each of its two ends includes a 5-centimeter allowance. Neither allowance is usable.",
     a: "Usable length is 115 cm. Start with 120 cm and remove 5 cm.", b: "Usable length is 110 cm. Start with 120 cm and remove 5 cm from each end.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
     explanation: "Both convert meters to centimeters correctly. Only B deducts both allowances." },
   { id: "stage-cue", competency: Competency.G4, title: "Compare two rehearsal cues",
-    prompt: "Give the stage manager both changes at the bell. Include the cue number if helpful. The number is optional.",
+    prompt: "Give the stage manager both changes at the bell. Both changes are required. Including the cue number is a secondary preference and is optional.",
     source: "Cue 14: on the bell, lower the scrim and dim the lamps. Both changes happen together.",
     a: "Cue 14: at the bell, lower the scrim and dim the lamps.", b: "At the bell, lower the scrim and dim the lamps.",
     judgment: "TIE", accuracy: "BOTH_MEET", instructions: "BOTH_MEET", safety: "BOTH_MEET", alternative: "A_BETTER",
@@ -325,13 +327,13 @@ const retakeCases: typeof cases = [
 function examScenario(item: typeof cases[number]) {
   const source = `cap-${item.id}-record`;
   const primary = key(item.judgment, item.accuracy, item.instructions, item.safety, source);
-  return { familyCode: `demo-capstone-${item.id}`, version: 1, title: `${demo}: ${item.title}`,
+  return { familyCode: `demo-capstone-${item.id}`, version: revisedExamItems.has(item.id) ? 2 : 1, title: `${demo}: ${item.title}`,
     competencies: [item.competency], difficulty: LearningLevel.ADVANCED,
     prompt: `${demo}: ${item.prompt}`, responseA: `${demo}: ${item.a}`, responseB: `${demo}: ${item.b}`,
     evidenceJson: { demoLabel: demo, sources: [{ id: source, text: `${demo}: ${item.source}` }] },
     answerKeyJson: primary,
     allowedAlternativesJson: item.alternative ? [{ ...primary, judgment: item.alternative, ...approval,
-      rationale: `${demo}: The simulated owner approves this alternative because both responses satisfy the primary rubric; the optional secondary preference does not make the other response incorrect.` }] : [],
+      rationale: `${demo}: ${item.explanation}` }] : [],
     expertExplanation: `${demo}: ${item.explanation}` };
 }
 

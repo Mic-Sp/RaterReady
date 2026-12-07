@@ -3,7 +3,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
-import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
+import { reviewedBlueprintVersions, capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { expectClearWorkspaceHeader, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
 import { expectNoFixtureSlugs, expectPageDemoBadge, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
 
@@ -12,7 +12,7 @@ async function prepare(db: PrismaClient, alternatives = false) {
   const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
   await clearCapstones(db, user.id); await setCoverage(db, user.id, true);
   await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date(), timeMultiplier: 1 } });
-  const blueprint = await db.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 2 } }, include: { slots: { orderBy: { position: "asc" }, include: { pool: { include: { scenario: true } } } } } });
+  const blueprint = await db.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: reviewedBlueprintVersions.A } }, include: { slots: { orderBy: { position: "asc" }, include: { pool: { include: { scenario: true } } } } } });
   if (alternatives) await db.scenarioExposure.createMany({ data: blueprint.slots.filter((s) => [4, 6].includes(s.position)).flatMap((s) => s.pool.filter((p) => (p.scenario.allowedAlternativesJson as unknown[]).length === 0).map((p) => ({ candidateId: user.id, familyId: p.scenario.familyId }))) });
   return { id: user.id, blueprint };
 }

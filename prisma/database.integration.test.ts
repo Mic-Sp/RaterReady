@@ -11,7 +11,7 @@ import { demoAccounts, practiceScenarios } from "./fixtures";
 import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
 import { technicalPreviewCompetencies } from "../src/lib/technical-preview-content";
-import { capstoneBlueprint, capstoneScenarios, formBScenarios } from "./capstone-fixtures";
+import { reviewedBlueprintVersions, capstoneBlueprint, capstoneScenarios, formBScenarios } from "./capstone-fixtures";
 import { getCapstoneReadiness, resumeCapstoneAttempt, startCapstoneAttempt } from "../src/server/capstone/service";
 import { recordCapstoneIntegrity } from "../src/server/capstone/integrity";
 import { getCapstoneSnapshot, loadCapstoneWorkspace, saveCapstoneDraft, submitCapstoneAttempt } from "../src/server/capstone/workspace";
@@ -94,7 +94,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const owner = await prisma.user.findUniqueOrThrow({ where: { accountCode: "admin-michael" } });
       return authorizeSession(prisma, { user: { id: owner.id, sessionVersion: owner.sessionVersion }, expires: new Date(Date.now() + 60000).toISOString() }, "ADMIN_REVIEWER");
     });
-    const blueprint = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 2 } } });
+    const blueprint = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: reviewedBlueprintVersions.A } } });
     capstoneBlueprintId = blueprint.id;
     scoringPolicyId = blueprint.scoringPolicyId;
     const scenario = await prisma.scenario.findFirstOrThrow({ where: { bank: "PRACTICE" } });
@@ -161,7 +161,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(after).toHaveLength(3);
     expect(await prisma.scenario.findMany({ orderBy: { id: "asc" } })).toEqual(scenariosBefore);
     expect(await prisma.rubric.count()).toBe(4);
-    expect(await prisma.scenarioFamily.count()).toBe(practiceScenarios.length + expandedPracticeScenarios.length + practiceBank.filter((item) => item.version === 1).length + technicalPreviewScenarios.length + capstoneScenarios.length + formBScenarios.length);
+    expect(await prisma.scenarioFamily.count()).toBe(new Set([...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank].map((item) => item.familyCode)).size + technicalPreviewScenarios.length + capstoneScenarios.length + formBScenarios.length);
     expect(await prisma.opportunityListing.count()).toBe(2 + curatedOpportunityFixtures.length);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-synthetic-seed-v1" } })).toBe(1);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-practice-seed-v2" } })).toBe(1);
@@ -937,6 +937,10 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
   });
 
   it("keeps historical pins readable and exposes only current practice versions across repeated seeds", async () => {
+    const previousPools = await prisma.capstoneScenarioPool.findMany({
+      where: { slot: { blueprint: { OR: [{ form: "A", version: { lt: reviewedBlueprintVersions.A } },
+        { form: "B", version: { lt: reviewedBlueprintVersions.B } }] } } },
+    });
     const before = await listPracticeScenarios(prisma);
     await seedSyntheticData(prisma, testPasswords);
     const current = await listPracticeScenarios(prisma);
@@ -946,15 +950,16 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const family = await prisma.scenarioFamily.findUniqueOrThrow({ where: { code: item.familyCode } });
       const versions = await prisma.scenario.findMany({ where: { familyId: family.id, bank: "PRACTICE" }, orderBy: { version: "desc" } });
       expect(current).toContainEqual(expect.objectContaining({ id: versions[0].id, version: item.version }));
-      if (item.version === 2) {
+      if (versions.length > 1) {
         expect(current.some((entry) => entry.id === versions[1].id)).toBe(false);
         expect((await loadPracticeWorkspace(prisma, candidateId, versions[1].id)).scenario.version).toBe(1);
       }
     }
-    const original = await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 1 } },
-      include: { slots: { include: { pool: true } } } });
-    expect(original.slots).toHaveLength(6);
-    expect(original.slots.every((slot) => slot.pool.length === 2)).toBe(true);
+    for (const row of previousPools) {
+      expect(await prisma.capstoneScenarioPool.findUnique({ where: { blueprintId_position_scenarioId: {
+        blueprintId: row.blueprintId, position: row.position, scenarioId: row.scenarioId,
+      } } })).toEqual(row);
+    }
   });
 
   it("publishes all six new competency families with pinned rubric v2 and repeatable identities", async () => {
@@ -1097,7 +1102,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
 
   it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("reloads results and resets an owned %s draft without erasing attempts or participation", async (track) => {
     const fixture = track === "GENERALIST" ? expandedPracticeScenarios[0] : technicalPreviewScenarios[0];
-    const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", track, version: 1 }, include: { rubric: true } });
+    const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", track, version: fixture.version }, include: { rubric: true } });
     const input = { scenarioId: scenario.id, scenarioVersion: scenario.version, rubricVersion: scenario.rubric.version, revision: 0,
       ...fixture.answerKeyJson, writtenJustification: "DEMO - SYNTHETIC: submitted independent reasoning." };
     expect((await loadPracticeWorkspace(prisma, candidateId, scenario.id, track)).result).toBeUndefined();
@@ -1150,7 +1155,11 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await seedSyntheticData(prisma, testPasswords);
     await seedSyntheticData(prisma, testPasswords);
     expect(await prisma.scenario.findMany({ where, orderBy: { id: "asc" }, include: { rubric: true } })).toEqual(before);
-    expect(before).toHaveLength(6);
+    const current = await listPracticeScenarios(prisma, {}, "TECHNICAL_PREVIEW");
+    expect(current.map(({ family, version }) => ({ familyCode: family.code, version }))).toEqual(
+      expect.arrayContaining(technicalPreviewScenarios.map(({ familyCode, version }) => ({ familyCode, version }))),
+    );
+    expect(current).toHaveLength(technicalPreviewScenarios.length);
     for (const item of before) expect(item).toMatchObject({ status: "PUBLISHED", isSyntheticFixture: true, rubric: { code: technicalRubric.code, version: 1 } });
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-technical-preview-v1" } })).toBe(1);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-technical-preview-v2" } })).toBe(1);
@@ -1159,12 +1168,12 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
   });
 
   it.each(technicalPreviewScenarios)("evaluates $familyCode through the shared draft flow without Generalist or credential mutations", async (fixture) => {
-    const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, track: "TECHNICAL_PREVIEW", bank: "PRACTICE", version: 1 } });
+    const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, track: "TECHNICAL_PREVIEW", bank: "PRACTICE", version: fixture.version } });
     const learning = await learningEvidence();
     const exposures = await prisma.scenarioExposure.findMany({ where: { candidateId }, orderBy: { familyId: "asc" } });
     const credentials = await prisma.credential.findMany({ where: { attempt: { candidateId } } });
     const capstones = await prisma.assessmentAttempt.findMany({ where: { candidateId, mode: "CAPSTONE" } });
-    const data = { scenarioId: scenario.id, scenarioVersion: 1, rubricVersion: 1, revision: 0, ...fixture.answerKeyJson, writtenJustification: "DEMO - SYNTHETIC: reasoning retained as text, not executed or prose-graded." };
+    const data = { scenarioId: scenario.id, scenarioVersion: scenario.version, rubricVersion: 1, revision: 0, ...fixture.answerKeyJson, writtenJustification: "DEMO - SYNTHETIC: reasoning retained as text, not executed or prose-graded." };
     await expect(loadPracticeWorkspace(prisma, candidateId, scenario.id)).rejects.toMatchObject({ code: "UNAVAILABLE" });
     await expect(saveOrSubmitPractice(prisma, candidateId, data, true)).rejects.toMatchObject({ code: "UNAVAILABLE" });
     const workspace = await loadPracticeWorkspace(prisma, candidateId, scenario.id, "TECHNICAL_PREVIEW");
@@ -1222,7 +1231,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
 
   /** Fixed pins only. No clock, multiplier or question choice is a start input. */
   function startInput() {
-    return { acknowledged: true, blueprintId: capstoneBlueprintId, blueprintVersion: 2, scoringPolicyVersion: 1,
+    return { acknowledged: true, blueprintId: capstoneBlueprintId, blueprintVersion: reviewedBlueprintVersions.A, scoringPolicyVersion: 1,
       independentWorkPolicyVersion: capstoneBlueprint.independentWorkPolicyVersion };
   }
 
@@ -1239,7 +1248,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await seedSyntheticData(prisma, testPasswords);
     expect(await prisma.capstoneBlueprint.findUniqueOrThrow({ where: { id: capstoneBlueprintId }, include: { scoringPolicy: true, slots: { include: { pool: true } } } })).toEqual(before);
     const retake = await prisma.capstoneBlueprint.findUniqueOrThrow({
-      where: { code_form_version: { code: capstoneBlueprint.code, form: "B", version: 1 } },
+      where: { code_form_version: { code: capstoneBlueprint.code, form: "B", version: reviewedBlueprintVersions.B } },
       include: { slots: { orderBy: { position: "asc" }, include: { pool: { include: { scenario: true } } } } },
     });
     expect(retake).toMatchObject({ status: "PUBLISHED", scoringPolicyId: before.scoringPolicyId,
@@ -1253,8 +1262,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(before.slots).toHaveLength(6);
     expect(before.slots.filter((slot) => slot.writtenPrompt)).toHaveLength(3);
     expect(before.slots.every((slot) => slot.pool.length === 4)).toBe(true);
-    expect(await prisma.scenario.count({ where: { bank: "CAPSTONE", family: { code: { in: capstoneScenarios.map((s) => s.familyCode) } } } })).toBe(24);
-    expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-capstone-blueprint-v1" } })).toBe(1);
+    expect(new Set(before.slots.flatMap((slot) => slot.pool.map((row) => row.scenarioId))).size).toBe(24);
+    expect(await prisma.auditEvent.count({ where: { eventKey: `generalist-capstone-form-a-v${reviewedBlueprintVersions.A}` } })).toBe(1);
     await expect(prisma.scoringPolicy.update({ where: { id: scoringPolicyId }, data: { passingThreshold: 84 } })).rejects.toThrow(/immutable/);
     await expect(prisma.capstoneBlueprint.update({ where: { id: capstoneBlueprintId }, data: { baseDurationSeconds: 1 } })).rejects.toThrow(/immutable/);
     const pool = before.slots[0].pool[0];
@@ -1313,7 +1322,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(responses.every((r) => r.scenario.bank === "CAPSTONE" && r.writtenJustification === null)).toBe(true);
     await prisma.candidateProfile.update({ where: { userId: id }, data: { timeMultiplier: 2, selectedLevel: "ADVANCED" } });
     const resumed = await resumeCapstoneAttempt(prisma, id);
-    expect(resumed.attempt).toMatchObject({ id: first.attempt!.id, startedAt: first.attempt!.startedAt, expiresAt: first.attempt!.expiresAt, appliedTimeMultiplier: 1.5, blueprintVersion: 2, scoringPolicyVersion: 1 });
+    expect(resumed.attempt).toMatchObject({ id: first.attempt!.id, startedAt: first.attempt!.startedAt, expiresAt: first.attempt!.expiresAt, appliedTimeMultiplier: 1.5, blueprintVersion: reviewedBlueprintVersions.A, scoringPolicyVersion: 1 });
     for (const field of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "responseA", "responseB", "pool", "scenarioId"]) expect(JSON.stringify(resumed)).not.toContain(field);
     await expect(prisma.assessmentAttempt.update({ where: { id: first.attempt!.id }, data: { expiresAt: new Date(Date.now() + 1000) } })).rejects.toThrow(/immutable/);
     const attempt = await prisma.assessmentAttempt.findUniqueOrThrow({ where: { id: first.attempt!.id } });
@@ -1880,7 +1889,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await prisma.credential.findUnique({ where: { attemptId: attempt } })).toMatchObject({ id: credential.id, publicSlug: credential.publicSlug, status: "REVOKED", publicShareEnabled: false });
     const audit = await prisma.auditEvent.findMany({ where: { targetId: credential.id, action: "CREDENTIAL_ISSUED" } });
     expect(audit).toHaveLength(1);
-    expect(audit[0].metadataJson).toMatchObject({ blueprintVersion: 2, scoringPolicyVersion: 1, attemptId: attempt, publicShareEnabled: false });
+    expect(audit[0].metadataJson).toMatchObject({ blueprintVersion: reviewedBlueprintVersions.A, scoringPolicyVersion: 1, attemptId: attempt, publicShareEnabled: false });
     expect((await loadCapstoneWorkspace(prisma, id, attempt)).snapshot.result?.credential?.credentialCode).toBe(credential.publicSlug);
   });
 
@@ -1898,7 +1907,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await getPublicCredential(prisma, code)).toBeNull(); expect(await getPublicCredential(prisma, randomUUID())).toBeNull();
     await Promise.all([setCredentialSharing(prisma, code, true), setCredentialSharing(prisma, code, true)]);
     expect(await getPublicCredential(prisma, code)).toEqual({ isDemo: true, displayName: null, credentialCode: code, status: "ACTIVE", issuedAt: credential.issuedAt.toISOString(),
-      track: "GENERALIST", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], blueprintVersion: 2, scoringPolicyVersion: 1 });
+      track: "GENERALIST", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], blueprintVersion: reviewedBlueprintVersions.A, scoringPolicyVersion: 1 });
     await setCredentialSharing(prisma, code, false); expect(await getPublicCredential(prisma, code)).toBeNull();
     await setCredentialSharing(prisma, code, true);
     await expect(changeCredentialStatus(prisma, code, { status: "SUSPENDED", reason: " \n " })).rejects.toThrow();

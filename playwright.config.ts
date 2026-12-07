@@ -29,6 +29,6 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: googleEnabled ? "synthetic-secret" : "",
       AUTH_SECRET: "DEMO - SYNTHETIC browser test secret only at least 32 characters",
       SERPER_API_KEY: "browser-test-only", AUTH_URL: baseURL, AUTH_TRUST_HOST: "true", ENABLE_LIVE_ZDR_GRADING: "false", RATERREADY_BROWSER_TEST: "true",
-      ALLOW_PUBLIC_REGISTRATION: "true", AUTH_EMAIL_MODE: "email", RESEND_API_KEY: "browser-test-only", AUTH_EMAIL_FROM: "test@example.invalid", AUTH_APP_ORIGIN: "http://127.0.0.1:3100" },
+      ALLOW_PUBLIC_REGISTRATION: "true", AUTH_EMAIL_MODE: "email", RESEND_API_KEY: "browser-test-only", AUTH_EMAIL_FROM: "test@example.invalid", AUTH_APP_ORIGIN: baseURL },
   },
 });

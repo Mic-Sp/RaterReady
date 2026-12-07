@@ -59,7 +59,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
       await page.getByRole("link", { name: "Read lesson 1", exact: true }).click();
       const lessons = curriculumLessons.filter((item) => item.level === level.code);
       for (let index = 0; index < lessons.length; index++) {
-        const { competency, content } = lessons[index];
+        const { content } = lessons[index];
         await expect(page.getByRole("heading", { name: content.title, exact: true })).toBeVisible();
         await expectNoFixtureSlugs(page);
         await expect(page.getByRole("region", { name: "Learning objectives" })).toContainText(content.objectives[0]);
@@ -69,17 +69,11 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
         await expect(example).toContainText(content.example.responseA);
         await expect(example).toContainText(content.example.responseB);
         await expect(example.getByRole("heading", { name: "Reason through the comparison" })).toBeHidden();
-        const advancedOptions: Partial<Record<typeof competency, string>> = {
-          G3: "Both unacceptable", G5: "Rubric needs clarification",
-        };
-        const additionalChoice = level.code === "ADVANCED" ? advancedOptions[competency]
-          : undefined;
-        await expect(example.locator('button[aria-pressed="false"]')).toHaveCount(additionalChoice ? 4 : 3);
-        if (additionalChoice) {
-          await example.getByRole("button", { name: additionalChoice, exact: true }).click();
-          await expect(example.getByText("Aligned with rubric", { exact: true })).toBeVisible();
-          for (const paragraph of content.example.reasoning) await expect(example.getByText(paragraph)).toBeVisible();
-        }
+        await expect(example.locator('button[aria-pressed="false"]')).toHaveCount(3);
+        const verdict = content.example.judgment;
+        await example.getByRole("button", { name: verdict === "TIE" ? "Valid Tie" : `Prefer Response ${verdict}`, exact: true }).click();
+        await expect(example.getByText("Aligned with rubric", { exact: true })).toBeVisible();
+        for (const paragraph of content.example.reasoning) await expect(example.getByText(paragraph)).toBeVisible();
         await expect(page.getByRole("link", { name: `Practice Skill ${content.relatedPractice[0].slice(1)}` })).toHaveAttribute("href", `/practice?competency=${content.relatedPractice[0]}&level=${level.code}`);
         await expect(page.getByRole("link", { name: /^Open practice:/ }).first()).toHaveAttribute("href", /^\/practice\/[^?]+$/);
         const previous = page.getByRole("link", { name: /^Previous lesson:/ });

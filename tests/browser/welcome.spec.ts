@@ -71,8 +71,7 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     await expect(result.getByRole("complementary", { name: "Optional computer practice" })).toContainText("It is never required");
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("welcome-foundations-desktop.png"), fullPage: true });
-    await result.getByRole("link", { name: "Try the Workflow Skills Lab", exact: true }).focus();
-    await page.keyboard.press("Enter");
+    await result.getByRole("link", { name: "Try the Workflow Skills Lab", exact: true }).press("Enter");
     await expect(page.getByRole("heading", { name: "Workflow Skills Lab", exact: true })).toBeVisible();
     await page.goto("/welcome");
     await expect(page.getByRole("radio").first()).not.toBeChecked();

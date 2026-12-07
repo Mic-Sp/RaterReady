@@ -41,7 +41,8 @@ export async function readGradingTelemetry(db: PrismaClient) {
   // with saved independent scores, returning counts without case IDs, votes, rationales or prose.
   const [result] = await db.$queryRaw<{ receipts: RecentReceipt[]; agreements: number; disagreements: number }[]>`
     WITH recent AS (
-      SELECT * FROM "AiGradingReceipt" ORDER BY "completedAt" DESC, "id" DESC LIMIT ${receiptLimit}
+      SELECT * FROM "AiGradingReceipt" WHERE "completedAt" <= CURRENT_TIMESTAMP
+      ORDER BY "completedAt" DESC, "id" DESC LIMIT ${receiptLimit}
     ), comparisons AS (
       SELECT (a."rawVoteJson"->'alignment', a."rawVoteJson"->'evidence', a."rawVoteJson"->'clarity') =
         (b."rawVoteJson"->'alignment', b."rawVoteJson"->'evidence', b."rawVoteJson"->'clarity') AS agrees

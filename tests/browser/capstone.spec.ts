@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
-import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
+import { reviewedBlueprintVersions, capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { clearCapstones, setCoverage, signInCapstone as signIn } from "./capstone-fixture";
 import { expectNoFixtureSlugs, expectSyntheticBadges } from "./presentation";
 
@@ -121,7 +121,7 @@ test("a near-deadline historical fixture auto-locks through server refresh and d
     await clearCapstones(db, id);
     await db.candidateProfile.update({ where: { userId: id }, data: { timeMultiplier: 1, onboardingCompletedAt: new Date() } });
     await signIn(page, "demo-marcus");
-    const blueprint = await db.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 1 } }, include: { slots: { include: { pool: { take: 1, include: { scenario: { select: { familyId: true } } } } } } } });
+    const blueprint = await db.capstoneBlueprint.findUniqueOrThrow({ where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: reviewedBlueprintVersions.A } }, include: { slots: { include: { pool: { take: 1, include: { scenario: { select: { familyId: true } } } } } } } });
     // Construct an elapsed-in-progress historical fixture, never shorten an existing immutable deadline.
     const expiresAt = new Date(Date.now() + 10000);
     const startedAt = new Date(expiresAt.getTime() - 3600000);

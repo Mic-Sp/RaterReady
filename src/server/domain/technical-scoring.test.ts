@@ -12,7 +12,7 @@ function scenario(index: number): PracticeScoringScenario {
 
 /** Prose can change freely; all points come from pinned structured judgments, ratings and evidence. */
 function submission(index: number) {
-  return { ...technicalPreviewScenarios[index].answerKeyJson, scenarioId: `technical-${index}`, scenarioVersion: 1, rubricVersion: 1,
+  return { ...technicalPreviewScenarios[index].answerKeyJson, scenarioId: `technical-${index}`, scenarioVersion: technicalPreviewScenarios[index].version, rubricVersion: 1,
     writtenJustification: "DEMO - SYNTHETIC: independently reasoned from the contract and trace." };
 }
 

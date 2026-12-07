@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   try {
     await seedSyntheticData(prisma, passwords);
     console.info(`RaterReady: ${curriculumLessons.length} non-certifying curriculum lessons installed; existing reading progress preserved. Worked examples are DEMO - SYNTHETIC.`);
-    console.info(`DEMO - SYNTHETIC: seed complete (3 accounts, ${practiceBank.length} current Generalist practice scenarios and ${practiceScenarios.length + expandedPracticeScenarios.length} historical versions, ${technicalPreviewScenarios.length} non-credentialing Technical Preview scenarios, ${capstoneScenarios.length} Form A scenarios across 2 blueprint versions, ${formBScenarios.length} Form B retake scenarios, ${2 + curatedOpportunityFixtures.length} curated opportunity listings).`);
+    console.info(`DEMO - SYNTHETIC: seed complete (3 accounts, ${practiceBank.length} current Generalist practice scenarios and ${practiceScenarios.length + expandedPracticeScenarios.length} historical versions, ${technicalPreviewScenarios.length} non-credentialing Technical Preview scenarios, ${capstoneScenarios.length} Form A scenarios, ${formBScenarios.length} Form B retake scenarios, ${2 + curatedOpportunityFixtures.length} curated opportunity listings).`);
   } finally {
     await prisma.$disconnect();
   }

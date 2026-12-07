@@ -9,7 +9,7 @@ function form() {
   return [0, 2, 4, 6, 8, 10].map((index, position) => {
     const fixture = capstoneScenarios[index];
     return { position: position + 1, scenario: { ...fixture, id: `scenario-${index}`, bank: "CAPSTONE", track: "GENERALIST", status: "PUBLISHED", isSyntheticFixture: true,
-      rubric: { ...capstoneRubric, id: "cap-rubric" } }, submission: { scenarioId: `scenario-${index}`, scenarioVersion: 1, rubricVersion: 1, ...fixture.answerKeyJson, writtenJustification: "DEMO - SYNTHETIC: arbitrary independent prose." } };
+      rubric: { ...capstoneRubric, id: "cap-rubric" } }, submission: { scenarioId: `scenario-${index}`, scenarioVersion: fixture.version, rubricVersion: 1, ...fixture.answerKeyJson, writtenJustification: "DEMO - SYNTHETIC: arbitrary independent prose." } };
   });
 }
 

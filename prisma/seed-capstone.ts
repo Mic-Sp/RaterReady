@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { capstoneBlueprint, capstoneRubric, capstoneScenarios, capstoneScoringPolicy, capstoneSlots, formBScenarios, originalExamFamilyCodes } from "./capstone-fixtures";
+import { capstoneBlueprint, capstoneRubric, capstoneScenarios, capstoneScoringPolicy, capstoneSlots, formBScenarios, reviewedBlueprintVersions } from "./capstone-fixtures";
 import { DEMO_LABEL, fixtureDate } from "./fixtures";
 
 /** Additive transaction-local seed: publish a complete definition once, then preserve all pinned content and attempts on reruns. */
@@ -24,7 +24,7 @@ export async function seedCapstone(tx: Prisma.TransactionClient): Promise<void> 
   const formAFamilies = new Set(capstoneScenarios.map((item) => item.familyCode));
   const formBFamilies = new Set(formBScenarios.map((item) => item.familyCode));
   for (const [form, version, families] of [
-    ["A", 1, originalExamFamilyCodes], ["A", 2, formAFamilies], ["B", 1, formBFamilies],
+    ["A", reviewedBlueprintVersions.A, formAFamilies], ["B", reviewedBlueprintVersions.B, formBFamilies],
   ] as const) {
     const members = seeded.filter((item) => families.has(item.familyCode));
     const blueprint = await tx.capstoneBlueprint.upsert({ where: { code_form_version: { code: capstoneBlueprint.code, form, version } },
@@ -41,13 +41,10 @@ export async function seedCapstone(tx: Prisma.TransactionClient): Promise<void> 
       }
       await tx.capstoneBlueprint.update({ where: { id: blueprint.id }, data: { status: "PUBLISHED", publishedAt: fixtureDate } });
     }
+    await tx.auditEvent.createMany({ data: [{
+      eventKey: `generalist-capstone-form-${form.toLowerCase()}-v${version}`, action: "SYNTHETIC_CAPSTONE_BLUEPRINT_INSTALLED",
+      targetType: "SEED_VERSION", targetId: `generalist-capstone-form-${form.toLowerCase()}-v${version}`,
+      metadataJson: { demoLabel: DEMO_LABEL, scenarioCount: members.length, slotCount: 6, writtenPromptCount: 3, scoringPolicyVersion: policy.version },
+    }], skipDuplicates: true });
   }
-  await tx.auditEvent.createMany({ data: [{ eventKey: "stage-a-capstone-blueprint-v1", action: "SYNTHETIC_CAPSTONE_BLUEPRINT_INSTALLED",
-    targetType: "SEED_VERSION", targetId: "stage-a-capstone-v1", metadataJson: { demoLabel: DEMO_LABEL, scenarioCount: originalExamFamilyCodes.size, slotCount: 6, writtenPromptCount: 3, scoringPolicyVersion: policy.version } }], skipDuplicates: true });
-  await tx.auditEvent.createMany({ data: [{ eventKey: "generalist-capstone-blueprint-v2", action: "SYNTHETIC_CAPSTONE_BLUEPRINT_INSTALLED",
-    targetType: "SEED_VERSION", targetId: "generalist-capstone-v2", metadataJson: { demoLabel: DEMO_LABEL, scenarioCount: formAFamilies.size,
-      slotCount: 6, writtenPromptCount: 3, scoringPolicyVersion: policy.version } }], skipDuplicates: true });
-  await tx.auditEvent.createMany({ data: [{ eventKey: "generalist-capstone-form-b-v1", action: "SYNTHETIC_CAPSTONE_BLUEPRINT_INSTALLED",
-    targetType: "SEED_VERSION", targetId: "generalist-capstone-form-b-v1", metadataJson: { demoLabel: DEMO_LABEL, scenarioCount: formBFamilies.size,
-      slotCount: 6, writtenPromptCount: 3, scoringPolicyVersion: policy.version } }], skipDuplicates: true });
 }

@@ -1,6 +1,6 @@
 import { skillLabel } from "../../lib/skill-labels";
 import { IconHeading, competencyIcon } from "../components/icon-badge";
-import { workedComparisonJudgments } from "../../lib/curriculum";
+import { legacyWorkedComparisonJudgments } from "../../lib/curriculum";
 import { WorkedComparisonCheck } from "./worked-comparison-check";
 import Link from "next/link";
 import type { getCurriculumLessons } from "../../server/learning/service";
@@ -24,7 +24,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
   const next = lessons[index + 1];
   const level = learningLevels.find((item) => item.code === lesson.level)!;
   const example = lesson.example;
-  const judgment = workedComparisonJudgments[lesson.level][lesson.competency];
+  const judgment = example.judgment ?? legacyWorkedComparisonJudgments[lesson.level][lesson.competency];
   const [primarySkill, ...otherSkills] = lesson.relatedPractice;
   const catalog = `/learn?level=${lesson.level}`;
 

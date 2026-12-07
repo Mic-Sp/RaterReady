@@ -35,7 +35,7 @@ const definitions = [
   {
     family: "comprehension", title: "Code comprehension: trace a positive sum", level: LearningLevel.FOUNDATIONS,
     competencies: [Competency.G2, Competency.G3], source: "demo-positive-sum-trace",
-    prompt: "Explain the return value of positiveSum([2, -1, 4]). Inputs are finite integers. The task is to explain the supplied function, not replace it. Compare the correctness and completeness of the explanations.",
+    prompt: "Explain what the supplied function returns for the input [2, -1, 4]. Inputs are finite integers. The task is to explain the supplied function, not replace it. Compare the correctness and completeness of the explanations.",
     a: "function positiveSum(values) {\n  let total = 0;\n  for (const value of values) {\n    if (value > 0) total += value;\n  }\n  return total;\n}\n// Explanation: It counts the positive items, so it returns 2.",
     b: "function positiveSum(values) {\n  let total = 0;\n  for (const value of values) {\n    if (value > 0) total += value;\n  }\n  return total;\n}\n// Explanation: It adds positive values: 2 + 4 = 6; -1 is skipped.",
     evidence: "Contract: explain the given function on [2, -1, 4]. Hand trace: total starts at 0, becomes 2, stays 2, then becomes 6. The code adds each positive value; it does not increment a count by one.",
@@ -55,10 +55,10 @@ const definitions = [
   {
     family: "instruction-compliance", title: "Instruction compliance: preserve the input array", level: LearningLevel.INTERMEDIATE,
     competencies: [Competency.G1, Competency.G2], source: "demo-sort-copy-trace",
-    prompt: "Return integers in ascending order without changing the caller's input array. Inputs are arrays of finite integers. Compare both solutions, including the caller-visible state after sortedCopy([3, 1]).",
+    prompt: "Return integers in ascending order without changing the caller's input array. Inputs are arrays of finite integers. Compare both solutions, including the state of the original array after sorting [3, 1].",
     a: "function sortedCopy(values) {\n  return values.sort((a, b) => a - b);\n}\n// Explanation: This returns [1, 3] and leaves the original unchanged.",
     b: "function sortedCopy(values) {\n  return [...values].sort((a, b) => a - b);\n}\n// Explanation: Sort a new array; return [1, 3] and leave the input [3, 1].",
-    evidence: "Contract: sorted return value AND unchanged input. Supplied operation rule: Array.sort rearranges its receiver; [...values] creates a separate array here. Trace from input [3, 1]: A returns [1, 3] but input becomes [1, 3]; B returns [1, 3] while input remains [3, 1].",
+    evidence: "Contract: sorted return value AND unchanged input. Supplied operation rule: Sorting rearranges the array it acts on. Copying the values into a new array before sorting leaves the original unchanged. Trace from input [3, 1]: A returns [1, 3] but input becomes [1, 3]; B returns [1, 3] while input remains [3, 1].",
     primary: key("B_BETTER", "B_ONLY", "B_ONLY", "B_ONLY", "demo-sort-copy-trace"),
     explanation: "Both return the sorted values, but the contract includes observable input state. B copies before sorting, preserving the input. A mutates the caller's array and its explanation falsely denies that mutation. A correct return value alone does not satisfy the full requirement.",
   },
@@ -85,7 +85,7 @@ const definitions = [
   {
     family: "evaluation-justification", title: "Justify a technical verdict with test evidence", level: LearningLevel.ADVANCED,
     competencies: [Competency.G3, Competency.G6], source: "demo-first-reading-trace",
-    prompt: "Review the two evaluations of firstReading. The function must return the first element of a finite-integer array, or null for an empty array. Prefer the evaluation that supports its verdict with the supplied tests and identifies a case those tests leave unverified.",
+    prompt: "Review the two explanations of the supplied function. The function must return the first element of a finite-integer array, or null for an empty array. Prefer the evaluation that supports its verdict with the supplied tests and identifies a case those tests leave unverified.",
     a: "function firstReading(values) {\n  return values[0];\n}\n// Review: [0, 9] returns 0 as required. This proves the function meets the contract for every input, including an empty array.",
     b: "function firstReading(values) {\n  return values[0];\n}\n// Review: [0, 9] passes, but [] returns undefined instead of null, so the function fails the contract. The supplied tests do not cover negative first readings.",
     evidence: "Contract: return the first element, or null for an empty array. Test record: [0, 9] expected 0 and returned 0; [] expected null and returned undefined. The record contains no array with a negative first element.",
@@ -96,7 +96,7 @@ const definitions = [
 
 /** Pinned exercises use legacy schema tags. The Preview assigns public competencies by family. */
 export const technicalPreviewScenarios = definitions.map((item) => ({
-  familyCode: `demo-technical-${item.family}`, version: 1, title: `${demo}: ${item.title}`,
+  familyCode: `demo-technical-${item.family}`, version: ["comprehension", "instruction-compliance", "evaluation-justification"].includes(item.family) ? 2 : 1, title: `${demo}: ${item.title}`,
   difficulty: item.level, competencies: item.competencies,
   prompt: `${demo}: ${item.prompt}`, responseA: `// ${demo}: simulated AI code/text output\n${item.a}`,
   responseB: `// ${demo}: simulated AI code/text output\n${item.b}`,

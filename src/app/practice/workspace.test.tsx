@@ -25,7 +25,7 @@ function workspace(index = 0, track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENER
   const metadata = track === "TECHNICAL_PREVIEW"
     ? { track, competencies: [technicalPreviewCompetencies.find(({ familyCode }) => familyCode === fixture.familyCode)!] as const }
     : { track, competencies: fixture.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })) };
-  return { draft: null, result: undefined, scenario: { id: `practice-${index}`, familyId: "family", version: 1,
+  return { draft: null, result: undefined, scenario: { id: `practice-${index}`, familyId: "family", version: fixture.version,
     title: fixture.title, difficulty: fixture.difficulty, ...metadata,
     demoLabel: "DEMO - SYNTHETIC", prompt: fixture.prompt, responseA: fixture.responseA, responseB: fixture.responseB, evidence: labelEvidenceSources(fixture.evidenceJson.sources),
     rubric: { ...rubric.criteriaJson, id: "rubric", title: assessmentRubricTitles[track], version: rubric.version,
@@ -37,7 +37,7 @@ function workspace(index = 0, track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENER
 function submitted(index = 0, judgment: "A_BETTER" | "B_BETTER" | "TIE" = "B_BETTER", track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENERALIST") {
   const fixture = track === "TECHNICAL_PREVIEW" ? technicalPreviewScenarios[index] : expandedPracticeScenarios[index];
   const rubric = track === "TECHNICAL_PREVIEW" ? technicalRubric : practiceRubric;
-  const pins = { scenarioId: `practice-${index}`, scenarioVersion: 1, rubricVersion: rubric.version };
+  const pins = { scenarioId: `practice-${index}`, scenarioVersion: fixture.version, rubricVersion: rubric.version };
   const parsed = practiceSubmissionSchema.parse({ ...pins,
     ...fixture.answerKeyJson, judgment, writtenJustification: "DEMO - SYNTHETIC: my submitted reasoning." });
   const values = { judgment: parsed.judgment, rubricSelections: parsed.rubricSelections, verifiedSourceIds: parsed.verifiedSourceIds, writtenJustification: parsed.writtenJustification! };

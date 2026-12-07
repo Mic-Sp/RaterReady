@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { capstoneBlueprint } from "../../prisma/capstone-fixtures";
+import { reviewedBlueprintVersions, capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { testPasswords } from "../../prisma/test-helpers";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { expectNoFixtureSlugs, expectSyntheticLayoutInThemes } from "./presentation";
@@ -18,7 +18,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await setCoverage(db, candidateId, false);
     await db.candidateProfile.update({ where: { userId: candidateId }, data: { onboardingCompletedAt: new Date(), timeMultiplier: 1 } });
     const blueprint = await db.capstoneBlueprint.findUniqueOrThrow({
-      where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: 2 } },
+      where: { code_form_version: { code: capstoneBlueprint.code, form: "A", version: reviewedBlueprintVersions.A } },
     });
     // An old, pre-submission-key fixture places the learner just past the established cooldown.
     const finalizedAt = new Date(Date.now() - 49 * 3600000);

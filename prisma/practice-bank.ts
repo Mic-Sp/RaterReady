@@ -76,11 +76,11 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-hold-message",
-    version: 1,
+    version: 2,
     competency: "G2",
     difficulty: "INTERMEDIATE",
     title: "Give an actionable pickup message",
-    prompt: "Leave a voicemail about a held repair part.\n\nInclude the counter, deadline and next step after the deadline. Keep the message to two sentences.",
+    prompt: "Leave a voicemail about a held repair part.\n\nInclude the counter, deadline and what the customer can do after the deadline. Keep the message to two sentences.",
     source: "Counter sheet: part P17 held at east counter until Thursday 16:00. After deadline staff return it to stock; customers may place a new hold if stock remains.",
     a: "Your part is at the east counter until Thursday at 16:00. After that, the hold ends and the part returns to stock.",
     b: "Pick up your part at the east counter by Thursday at 16:00. After that it returns to stock, and you can request a new hold if it is available.",

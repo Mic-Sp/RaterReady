@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { curriculumLessons } from "./curriculum-lessons";
-import { curriculumContentSchema, workedComparisonJudgments } from "../src/lib/curriculum";
+import { curriculumContentSchema } from "../src/lib/curriculum";
 import { learningLevels, practiceLessonSlots } from "../src/lib/learning-content";
 
 describe("substantive non-certifying curriculum", () => {
@@ -12,11 +12,9 @@ describe("substantive non-certifying curriculum", () => {
     }
   });
 
-  it.each(curriculumLessons)("maps $level/$competency to a public worked-comparison judgment", ({ level, competency }) => {
-    const judgment = workedComparisonJudgments[level][competency];
-    if (level === "ADVANCED" && competency === "G3") expect(judgment).toBe("BOTH_UNACCEPTABLE");
-    else if (level === "ADVANCED" && competency === "G5") expect(judgment).toBe("NEEDS_CLARIFICATION");
-    else expect(["A", "B", "TIE"]).toContain(judgment);
+  it.each(curriculumLessons)("maps $level/$competency to a public worked-comparison judgment", ({ content }) => {
+    const judgment = content.example.judgment;
+    expect(["A", "B", "TIE"]).toContain(judgment);
   });
 
   it("routes current practice references to relevant instruction without reassigning legacy completion keys", () => {
