@@ -32,6 +32,11 @@ const notices: Record<string, string> = {
   "diagnostic-skipped": "Skills check skipped. Your learning level and completed lessons are unchanged.",
 };
 
+const optionalExplorations = [
+  { id: "workflow-lab", href: "/workflow-lab", title: "Workflow Skills Lab", description: "Set up your workspace for independent evaluation." },
+  { id: "technical-preview", href: "/technical-preview", title: "Technical Preview", description: "Review code and explain what the evidence supports." },
+] as const;
+
 /** Present saved reading, practice and exam progress without treating suggestions as prerequisites. */
 export function LearningDashboard({ user, profile, notice, readingSummary, continuation, activeDraft, readiness, credentials = [], opportunities }: {
   user: AuthIdentity;
@@ -134,7 +139,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <Link href="/onboarding" className="inline-link">Revisit starting options</Link>
         <Link href="/welcome" className="inline-link">Revisit the welcome check-in</Link>
       </section>
-      <section className="learning-section readiness-card" aria-labelledby="readiness-heading">
+      <section className="learning-section readiness-card dashboard-action-card" aria-labelledby="readiness-heading">
         <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam readiness</IconHeading>
         <p className="track-subtitle">{trackSubtitles.exam}</p>
         <p>{readiness && <>{examFormLabels[readiness.form]} · </>}<strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examReadinessLabels[readiness.kind] : "Not yet assessed"}</strong></p>
@@ -144,28 +149,32 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
           <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View Form A feedback</Link></p>}
         <RetakePractice remediation={readiness?.remediation ?? null} />
         {readiness?.kind === "COOLDOWN" && readiness.cooldownUntil && <p>Your waiting period ends <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
-        <Link href="/capstone" className="secondary-button button-link">View exam readiness</Link>
+        <div className="dashboard-card-action"><Link href="/capstone" className="secondary-button button-link">View exam readiness</Link></div>
       </section>
-      <section className="learning-section" aria-labelledby="opportunity-access-heading">
+      <section className="learning-section dashboard-action-card" aria-labelledby="opportunity-access-heading">
         <IconHeading as="h2" id="opportunity-access-heading" corner icon="opportunity" tone={opportunities?.unlocked ? "emerald" : "slate"}>Remote opportunity access</IconHeading>
         <p><strong>{opportunities?.unlocked ? "Your opportunity queue is open" : examPassed ? "You passed the exam" : "Opportunities unlock after you pass the exam"}</strong></p>
         <progress max={2} value={opportunities?.unlocked ? 2 : examPassed ? 1 : 0} aria-label="Progress toward opportunity access" />
         <p>{opportunities?.unlocked ? "Browse curated listings. Each listing explains how to apply and what to expect." : examPassed ? "An active credential is the last step to access the queue." : "Pass the Generalist Qualification Exam and earn an active credential to access the queue."}</p>
-        <Link href="/opportunities" className="inline-link">Check curated opportunity queue</Link>
+        <div className="dashboard-card-action"><Link href="/opportunities" className="secondary-button button-link">Check curated opportunity queue</Link></div>
       </section>
       {credentials.length > 0 && <div className="dashboard-wide"><CandidateCredentials records={credentials} compact /></div>}
-      <section className="learning-section" aria-labelledby="diagnostic-status-heading">
-        <h2 id="diagnostic-status-heading">Optional skills diagnostic</h2>
+      <section className="learning-section dashboard-action-card" aria-labelledby="diagnostic-status-heading">
+        <IconHeading as="h2" id="diagnostic-status-heading" corner icon="rubric" tone="indigo">Optional skills diagnostic</IconHeading>
         <p>{({ NOT_STARTED: "Not started", IN_PROGRESS: "In progress", SKIPPED: "Skipped", COMPLETED: "Completed · advisory only" })[profile.diagnosticStatus]}. Use this untimed check to find a learning level that feels right.</p>
-        <form action={beginSkillsCheck}><button className="secondary-button" type="submit">{profile.diagnosticStatus === "COMPLETED" ? "View advisory feedback" : profile.diagnosticStatus === "IN_PROGRESS" ? "Resume optional skills check" : "Take the optional skills check"}</button></form>
+        <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{profile.diagnosticStatus === "COMPLETED" ? "View advisory feedback" : profile.diagnosticStatus === "IN_PROGRESS" ? "Resume optional skills check" : "Take the optional skills check"}</button></form>
       </section>
       <section className="learning-section" aria-labelledby="optional-heading">
-        <h2 id="optional-heading">Optional explorations</h2>
-        <ul><li><Link href="/workflow-lab">Workflow Skills Lab</Link> · Set up your workspace</li>
-          <li>
-            <h3><Link href="/technical-preview">Technical Preview</Link></h3>
-            <p className="track-subtitle">{trackSubtitles.technical}</p>
-          </li></ul>
+        <IconHeading as="h2" id="optional-heading" corner icon="practice" tone="slate">Optional explorations</IconHeading>
+        <ul className="dashboard-exploration-list" role="list">
+          {optionalExplorations.map(({ id, href, title, description }) => <li key={id} className="dashboard-exploration-row">
+            <Link className="dashboard-exploration-link" href={href} aria-describedby={`dashboard-${id}-description`}>
+              {title}
+              <span className="dashboard-exploration-arrow" aria-hidden="true">→</span>
+            </Link>
+            <p id={`dashboard-${id}-description`}>{description}</p>
+          </li>)}
+        </ul>
       </section>
     </div>
 

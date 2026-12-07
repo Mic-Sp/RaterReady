@@ -94,8 +94,51 @@ test("learner routes share one header and card frame at desktop and mobile text 
               await expect(page.getByRole("heading", { level: 1 }).locator("svg.icon-badge[aria-hidden=true][focusable=false]")).toBeVisible();
             }
             if (path === "/dashboard") {
-              await expect(page.locator(".track-subtitle")).toHaveCount(3);
-              await expect(page.locator(".icon-heading-corner > .icon-badge")).toHaveCount(3);
+              await expect(page.locator(".track-subtitle")).toHaveCount(2);
+              await expect(page.locator(".icon-heading-corner > .icon-badge")).toHaveCount(5);
+              const diagnostic = page.getByRole("region", { name: "Optional skills diagnostic" });
+              const explorations = page.getByRole("region", { name: "Optional explorations" });
+              for (const card of [diagnostic, explorations]) {
+                await expect(card.getByRole("heading", { level: 2 }).locator(".icon-badge[aria-hidden=true][focusable=false]")).toBeVisible();
+              }
+              const diagnosticAction = diagnostic.getByRole("button", { name: /^(View advisory feedback|Resume optional skills check|Take the optional skills check)$/ });
+              const lab = explorations.getByRole("link", { name: "Workflow Skills Lab", exact: true });
+              const preview = explorations.getByRole("link", { name: "Technical Preview", exact: true });
+              await expect(lab).toHaveAttribute("href", "/workflow-lab");
+              await expect(preview).toHaveAttribute("href", "/technical-preview");
+              await expect(lab).toHaveAccessibleDescription("Set up your workspace for independent evaluation.");
+              await expect(preview).toHaveAccessibleDescription("Review code and explain what the evidence supports.");
+              const exam = page.getByRole("region", { name: "Generalist Qualification Exam readiness" });
+              const opportunity = page.getByRole("region", { name: "Remote opportunity access" });
+              const examAction = exam.getByRole("link", { name: "View exam readiness", exact: true });
+              const opportunityAction = opportunity.getByRole("link", { name: "Check curated opportunity queue", exact: true });
+              await expect(opportunityAction).toHaveAttribute("href", "/opportunities");
+              for (const action of [diagnosticAction, examAction, opportunityAction]) {
+                await expect(action).toHaveClass(/secondary-button/);
+                expect(await action.evaluate(button => {
+                  const footer = button.parentElement!;
+                  const card = footer.parentElement!;
+                  const cardStyle = getComputedStyle(card);
+                  const cardBottom = card.getBoundingClientRect().bottom - parseFloat(cardStyle.paddingBottom) - parseFloat(cardStyle.borderBottomWidth);
+                  return Math.abs(footer.getBoundingClientRect().width - button.getBoundingClientRect().width) < 1
+                    && Math.abs(cardBottom - button.getBoundingClientRect().bottom) < 1;
+                })).toBe(true);
+              }
+              if (width === 1440) {
+                const examBox = (await examAction.boundingBox())!;
+                const opportunityBox = (await opportunityAction.boundingBox())!;
+                expect(examBox.y + examBox.height).toBeCloseTo(opportunityBox.y + opportunityBox.height, 0);
+              }
+              await examAction.focus();
+              await page.keyboard.press("Tab");
+              await expect(opportunityAction).toBeFocused();
+              await expect(opportunityAction).toHaveCSS("outline-width", "3px");
+              await diagnosticAction.focus();
+              await page.keyboard.press("Tab");
+              await expect(lab).toBeFocused();
+              expect(await lab.evaluate(link => getComputedStyle(link, "::after").outlineWidth)).toBe("3px");
+              await page.keyboard.press("Tab");
+              await expect(preview).toBeFocused();
               await expect(page.locator(".competency-grid .competency-tag .icon-badge")).toHaveCount(6);
             }
             if (path === "/technical-preview") await expect(page.locator(".practice-catalog .competency-tag .icon-badge")).toHaveCount(6);
