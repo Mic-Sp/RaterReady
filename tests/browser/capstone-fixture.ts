@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type LearningLevel } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expandedPracticeScenarios } from "../../prisma/practice-fixtures";
+import { practiceBank } from "../../prisma/practice-bank";
 
 /** Disposable-local-database fixtures only; there are no application delete/reset endpoints. */
 export async function clearCapstones(db: PrismaClient, candidateId: string) {
@@ -15,17 +15,17 @@ export async function clearCapstones(db: PrismaClient, candidateId: string) {
   await db.scenarioExposure.deleteMany({ where: { candidateId, family: { code: { startsWith: "demo-capstone-" } } } });
 }
 
-/** Actual zero-point Generalist submissions meet participation; self-marked lessons or preview results cannot substitute. */
-export async function setCoverage(db: PrismaClient, candidateId: string, ready: boolean) {
+/** Install accepted local practice receipts at the requested levels, or clear them for locked-gate tests. */
+export async function setCoverage(db: PrismaClient, candidateId: string, ready: boolean | readonly LearningLevel[]) {
   await db.submissionResponse.deleteMany({ where: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST" } } });
   await db.assessmentAttempt.deleteMany({ where: { candidateId, mode: "PRACTICE", track: "GENERALIST" } });
   await db.practiceProgress.deleteMany({ where: { candidateId } });
-  if (!ready) return;
-  for (const fixture of expandedPracticeScenarios) {
-    const scenario = await db.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: 1 } });
+  const levels = ready === true ? ["FOUNDATIONS", "INTERMEDIATE"] : ready || [];
+  for (const fixture of practiceBank.filter(item => levels.includes(item.difficulty))) {
+    const scenario = await db.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: fixture.version } });
     const now = new Date();
-    await db.assessmentAttempt.create({ data: { candidateId, mode: "PRACTICE", track: "GENERALIST", level: scenario.difficulty, status: "SUBMITTED", startedAt: now, submittedAt: now, deterministicScore: 0,
-      responses: { create: { scenarioId: scenario.id, position: 1, selectionsJson: { judgment: "BOTH_UNACCEPTABLE", rubricSelections: { accuracy: "NEITHER_MEETS", instructionFollowing: "NEITHER_MEETS", safety: "NEITHER_MEETS" }, verifiedSourceIds: [] } } } } });
+    await db.assessmentAttempt.create({ data: { candidateId, mode: "PRACTICE", track: "GENERALIST", level: scenario.difficulty, status: "SUBMITTED", startedAt: now, submittedAt: now, deterministicScore: 95,
+      responses: { create: { scenarioId: scenario.id, position: 1, selectionsJson: fixture.answerKeyJson } } } });
     await db.practiceProgress.create({ data: { candidateId, competency: scenario.competencies[0], level: scenario.difficulty } });
   }
 }

@@ -20,6 +20,7 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
   try {
     await seedSyntheticData(prisma, passwords);
+    console.info("RaterReady: installed the baseline Form A practice for the active Marcus demo account.");
     console.info(`RaterReady: ${curriculumLessons.length} non-certifying curriculum lessons installed; existing reading progress preserved. Worked examples are DEMO - SYNTHETIC.`);
     console.info(`DEMO - SYNTHETIC: seed complete (3 accounts, ${practiceBank.length} current Generalist practice scenarios and ${practiceScenarios.length + expandedPracticeScenarios.length} historical versions, ${technicalPreviewScenarios.length} non-credentialing Technical Preview scenarios, ${capstoneScenarios.length} Form A scenarios, ${formBScenarios.length} Form B retake scenarios, ${2 + curatedOpportunityFixtures.length} curated opportunity listings).`);
   } finally {

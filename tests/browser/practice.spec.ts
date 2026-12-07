@@ -1,3 +1,4 @@
+import { setCoverage } from "./capstone-fixture";
 import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
@@ -81,7 +82,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     const learner = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
     await db.candidateProfile.update({ where: { userId: learner.id }, data: { onboardingCompletedAt: new Date(), selectedLevel: "ADVANCED" } });
     await db.practiceDraft.deleteMany({ where: { candidateId: learner.id } });
-    await db.practiceProgress.deleteMany({ where: { candidateId: learner.id } });
+    await setCoverage(db, learner.id, false);
     const lessonBefore = await db.moduleProgress.findMany({ where: { candidateId: learner.id }, orderBy: { id: "asc" } });
     const scenario = await db.scenario.findFirstOrThrow({ where: { family: { code: "demo-generalist-g6" }, bank: "PRACTICE", version: 2 } });
     const attemptsBefore = await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } });

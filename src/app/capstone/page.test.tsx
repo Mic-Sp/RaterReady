@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { generalistCompetencyOrder } from "../../lib/generalist-competencies";
 import CapstoneReadinessPage from "./page";
 import type { CapstoneReadiness } from "../../server/capstone/service";
 
@@ -16,7 +17,9 @@ vi.mock("../components/account-link-forms", () => ({ VerificationRequestForm: ()
 
 const base: CapstoneReadiness = {
   form: "A", remediation: null, earlierFormA: null, kind: "MISSING_PRACTICE", serverNow: "2026-11-20T12:00:00.000Z", timeMultiplier: 1.5, grantedSeconds: 5400,
-  practiced: [], missingPractice: ["G1", "G2", "G3", "G4", "G5", "G6"], practiceSubmissionCounts: { G1: 0, G2: 0, G3: 0, G4: 0, G5: 0, G6: 0 },
+  practice: { placement: null, accelerated: false, total: 18, practiced: 0, required: 12, completed: 0,
+    missing: generalistCompetencyOrder.flatMap(competency => (["FOUNDATIONS", "INTERMEDIATE"] as const).map(level => ({ competency, level }))) },
+  practiceSubmissionCounts: { G1: 0, G2: 0, G3: 0, G4: 0, G5: 0, G6: 0 },
   remainingForms: 2, cooldownUntil: null, attempt: null, lastExpiredAt: null,
   blueprint: { id: "blueprint", version: 1, baseDurationSeconds: 3600, retakeCooldownHours: 48,
     requireGeneralistPractice: true, questionCount: 6, writtenPromptCount: 3, independentWorkPolicyVersion: "independent-work-v1",
@@ -24,7 +27,7 @@ const base: CapstoneReadiness = {
     scoringPolicy: { version: 1, passingThreshold: 85, judgment: 40, rubric: 30, verification: 25, written: 5 } },
 };
 const ready: CapstoneReadiness = {
-  ...base, kind: "READY", practiced: ["G1", "G2", "G3", "G4", "G5", "G6"], missingPractice: [],
+  ...base, kind: "READY", practice: { ...base.practice, practiced: 12, completed: 12, missing: [] },
   practiceSubmissionCounts: { G1: 2, G2: 1, G3: 2, G4: 2, G5: 1, G6: 2 },
 };
 
@@ -64,10 +67,10 @@ describe("Generalist Qualification Exam readiness page", () => {
     expect(screen.getByText(/^Your time limit:/).textContent).toBe("Your time limit: 90 minutes.");
     const readiness = within(screen.getByRole("region", { name: "Before you start" }));
     expect(container.querySelectorAll(".exam-checklist > li")).toHaveLength(3);
-    expect(readiness.getByText("0 of 6 areas practiced")).toBeDefined();
-    expect(readiness.getByText(/6 to go/)).toBeDefined();
-    expect(readiness.getByRole("link", { name: "How ready am I?" }).getAttribute("href")).toBe("/practice?competency=G1");
-    expect(readiness.getByRole("heading", { name: "Finish practicing all six areas" })).toBeDefined();
+    expect(readiness.getByText("0 of 18 scenarios practiced")).toBeDefined();
+    expect(readiness.getByText(/0 of 12 required/)).toBeDefined();
+    expect(readiness.getByRole("link", { name: "Practice Skill 1" }).getAttribute("href")).toBe("/practice?competency=G1&level=FOUNDATIONS");
+    expect(readiness.getByRole("heading", { name: "Complete the required practice" })).toBeDefined();
     expect((readiness.getByRole("button", { name: "Start Qualification Exam" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText("PRIVATE_MESSAGE")).toBeNull();
     expect(container.querySelector('[role="progressbar"], .threshold-track')).toBeNull();
@@ -100,8 +103,8 @@ describe("Generalist Qualification Exam readiness page", () => {
     const consent = screen.getByRole<HTMLInputElement>("checkbox", { name: /I have read and will follow/ });
     const browserUser = userEvent.setup();
     expect(screen.getByRole("heading", { name: "You're eligible to start" })).toBeDefined();
-    expect(screen.getByText("6 of 6 areas practiced")).toBeDefined();
-    expect(screen.getByRole("link", { name: "How ready am I?" }).getAttribute("href")).toBe("/practice?competency=G2");
+    expect(screen.getByText("12 of 18 scenarios practiced")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Browse Generalist practice" }).getAttribute("href")).toBe("/practice");
     expect(screen.getByText("Skill 5 · Safety & Policy Awareness").parentElement?.textContent).toContain("1 submission");
     expect(start.previousElementSibling).toBe(screen.getByText(/timer starts immediately and cannot be paused/).parentElement);
     expect(start.disabled).toBe(true);

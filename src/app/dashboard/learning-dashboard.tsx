@@ -8,6 +8,7 @@ import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import Link from "next/link";
 import type { AuthIdentity } from "../../server/auth/accounts";
 import type { getLearningSnapshot } from "../../server/learning/service";
+import { PracticeReadiness } from "../capstone/practice-readiness";
 import type { CapstoneReadiness } from "../../server/capstone/service";
 import type { getCandidateOpportunities } from "../../server/opportunities/service";
 import type { CandidateCredential } from "../../lib/credential-content";
@@ -151,12 +152,12 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam readiness</IconHeading>
         <p className="track-subtitle">{trackSubtitles.exam}</p>
         <p>{readiness && <>{examFormLabels[readiness.form]} · </>}<strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examStatus[readiness.kind] : "Not yet assessed"}</strong></p>
+        {readiness?.practice && <PracticeReadiness view={readiness} />}
         {readiness?.latestFinalized && <p>{examFormLabels[readiness.latestFinalized.form]} · Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View score and feedback</Link></p>}
         {readiness?.earlierFormA && <p>Earlier Form A score · {readiness.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
           <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View Form A feedback</Link></p>}
         <RetakePractice remediation={readiness?.remediation ?? null} />
         {readiness?.kind === "COOLDOWN" && readiness.cooldownUntil && <p>Your waiting period ends <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
-        {readiness?.form !== "B" && <p>{continuation.kind === "exam" ? "Review the practice and timing requirements before starting." : "The guided path recommends the exam after Advanced lessons and practice."}</p>}
         <Link href="/capstone" className="secondary-button button-link">View exam readiness</Link>
       </section>
       <section className="learning-section" aria-labelledby="opportunity-access-heading">

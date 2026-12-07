@@ -17,7 +17,9 @@ function lockedJourney(readiness: CapstoneReadiness, waitingForCredential: boole
   if (readiness.kind === "AWAITING_REVIEW") return { step: 2, detail: "Your submission is in review. You can check its status on the exam page.", action: "Check my exam status" };
   if (readiness.kind === "ACTIVE") return { step: 1, detail: "Your exam is in progress. Resume it from the exam page.", action: "Check my exam status" };
   if (readiness.kind === "COOLDOWN" || readiness.latestFinalized) return { step: 1, detail: "A passing exam result of 85% or higher opens the queue. Check your exam status for your result or next attempt.", action: "Check my exam status" };
-  if (readiness.missingPractice.length) return { step: 0, detail: `${readiness.practiced.length} of ${readiness.practiced.length + readiness.missingPractice.length} practice areas complete. Finish practicing all six areas to prepare for the exam.`, action: "Go to the Qualification Exam" };
+  if (readiness.kind === "MISSING_PRACTICE") return { step: 0,
+    detail: `${readiness.practice.completed} of ${readiness.practice.required} required practice completions for Form A. Check exam readiness for your practice path.`,
+    action: "Go to the Qualification Exam" };
   return { step: 1, detail: "The queue opens after owner review confirms a passing exam result of 85% or higher.", action: "Go to the Qualification Exam" };
 }
 

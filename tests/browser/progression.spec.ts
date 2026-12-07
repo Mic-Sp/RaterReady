@@ -100,7 +100,8 @@ test("Generalist and Technical practice progress in competency order and only Ad
         // Access and eligibility at the direct exam route remain independent of guidance.
         await page.goto("/capstone");
         await expect(page.getByRole("heading", { name: "Generalist Qualification Exam", exact: true })).toBeVisible();
-        await expect(page.getByRole("heading", { name: "You're eligible to start", exact: true })).toBeVisible();
+        await expect(page.getByText(`${(index + 1) * 6} of 18 scenarios practiced`, { exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: index === 0 ? "Complete the required practice" : "You're eligible to start", exact: true })).toBeVisible();
         await page.goto(lastPractice);
         await resultNext.getByRole("button", { name: `Continue to ${upcoming.title}` }).press("Enter");
         await expect(page).toHaveURL(`/learn?level=${upcoming.code}`);

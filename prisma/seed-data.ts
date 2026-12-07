@@ -7,6 +7,7 @@ import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
 import { seedCapstone } from "./seed-capstone";
 import { curatedOpportunityFixtures } from "./opportunity-fixtures";
+import { seedDemoPractice } from "./seed-demo-practice";
 import { seedCurriculum } from "./seed-curriculum";
 
 /**
@@ -17,6 +18,7 @@ import { seedCurriculum } from "./seed-curriculum";
 export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPasswords): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await seedCurriculum(tx);
+    let demoCandidateId: string | undefined;
     for (const account of demoAccounts) {
       const existing = await tx.user.findUnique({ where: { accountCode: account.accountCode } });
       if (existing && !existing.isSyntheticFixture) {
@@ -24,6 +26,10 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
       }
 
       if (existing?.deletedAt) continue;
+      // Match the exam's profile-before-user lock order for the demo account receiving practice fixtures.
+      if (existing && account.accountCode === "demo-marcus") {
+        await tx.$queryRaw`SELECT "userId" FROM "CandidateProfile" WHERE "userId" = ${existing.id} FOR UPDATE`;
+      }
 
       // Provision missing hashes only. Reruns never reset passwords, roles, revocation or disabled status.
       const passwordHash = existing?.passwordHash ?? await hashPassword(passwords[account.accountCode]);
@@ -38,6 +44,7 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
       });
 
       if (account.role === Role.CANDIDATE) {
+        if (account.accountCode === "demo-marcus" && user.role === Role.CANDIDATE && user.accountStatus === "ACTIVE") demoCandidateId = user.id;
         await tx.candidateProfile.upsert({
           where: { userId: user.id },
           create: { userId: user.id, selectedLevel: account.level, track: account.track, timeMultiplier: 1 },
@@ -87,6 +94,8 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
         update: {},
       });
     }
+
+    if (demoCandidateId) await seedDemoPractice(tx, demoCandidateId);
 
     const previewRubric = await tx.rubric.upsert({
       where: { code_version: { code: technicalRubric.code, version: technicalRubric.version } },

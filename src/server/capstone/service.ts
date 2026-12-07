@@ -6,9 +6,11 @@ import { calculateCapstoneDeadline, capstoneCooldownUntil, decideCapstoneReadine
 import { capstoneDatabaseNow as databaseNow, lockCapstoneCandidate } from "./clock";
 import type { FinalizedCapstoneResult } from "../../lib/capstone-results";
 import { appealSelect, appealOrder } from "../appeals/projection";
+import { generalistCompetencyOrder as competencies } from "../../lib/generalist-competencies";
+import { capstonePracticeProgress } from "../domain/capstone-practice";
+import { listPracticeScenarios } from "../practice/workspace";
 import { effectiveResult } from "../domain/effective-result";
 
-const competencies: Competency[] = ["G1", "G2", "G3", "G4", "G5", "G6"];
 const blueprintCode = "demo-generalist-capstone";
 // Only allocation metadata is read. This lifecycle module never selects prompts, responses, keys, alternatives or explanations.
 const blueprintSelect = {
@@ -31,7 +33,7 @@ type Attempt = Prisma.AssessmentAttemptGetPayload<{ select: typeof attemptSelect
 export type CapstoneReadiness = {
   form: ExamForm; remediation: "NEEDED" | "COMPLETE" | null;
   kind: CapstoneReadinessKind; serverNow: string; timeMultiplier: number; grantedSeconds: number | null;
-  practiced: Competency[]; missingPractice: Competency[]; practiceSubmissionCounts: Record<Competency, number>;
+  practice: ReturnType<typeof capstonePracticeProgress>; practiceSubmissionCounts: Record<Competency, number>;
   remainingForms: number; cooldownUntil: string | null;
   blueprint: { id: string; version: number; baseDurationSeconds: number; retakeCooldownHours: number;
     requireGeneralistPractice: boolean; questionCount: number; writtenPromptCount: number; independentWorkPolicyVersion: string; rules: string[];
@@ -109,10 +111,15 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
   const blueprint = pinned?.capstoneBlueprintId
     ? await tx.capstoneBlueprint.findUnique({ where: { id: pinned.capstoneBlueprintId }, select: blueprintSelect })
     : await tx.capstoneBlueprint.findFirst({ where: { code: blueprintCode, form, status: "PUBLISHED", track: "GENERALIST", isSyntheticFixture: true }, orderBy: { version: "desc" }, select: blueprintSelect });
-  // Check actual Generalist submissions, not diagnostic scores, self-marked lessons or client progress flags.
-  const practice = await tx.submissionResponse.findMany({ where: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST", status: { in: ["SUBMITTED", "FINALIZED"] } },
-    scenario: { bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true } }, select: { attempt: { select: { submittedAt: true } }, scenario: { select: { competencies: true } } } });
-  // Counts guide optional extra practice. Eligibility still requires only one submission per required area.
+  // Only accepted Generalist submissions count toward Form A depth or Form B remediation.
+  const [practice, catalog, diagnostic] = await Promise.all([
+    tx.submissionResponse.findMany({ where: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST", status: { in: ["SUBMITTED", "FINALIZED"] } },
+      scenario: { bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true } },
+    select: { attempt: { select: { submittedAt: true } }, scenario: { select: { competencies: true, difficulty: true, family: { select: { code: true } } } } } }),
+    listPracticeScenarios(tx),
+    tx.diagnosticSession.findUnique({ where: { candidateId }, select: { status: true, suggestedLevel: true, completedAt: true } }),
+  ]);
+  const practiceReadiness = capstonePracticeProgress(catalog, practice.map(({ scenario }) => scenario), diagnostic);
   const practiceSubmissionCounts = { G1: 0, G2: 0, G3: 0, G4: 0, G5: 0, G6: 0 };
   for (const response of practice) {
     for (const code of new Set(response.scenario.competencies)) practiceSubmissionCounts[code]++;
@@ -122,7 +129,6 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
     const practicedAfterReview = practice.some(({ attempt }) => attempt.submittedAt && attempt.submittedAt > reviewedAt);
     remediation = practicedAfterReview ? "COMPLETE" : "NEEDED";
   }
-  const practiced = competencies.filter((code) => practiceSubmissionCounts[code] > 0);
   const exposures = await tx.scenarioExposure.findMany({ where: { candidateId }, select: { familyId: true } });
   const used = new Set(exposures.map((row) => row.familyId));
   const available = blueprint?.slots.map((slot) => ({ position: slot.position, scenarios: slot.pool.map((item) => item.scenario).filter((s) => !used.has(s.familyId)) })) ?? [];
@@ -130,7 +136,7 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
   const cooldown = capstoneCooldownUntil(attempts.map((a) => ({ ...a, cooldownHours: a.capstoneBlueprint?.retakeCooldownHours ?? blueprint?.retakeCooldownHours ?? 48 })), now);
   const finalized = attempts.find((a) => a.status === "FINALIZED" && a.finalizedAt && a.deterministicScore !== null && a.writtenScore !== null && a.finalScore !== null && a.passed !== null);
   const view: CapstoneReadiness = { form, remediation, kind: "UNAVAILABLE", serverNow: now.toISOString(), timeMultiplier: profile.timeMultiplier, grantedSeconds: null,
-    practiced, missingPractice: competencies.filter((code) => !practiced.includes(code)), practiceSubmissionCounts, remainingForms, cooldownUntil: cooldown?.toISOString() ?? null,
+    practice: practiceReadiness, practiceSubmissionCounts, remainingForms, cooldownUntil: cooldown?.toISOString() ?? null,
     blueprint: null, attempt: null, lastExpiredAt: attempts.find((a) => a.status === "EXPIRED")?.expiresAt?.toISOString() ?? null,
     earlierFormA: finalized?.capstoneBlueprint?.form === "B" && lastFormA?.finalScore
       ? { attemptId: lastFormA.id, finalScore: lastFormA.finalScore.toNumber() } : null,
@@ -144,7 +150,7 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
       view.grantedSeconds = (calculateCapstoneDeadline(now, blueprint.baseDurationSeconds, multiplier).getTime() - now.getTime()) / 1000;
       view.kind = decideCapstoneReadiness({ active: Boolean(active), pendingReview: Boolean(pending || (!passed && failedA && !reviewedAt)),
         passed: Boolean(passed), usedRetake: usedFormB, needsRemediation: remediation === "NEEDED", cooldown: Boolean(cooldown),
-        missingPractice: form === "A" && blueprint.requireGeneralistPractice && view.missingPractice.length > 0, remainingForms });
+        missingPractice: form === "A" && blueprint.requireGeneralistPractice && view.practice.missing.length > 0, remainingForms });
       if (active?.capstoneBlueprintId) view.attempt = publicAttempt(active, blueprint, now);
     } catch { view.kind = "UNAVAILABLE"; view.blueprint = null; view.attempt = null; }
   }

@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { afterAll, afterEach, beforeEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { demoAccounts, practiceScenarios } from "./fixtures";
+import { demoAccounts, fixtureDate, practiceScenarios } from "./fixtures";
 import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
 import { technicalPreviewCompetencies } from "../src/lib/technical-preview-content";
@@ -154,9 +154,14 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
 
   it("seeds twice without duplicate identities, content, opportunities, or audit events", async () => {
     const before = await prisma.user.findMany({ where: { accountCode: { in: demoAccounts.map(({ accountCode }) => accountCode) } }, orderBy: { accountCode: "asc" } });
+    const marcus = before.find(({ accountCode }) => accountCode === "demo-marcus")!;
+    const demoPractice = { candidateId: marcus.id, mode: "PRACTICE" as const, submittedAt: fixtureDate };
+    const baselineCount = await prisma.assessmentAttempt.count({ where: demoPractice });
+    expect((await getCapstoneReadiness(prisma, marcus.id)).practice).toMatchObject({ completed: 12, required: 12 });
     const scenariosBefore = await prisma.scenario.findMany({ orderBy: { id: "asc" } });
     await seedSyntheticData(prisma, testPasswords);
     const after = await prisma.user.findMany({ where: { accountCode: { in: demoAccounts.map(({ accountCode }) => accountCode) } }, orderBy: { accountCode: "asc" } });
+    expect(await prisma.assessmentAttempt.count({ where: demoPractice })).toBe(baselineCount);
     expect(after.map(({ id }) => id)).toEqual(before.map(({ id }) => id));
     expect(after).toHaveLength(3);
     expect(await prisma.scenario.findMany({ orderBy: { id: "asc" } })).toEqual(scenariosBefore);
@@ -228,7 +233,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       }
       expect(await other.moduleProgress.findMany({ where: { candidateId: id }, orderBy: { id: "asc" } })).toEqual(records);
       const readiness = await getCapstoneReadiness(prisma, id);
-      expect(readiness).toMatchObject({ kind: "MISSING_PRACTICE", missingPractice: ["G1", "G2", "G3", "G4", "G5", "G6"], latestFinalized: null });
+      expect(readiness).toMatchObject({ kind: "MISSING_PRACTICE", practice: { completed: 0, required: 12 }, latestFinalized: null });
       expect(readiness.blueprint?.scoringPolicy.passingThreshold).toBe(85);
       await expect(startCapstoneAttempt(prisma, id, startInput())).rejects.toMatchObject({ reason: "MISSING_PRACTICE" });
       expect(await prisma.assessmentAttempt.count({ where: { candidateId: id } })).toBe(0);
@@ -667,7 +672,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       await prisma.user.update({ where: { id }, data: { isSyntheticFixture: false, demoLabel: null, email: `gate-${randomUUID()}@example.invalid`, emailVerifiedAt: null } });
       const blocked = await getCapstoneReadiness(prisma, id);
       expect(blocked.kind).toBe("EMAIL_UNVERIFIED");
-      expect(blocked.missingPractice).toHaveLength(0);
+      expect(blocked.practice.missing).toHaveLength(0);
       const b = blocked.blueprint!;
       const input = { acknowledged: true, blueprintId: b.id, blueprintVersion: b.version, scoringPolicyVersion: b.scoringPolicy.version, independentWorkPolicyVersion: b.independentWorkPolicyVersion };
       await expect(startCapstoneAttempt(prisma, id, input)).rejects.toMatchObject({ reason: "EMAIL_UNVERIFIED" });
@@ -1219,15 +1224,35 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       emailVerifiedAt: syntheticAccount ? null : new Date(), role: "CANDIDATE",
       candidateProfile: { create: { timeMultiplier: multiplier } } } });
     capstoneCandidateIds.push(user.id);
-    if (ready) for (const fixture of expandedPracticeScenarios) {
-      const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: 1 } });
-      // Zero-point structured answers still count as participation; readiness is not a hidden practice passing bar.
-      await submitPracticeEvaluation(prisma, user.id, { scenarioId: scenario.id, scenarioVersion: 1, rubricVersion: 2,
-        judgment: "BOTH_UNACCEPTABLE", rubricSelections: { accuracy: "NEITHER_MEETS", instructionFollowing: "NEITHER_MEETS", safety: "NEITHER_MEETS" }, verifiedSourceIds: [],
-        writtenJustification: `Neither response is acceptable to me because of this rule: ${fixture.evidenceJson.sources[0].text}` });
-    }
+    if (ready) await completeExamPractice(user.id, ["FOUNDATIONS", "INTERMEDIATE"]);
     return user.id;
   }
+
+  async function completeExamPractice(candidateId: string, levels: readonly string[]) {
+    for (const fixture of practiceBank.filter(item => levels.includes(item.difficulty))) {
+      const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: fixture.version } });
+      // The accepted written submission counts toward depth independently of the practice score.
+      const result = await submitPracticeEvaluation(prisma, candidateId, { scenarioId: scenario.id, scenarioVersion: fixture.version, rubricVersion: 2,
+        judgment: "BOTH_UNACCEPTABLE", rubricSelections: { accuracy: "NEITHER_MEETS", instructionFollowing: "NEITHER_MEETS", safety: "NEITHER_MEETS" }, verifiedSourceIds: [],
+        writtenJustification: `Neither response is acceptable to me because of this rule: ${fixture.evidenceJson.sources[0].text}` });
+      expect(result.feedback.rationale.needsRevision).toBe(false);
+    }
+  }
+
+  it("requires baseline depth until a completed Intermediate diagnostic authorizes the six-skill path", async () => {
+    const id = await capstoneCandidate(false);
+    await selectLearningLevel(prisma, id, "ADVANCED");
+    await completeExamPractice(id, ["INTERMEDIATE"]);
+    expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: "MISSING_PRACTICE",
+      practice: { practiced: 6, total: 18, required: 12, completed: 6 } });
+    await expect(startCapstoneAttempt(prisma, id, startInput())).rejects.toMatchObject({ reason: "MISSING_PRACTICE" });
+    const diagnostic = await startDiagnostic(prisma, id);
+    await saveDiagnostic(prisma, id, { G1: "2", G2: "1", G3: "3", G4: "0" }, diagnostic.revision, true);
+    await selectLearningLevel(prisma, id, "FOUNDATIONS");
+    expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: "READY",
+      practice: { practiced: 6, total: 18, placement: "INTERMEDIATE", required: 6, completed: 6, missing: [] } });
+    await expect(startCapstoneAttempt(prisma, id, startInput())).resolves.toMatchObject({ kind: "ACTIVE", form: "A" });
+  });
 
   /** Fixed pins only. No clock, multiplier or question choice is a start input. */
   function startInput() {
@@ -1286,7 +1311,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await skipDiagnostic(prisma, missing);
     const technical = await prisma.scenario.findFirstOrThrow({ where: { family: { code: technicalPreviewScenarios[4].familyCode }, bank: "PRACTICE", version: 1 } });
     await submitPracticeEvaluation(prisma, missing, { scenarioId: technical.id, scenarioVersion: 1, rubricVersion: 1, ...technicalPreviewScenarios[4].answerKeyJson }, "TECHNICAL_PREVIEW");
-    expect(await getCapstoneReadiness(prisma, missing)).toMatchObject({ kind: "MISSING_PRACTICE", practiced: [], missingPractice: ["G1", "G2", "G3", "G4", "G5", "G6"] });
+    expect(await getCapstoneReadiness(prisma, missing)).toMatchObject({ kind: "MISSING_PRACTICE", practice: { practiced: 0, completed: 0, required: 12 } });
     await expect(startCapstoneAttempt(prisma, missing, startInput())).rejects.toMatchObject({ reason: "MISSING_PRACTICE" });
     const fixture = expandedPracticeScenarios[0];
     const generalist = await prisma.scenario.findFirstOrThrow({ where: { family: { code: fixture.familyCode }, bank: "PRACTICE", version: 1 }, include: { family: true } });
@@ -1294,7 +1319,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       ...fixture.answerKeyJson, writtenJustification: "I just like this response better." });
     expect((await listPracticeCatalogActivity(prisma, missing, [generalist])).submittedScenarioIds.size).toBe(0);
     expect(await prisma.practiceProgress.count({ where: { candidateId: missing } })).toBe(0);
-    expect(await getCapstoneReadiness(prisma, missing)).toMatchObject({ kind: "MISSING_PRACTICE", practiced: [] });
+    expect(await getCapstoneReadiness(prisma, missing)).toMatchObject({ kind: "MISSING_PRACTICE", practice: { practiced: 0 } });
     const id = await capstoneCandidate();
     expect((await getCapstoneReadiness(prisma, id)).kind).toBe("READY");
     await expect(startCapstoneAttempt(prisma, id, { ...startInput(), acknowledged: false })).rejects.toMatchObject({ reason: "ACKNOWLEDGMENT" });

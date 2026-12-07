@@ -14,16 +14,16 @@ beforeEach(() => {
 });
 
 it.each([
-  ["MISSING_PRACTICE", ["G2"], "Practice", "Go to the Qualification Exam"],
-  ["READY", [], "Qualification Exam", "Go to the Qualification Exam"],
-  ["ACTIVE", [], "Qualification Exam", "Check my exam status"],
-  ["AWAITING_REVIEW", [], "Owner Review", "Check my exam status"],
-  ["COOLDOWN", [], "Qualification Exam", "Check my exam status"],
-  ["ALREADY_PASSED", [], "Queue Unlocked", "Check my exam status"],
-] as const)("uses %s to highlight the current step and keep locked previews link-free", async (kind, missingPractice, label, action) => {
+  ["MISSING_PRACTICE", "Practice", "Go to the Qualification Exam"],
+  ["READY", "Qualification Exam", "Go to the Qualification Exam"],
+  ["ACTIVE", "Qualification Exam", "Check my exam status"],
+  ["AWAITING_REVIEW", "Owner Review", "Check my exam status"],
+  ["COOLDOWN", "Qualification Exam", "Check my exam status"],
+  ["ALREADY_PASSED", "Queue Unlocked", "Check my exam status"],
+] as const)("uses %s to highlight the current step and keep locked previews link-free", async (kind, label, action) => {
   mocks.queue.mockResolvedValue({ unlocked: false, reason: kind === "ALREADY_PASSED" ? "ACTIVE_CREDENTIAL_REQUIRED" : "FINALIZED_PASS_REQUIRED",
     listings: [{ url: "https://locked-listing.invalid", title: "PRIVATE_LISTING" }] });
-  mocks.readiness.mockResolvedValue({ kind, practiced: ["G1"], missingPractice });
+  mocks.readiness.mockResolvedValue({ kind, practice: { completed: 1, required: 12 } });
   const html = renderToStaticMarkup(await OpportunityQueuePage());
   expect(mocks.guard).toHaveBeenCalledWith("CANDIDATE");
   expect(mocks.readiness).toHaveBeenCalledWith("TEST_DB", "candidate");

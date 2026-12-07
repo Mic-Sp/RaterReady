@@ -1,5 +1,6 @@
 import { skillLabel } from "../../lib/skill-labels";
 import { examFormLabels } from "../../lib/capstone-results";
+import { PracticeReadiness } from "./practice-readiness";
 import { RetakePractice } from "./retake-practice";
 import { IconHeading } from "../components/icon-badge";
 import { trackSubtitles } from "../components/track-subtitles";
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: "Generalist Qualification Exam readin
 const eligibility = {
   READY: { title: "You're eligible to start" },
   ACTIVE: { title: "Your exam is in progress" },
-  MISSING_PRACTICE: { title: "Finish practicing all six areas", detail: "Submit one exercise in each area. Any practice score counts." },
+  MISSING_PRACTICE: { title: "Complete the required practice", detail: "Submit your practice and resolve any feedback marked “Needs revision” for it to count." },
   REMEDIATION: { title: "Practice once more to unlock Form B" },
   RETAKE_COMPLETE: { title: "You’ve used your Form B retake", detail: "You can keep practicing all six areas." },
   COOLDOWN: { title: "Your next attempt opens soon" },
@@ -102,8 +103,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
   const policyKey = blueprint && [blueprint.id, blueprint.version, blueprint.scoringPolicy.version, blueprint.independentWorkPolicyVersion].join(":");
   const ready = view.kind === "READY";
   const current: { title: string; detail?: string } = eligibility[view.kind];
-  const practiceTarget = view.missingPractice[0] ?? view.practiced.find((code) => view.practiceSubmissionCounts[code] === 1);
-  const areaCount = view.practiced.length + view.missingPractice.length;
+  const practiceTarget = view.form === "A" ? view.practice.missing[0] : undefined;
   return <article className="page-card learning-page qualification-readiness" aria-labelledby="capstone-heading">
     <header>
       <p className="eyebrow"><DemoBadge /></p>
@@ -122,11 +122,12 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
       <p className="exam-tools-note"><strong>Stay in this browser tab.</strong> Use <strong>{verifyClaimsLabel}</strong> to find primary sources, <strong>Preview source</strong> to read available excerpts here, and the temporary <strong>Research scratchpad</strong> for notes instead of switching tabs, windows or apps.</p>
       <CapstoneStartForm key={policyKey} blueprint={blueprint && { id: blueprint.id, version: blueprint.version, rules: blueprint.rules, independentWorkPolicyVersion: blueprint.independentWorkPolicyVersion, scoringPolicyVersion: blueprint.scoringPolicy.version }} ready={ready} active={Boolean(attempt)}>
         <li className="exam-check-row">
-          <span className="exam-check-icon" aria-hidden="true">{view.missingPractice.length === 0 ? "✓" : "○"}</span>
+          <span className="exam-check-icon" aria-hidden="true">{view.form === "A" && !practiceTarget ? "✓" : "○"}</span>
           <div>
-            <strong>{view.practiced.length} of {areaCount} areas practiced</strong>
-            {view.missingPractice.length > 0 && <> · {view.missingPractice.length} to go</>}
-            {" "}<Link className="inline-link" href={practiceTarget ? `/practice?competency=${practiceTarget}` : "/practice"}>How ready am I?</Link>
+            <PracticeReadiness view={view} />
+            <Link className="inline-link" href={practiceTarget ? `/practice?competency=${practiceTarget.competency}&level=${practiceTarget.level}` : "/practice"}>
+              {practiceTarget ? `Practice ${skillLabel(practiceTarget.competency)}` : "Browse Generalist practice"}
+            </Link>
           </div>
         </li>
         <li className="exam-check-row">

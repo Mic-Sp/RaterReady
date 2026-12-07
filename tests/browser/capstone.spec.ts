@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
+import { testPasswords } from "../../prisma/test-helpers";
 import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
@@ -25,9 +28,9 @@ test("readiness shows the start checklist and keeps policy and exam details acce
       await expect(examNote).toContainText(label);
     }
     await expect(page.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85%.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Finish practicing all six areas", exact: true })).toBeVisible();
-    await expect(page.getByText("0 of 6 areas practiced", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "How ready am I?" })).toHaveAttribute("href", "/practice?competency=G1");
+    await expect(page.getByRole("heading", { name: "Complete the required practice", exact: true })).toBeVisible();
+    await expect(page.getByText("0 of 18 scenarios practiced", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Practice Skill 1" })).toHaveAttribute("href", "/practice?competency=G1&level=FOUNDATIONS");
     await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
     await expect(page.getByRole("heading", { name: "What happens after you submit" })).toBeVisible();
@@ -60,6 +63,64 @@ test("readiness shows the start checklist and keeps policy and exam details acce
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
 });
 
+test("Intermediate diagnostic placement opens Form A with six accepted scenarios", async ({ page }) => {
+  test.setTimeout(90_000);
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  let id: string | undefined;
+  try {
+    const demo = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
+    const accountCode = `exam-placement-${randomUUID()}`;
+    const candidate = await db.user.create({ data: { accountCode, name: "Placement test learner",
+      role: "CANDIDATE", passwordHash: demo.passwordHash, email: `${accountCode}@example.invalid`, emailVerifiedAt: new Date(),
+      closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION, closedAlphaConsentAcceptedAt: new Date(),
+      candidateProfile: { create: { onboardingCompletedAt: new Date(), selectedLevel: "FOUNDATIONS" } },
+    } });
+    id = candidate.id;
+    await setCoverage(db, id, ["INTERMEDIATE"]);
+    await page.goto("/login");
+    await page.getByLabel("Email address or account identifier").fill(candidate.email!);
+    await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam readiness" });
+    await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
+    await expect(dashboard).toContainText("6 of 12 required completions for Form A");
+    await page.goto("/diagnostic");
+    await page.getByRole("button", { name: "Start optional skills check" }).click();
+    for (const [index, choice] of [2, 1, 3, 0].entries()) {
+      await page.getByRole("group", { name: new RegExp(`^Question ${index + 1} ·`) }).getByRole("radio").nth(choice).check();
+    }
+    await page.getByRole("button", { name: "Get advisory feedback" }).click();
+    await expect(page.getByRole("region", { name: "Suggested Starting Level" })).toContainText("Intermediate");
+    await page.goto("/dashboard");
+    await expect(dashboard).toContainText("Diagnostic placement: Intermediate.");
+    await expect(dashboard).toContainText("6 of 6 required completions for Form A");
+    await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
+    await dashboard.getByRole("link", { name: "View exam readiness" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "You're eligible to start" })).toBeVisible();
+    await expect(page.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await accessible(page);
+    }
+    const consent = page.getByRole("checkbox", { name: /I have read and will follow/ });
+    await consent.press("Space");
+    await expect(page.getByRole("button", { name: "Start Qualification Exam" })).toBeEnabled();
+  } finally {
+    if (id) {
+      await clearCapstones(db, id);
+      await setCoverage(db, id, false);
+      await db.diagnosticSession.deleteMany({ where: { candidateId: id } });
+      await db.candidateProfile.delete({ where: { userId: id } });
+      await db.user.delete({ where: { id } });
+    }
+    await db.$disconnect();
+  }
+});
+
 test("explicit acknowledgment starts one accommodated timer, survives reload/clock tampering and resumes unchanged", async ({ page }) => {
   test.setTimeout(90000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
@@ -71,9 +132,9 @@ test("explicit acknowledgment starts one accommodated timer, survives reload/clo
     await page.setViewportSize({ width: 1280, height: 800 });
     await signIn(page, "demo-marcus"); await page.goto("/capstone");
     await expect(page.getByRole("heading", { name: "You're eligible to start", exact: true })).toBeVisible();
-    await expect(page.getByText("6 of 6 areas practiced", { exact: true })).toBeVisible();
+    await expect(page.getByText("12 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await expect(page.getByText("Your time limit: 90 minutes.", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "How ready am I?" })).toHaveAttribute("href", "/practice?competency=G1");
+    await expect(page.getByRole("link", { name: "Browse Generalist practice" })).toHaveAttribute("href", "/practice");
     const acknowledgment = page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ });
     const start = page.getByRole("button", { name: "Start Qualification Exam", exact: true });
     await expect(start).toHaveAccessibleDescription("The timer starts immediately and cannot be paused.");
