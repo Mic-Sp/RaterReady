@@ -5,6 +5,7 @@ import { z } from "zod";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { technicalPreviewCompetencies } from "../../lib/technical-preview-content";
 import { assessmentRubricTitles, labelEvidenceSources } from "../../lib/assessment-presentation";
+import { practiceShowcaseFamily } from "../../lib/practice-showcase";
 import { legacyPracticeControls } from "../../lib/practice-controls";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
 
@@ -18,7 +19,11 @@ const publicPracticeSelect = {
   rubric: { select: { id: true, version: true, criteriaJson: true } },
 } as const satisfies Prisma.ScenarioSelect;
 const eligiblePractice = { bank: "PRACTICE", status: "PUBLISHED", isSyntheticFixture: true } as const;
-const evidenceSchema = z.object({ sources: z.array(z.object({ id: z.string(), text: z.string() })) });
+const evidenceSchema = z.object({ sources: z.array(z.object({
+  id: z.string(), text: z.string(), references: z.array(z.object({
+    label: z.string().min(1), url: z.url({ protocol: /^https$/, hostname: /\.gov$/ }),
+  })).max(5).optional(),
+})) });
 const publicRubricSchema = z.object({
   deterministicWeights: z.object({ evaluationJudgment: z.literal(40), rubricApplication: z.literal(30), factualVerification: z.literal(25) }), writtenWeight: z.literal(5),
   practice: z.object({ description: z.string(), criteria: z.array(z.object({ id: z.string(), label: z.string(), options: z.array(z.object({ id: z.string(), label: z.string() })) })), verificationInstruction: z.string() }).optional(),
@@ -87,11 +92,11 @@ export async function persistPracticeEvaluation(tx: Prisma.TransactionClient, ca
         selectionsJson: { judgment: submission.judgment, rubricSelections: submission.rubricSelections, verifiedSourceIds: submission.verifiedSourceIds },
         writtenJustification: submission.writtenJustification ?? null } },
     }, select: { id: true } });
-    // Exposure survives a revision. Only completed Generalist skill checks award competency progress.
+    // Exposure survives a revision. Only completed core Generalist skill checks award competency progress.
     if (track === "GENERALIST") {
       await tx.scenarioExposure.upsert({ where: { candidateId_familyId: { candidateId, familyId: scenario.familyId } }, create: { candidateId, familyId: scenario.familyId }, update: {} });
     }
-    if (track === "GENERALIST" && !evaluation.feedback.rationale.needsRevision) {
+    if (track === "GENERALIST" && scenario.family.code !== practiceShowcaseFamily && !evaluation.feedback.rationale.needsRevision) {
       for (const competency of scenario.competencies) {
         await tx.practiceProgress.upsert({ where: { candidateId_competency_level: { candidateId, competency, level: scenario.difficulty } },
           create: { candidateId, competency, level: scenario.difficulty }, update: { submissionCount: { increment: 1 } } });

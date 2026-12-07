@@ -2,6 +2,7 @@ import { resolveGoogleCandidate } from "../src/server/auth/google";
 import { readGradingTelemetry } from "../src/server/ai/grading-telemetry";
 import { consumeJudgeHealthCheckBudget, consumeLoginBudget } from "../src/server/auth/registration-rate-limit";
 import * as capstoneClock from "../src/server/capstone/clock";
+import { practiceShowcase } from "./practice-showcase";
 import { practiceBank } from "./practice-bank";
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -166,7 +167,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(after).toHaveLength(3);
     expect(await prisma.scenario.findMany({ orderBy: { id: "asc" } })).toEqual(scenariosBefore);
     expect(await prisma.rubric.count()).toBe(4);
-    expect(await prisma.scenarioFamily.count()).toBe(new Set([...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank].map((item) => item.familyCode)).size + technicalPreviewScenarios.length + capstoneScenarios.length + formBScenarios.length);
+    expect(await prisma.scenarioFamily.count()).toBe(new Set([...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank, practiceShowcase].map((item) => item.familyCode)).size + technicalPreviewScenarios.length + capstoneScenarios.length + formBScenarios.length);
     expect(await prisma.opportunityListing.count()).toBe(2 + curatedOpportunityFixtures.length);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-synthetic-seed-v1" } })).toBe(1);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-practice-seed-v2" } })).toBe(1);
@@ -1252,6 +1253,19 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: "READY",
       practice: { practiced: 6, total: 18, placement: "INTERMEDIATE", required: 6, completed: 6, missing: [] } });
     await expect(startCapstoneAttempt(prisma, id, startInput())).resolves.toMatchObject({ kind: "ACTIVE", form: "A" });
+  });
+
+  it("scores the showcase without changing core progress or exam practice credits", async () => {
+    const id = await capstoneCandidate(false);
+    const { familyCode, version, answerKeyJson } = practiceShowcase;
+    const scenario = await prisma.scenario.findFirstOrThrow({ where: { bank: "PRACTICE", family: { code: familyCode }, version } });
+    const result = await submitPracticeEvaluation(prisma, id, { scenarioId: scenario.id, scenarioVersion: version, rubricVersion: practiceRubric.version,
+      ...answerKeyJson, writtenJustification: "B is more accurate: Cleveland was 22nd and 24th, with Benjamin Harrison as 23rd. A gets the numbering wrong and overlooks Trump’s two terms." });
+    expect(result).toMatchObject({ deterministicScore: 95, feedback: { rationale: { needsRevision: false } } });
+    expect(result.feedback.rationale.signals.every(signal => signal.met)).toBe(true);
+    expect(await prisma.practiceProgress.count({ where: { candidateId: id } })).toBe(0);
+    expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: "MISSING_PRACTICE",
+      practice: { total: 18, practiced: 0, completed: 0 }, practiceSubmissionCounts: { G3: 0 } });
   });
 
   /** Fixed pins only. No clock, multiplier or question choice is a start input. */

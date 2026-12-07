@@ -5,6 +5,7 @@ import { evaluatePracticeScenario, scorePinnedStructuredResponse } from "../src/
 import { capstoneRubric, capstoneScenarios, formBScenarios } from "./capstone-fixtures";
 import { curriculumLessons } from "./curriculum-lessons";
 import { generalistRubric, practiceScenarios } from "./fixtures";
+import { practiceShowcase } from "./practice-showcase";
 import { practiceBank } from "./practice-bank";
 import { expandedPracticeScenarios, practiceRubric } from "./practice-fixtures";
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
@@ -127,14 +128,22 @@ const exam: Record<string, Review> = {
   "kiln-sample": [A, [a, a, both], "identify one limitation", "no recorded trial on white clay", "does not tell us", "can never fire satin", "across clay types"],
 };
 
+const showcaseReview: Record<string, Review> = {
+  "demo-cleveland-presidential-terms": [B, [b, both, both], "Prioritize factual accuracy",
+    "Benjamin Harrison was the 23rd president (1889–1893)", "the 23rd from 1893 to 1897",
+    "the 24th (1893–1897)", "mistakes first for only",
+    "Response B is accurate because Cleveland was 22nd and 24th, with Benjamin Harrison as 23rd. A misnumbers the second term and incorrectly calls Cleveland the only one."],
+};
+
 type Scenario = (typeof practiceScenarios | typeof expandedPracticeScenarios | typeof practiceBank |
-  typeof technicalPreviewScenarios | typeof capstoneScenarios)[number];
+  typeof technicalPreviewScenarios | typeof capstoneScenarios)[number] | typeof practiceShowcase;
 
 const generalCriteria = ["accuracy", "instructionFollowing", "safety"];
 const banks = [
   { items: practiceScenarios, rubric: generalistRubric, reviews: historical },
   { items: expandedPracticeScenarios, rubric: practiceRubric, reviews: historical },
   { items: practiceBank, rubric: practiceRubric, reviews: generalist },
+  { items: [practiceShowcase], rubric: practiceRubric, reviews: showcaseReview },
   { items: technicalPreviewScenarios, rubric: technicalRubric, reviews: technical },
   { items: [...capstoneScenarios, ...formBScenarios], rubric: capstoneRubric, reviews: exam },
 ];
@@ -150,7 +159,7 @@ const internalNames = new Set<string>([...reservedEnumValues, ...modelNames.filt
 
 // Technical exercises intentionally teach these public JavaScript names. Internal fixture identifiers
 // remain forbidden in every field, including code samples and simulated explanations.
-const publicTerms = new Set(["RaterReady", "dB"]);
+const publicTerms = new Set(["RaterReady", "dB", "McKinley"]);
 const teachingNames = new Set(["positiveSum", "firstBelow", "sortedCopy", "countPositive", "firstReading"]);
 function checkCopy(text: string, coding = false) {
   expect(text).not.toMatch(/\b(?:demo|cap|admin)-[a-z\d-]+|\bTIE\b/);
@@ -179,7 +188,7 @@ describe("reviewed seed content", () => {
         expect(item.responseB).toContain(responseB);
         expect(item.expertExplanation).toContain(explanation);
         for (const text of [item.title, item.prompt, item.expertExplanation,
-          ...evidence.flatMap(record => [record.title, record.text]), ...item.allowedAlternativesJson.map(key => key.rationale)]) checkCopy(text);
+          ...evidence.flatMap(record => [record.title, record.text, ...record.references?.flatMap(({ label, url }) => [label, url]) ?? []]), ...item.allowedAlternativesJson.map(key => key.rationale)]) checkCopy(text);
         checkCopy(item.responseA, coding);
         checkCopy(item.responseB, coding);
 

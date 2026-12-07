@@ -24,8 +24,9 @@ async function accessible(page: Page) {
 test("catalog filters all 18 exercises to one competency and level and reflows at 320px with double text", async ({ page }) => {
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
-    await db.candidateProfile.update({ where: { userId: (await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } })).id },
-      data: { onboardingCompletedAt: new Date(), selectedLevel: "FOUNDATIONS" } });
+    const learner = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
+    await setCoverage(db, learner.id, false);
+    await db.candidateProfile.update({ where: { userId: learner.id }, data: { onboardingCompletedAt: new Date(), selectedLevel: "FOUNDATIONS" } });
     await signIn(page);
     await page.goto("/practice");
     await expectNoFixtureSlugs(page);

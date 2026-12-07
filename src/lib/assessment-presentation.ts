@@ -22,7 +22,10 @@ export const assessmentRubricTitles = {
   CAPSTONE: "Qualification Exam Rubric",
 } as const;
 
+export type EvidenceReference = { label: string; url: string };
+
 const evidenceTitles = new Map([
+  ["demo-white-house-presidential-records", "White House presidential records"],
   ["library-notice", "Library Hours Notice"],
   ["shipment-record", "Shipment Record"],
   ["demo-hours-policy", "Library Hours Notice"],
@@ -44,10 +47,11 @@ const evidenceTitles = new Map([
 ]);
 
 /** Add learner labels in source order while preserving the exact IDs used by drafts and deterministic grading. */
-export function labelEvidenceSources(sources: readonly { id: string; text: string }[]) {
-  return sources.map(({ id, text }, index) => ({
+export function labelEvidenceSources(sources: readonly { id: string; text: string; references?: readonly EvidenceReference[] }[]) {
+  return sources.map(({ id, text, references }, index) => ({
     id,
     text,
     title: evidenceTitles.get(id) ?? `Reference Record ${index + 1}`,
+    ...(references?.length ? { references } : {}),
   }));
 }

@@ -8,6 +8,7 @@ import type { FinalizedCapstoneResult } from "../../lib/capstone-results";
 import { appealSelect, appealOrder } from "../appeals/projection";
 import { generalistCompetencyOrder as competencies } from "../../lib/generalist-competencies";
 import { capstonePracticeProgress } from "../domain/capstone-practice";
+import { practiceShowcaseFamily } from "../../lib/practice-showcase";
 import { listPracticeScenarios } from "../practice/workspace";
 import { effectiveResult } from "../domain/effective-result";
 
@@ -111,10 +112,10 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
   const blueprint = pinned?.capstoneBlueprintId
     ? await tx.capstoneBlueprint.findUnique({ where: { id: pinned.capstoneBlueprintId }, select: blueprintSelect })
     : await tx.capstoneBlueprint.findFirst({ where: { code: blueprintCode, form, status: "PUBLISHED", track: "GENERALIST", isSyntheticFixture: true }, orderBy: { version: "desc" }, select: blueprintSelect });
-  // Only accepted Generalist submissions count toward Form A depth or Form B remediation.
+  // Only accepted core Generalist practice counts toward Form A depth or Form B remediation.
   const [practice, catalog, diagnostic] = await Promise.all([
     tx.submissionResponse.findMany({ where: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST", status: { in: ["SUBMITTED", "FINALIZED"] } },
-      scenario: { bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true } },
+      scenario: { bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true, family: { code: { not: practiceShowcaseFamily } } } },
     select: { attempt: { select: { submittedAt: true } }, scenario: { select: { competencies: true, difficulty: true, family: { select: { code: true } } } } } }),
     listPracticeScenarios(tx),
     tx.diagnosticSession.findUnique({ where: { candidateId }, select: { status: true, suggestedLevel: true, completedAt: true } }),

@@ -1,3 +1,4 @@
+import { practiceShowcase } from "./practice-showcase";
 import { practiceBank } from "./practice-bank";
 import { PartnershipStatus, PrismaClient, PublicationStatus, Role, ScenarioBank, Track } from "@prisma/client";
 import { DEMO_LABEL, demoAccounts, fixtureDate, generalistRubric, opportunityListings, practiceScenarios } from "./fixtures";
@@ -84,7 +85,7 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
       where: { code_version: { code: practiceRubric.code, version: practiceRubric.version } },
       create: { ...practiceRubric, demoLabel: DEMO_LABEL }, update: {},
     });
-    for (const { familyCode, ...scenario } of [...expandedPracticeScenarios, ...practiceBank]) {
+    for (const { familyCode, ...scenario } of [...expandedPracticeScenarios, ...practiceBank, practiceShowcase]) {
       const family = await tx.scenarioFamily.upsert({ where: { code: familyCode }, create: { code: familyCode }, update: {} });
       await tx.scenario.upsert({
         where: { familyId_version_bank: { familyId: family.id, version: scenario.version, bank: ScenarioBank.PRACTICE } },

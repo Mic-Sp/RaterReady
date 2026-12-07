@@ -668,6 +668,27 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .practice-clear { justify-self: start; color: var(--accent-hover); }
 .practice-recommendation { margin-top: 1rem; padding: var(--space-card); border: 1px solid var(--accent); border-inline-start-width: 4px; border-radius: var(--radius-card); background: var(--surface-indigo); }
 .practice-recommendation .primary-button { width: fit-content; max-width: 100%; }
+.practice-showcase {
+  margin-block: 1.25rem;
+  padding: var(--space-card);
+  border: 1px solid var(--accent);
+  border-inline-start-width: .3rem;
+  border-radius: var(--radius-card);
+  background: var(--surface-indigo);
+}
+.practice-showcase .practice-showcase-badge {
+  display: inline-block;
+  margin-bottom: .6rem;
+  padding: .2rem .6rem;
+  border-radius: .4rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.practice-showcase > p:not(.practice-showcase-badge) { margin-block-start: .6rem; }
+.practice-showcase .button-link { inline-size: fit-content; max-inline-size: 100%; }
+.verification-reference-links { margin-block-start: .5rem; }
 @media (min-width: 64rem) { .generalist-catalog .practice-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .practice-evaluation-form fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .6rem; margin: 1.5rem 0; }
 .practice-evaluation-form legend { font-weight: 700; padding: 0 .3rem; }
