@@ -28,6 +28,9 @@ export async function updateTechnicalPreview(previous: PracticeFormState, formDa
 async function updateForTrack(previous: PracticeFormState, formData: FormData, track: PracticeTrack): Promise<PracticeFormState> {
   const user = await requireCandidate();
   const sequence = previous.sequence + 1;
+  if (formData.has("expectedUserId") && formData.get("expectedUserId") !== user.id) {
+    return { ...previous, sequence, sessionDenied: true, error: "Sign back in with the account that opened this practice." };
+  }
   const intent = formData.get("intent");
   const data = practiceDraftSchema.safeParse({
     scenarioId: formData.get("scenarioId"), scenarioVersion: Number(formData.get("scenarioVersion")), rubricVersion: Number(formData.get("rubricVersion")),

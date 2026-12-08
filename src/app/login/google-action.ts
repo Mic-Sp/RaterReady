@@ -1,5 +1,6 @@
 "use server";
 
+import { assessmentReturnPath } from "../../lib/assessment-return";
 import { redirect } from "next/navigation";
 import { requireCandidate, signIn } from "../../lib/auth";
 import { env } from "../../lib/env";
@@ -15,7 +16,7 @@ export async function startGoogleSignIn(version: string, connect: boolean, formD
   let target: string;
   try {
     await beginGoogleIntent(env.AUTH_SECRET, { consent: formData.get("consent") === "accepted", local });
-    target = await signIn("google", { redirect: false, redirectTo: connect ? "/account?notice=google-linked" : "/dashboard" });
+    target = await signIn("google", { redirect: false, redirectTo: connect ? "/account?notice=google-linked" : assessmentReturnPath(formData.get("redirectTo")) ?? "/dashboard" });
   } catch { redirect("/login?error=GoogleSignIn"); }
   redirect(target);
 }

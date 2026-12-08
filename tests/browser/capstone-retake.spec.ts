@@ -71,6 +71,18 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
       include: { responses: { orderBy: { position: "asc" }, include: { scenario: true } } } });
     expect(retake.expiresAt!.getTime() - retake.startedAt.getTime()).toBe(3600000);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
+    // The browser-only edit must also survive reauthentication on a timed retake.
+    await page.getByRole("button", { name: /^Slot 3: Skill/ }).click();
+    await page.context().clearCookies({ name: "authjs.session-token" });
+    const reasoning = page.getByRole("textbox", { name: "Written justification for slot 3" });
+    const localAnswer = "DEMO - SYNTHETIC: unfinished reasoning from the retake.";
+    await reasoning.fill(localAnswer);
+    await page.getByRole("link", { name: /Sign back in with the same account/ }).click();
+    await page.getByLabel("Email address or account identifier").fill("demo-marcus");
+    await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(`/capstone/${retake.id}`);
+    await expect(reasoning).toHaveValue(localAnswer);
     for (const row of retake.responses) {
       await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: Skill`) }).press("Enter");
       const key = row.scenario.answerKeyJson as { judgment: string; rubricSelections: Record<string, string> };

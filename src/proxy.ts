@@ -6,6 +6,8 @@ import { routeAccess } from "./server/auth/route-policy";
 import type { NextAuthRequest } from "next-auth";
 import { missingPageResponse } from "./lib/page-not-found";
 
+import { assessmentReturnPath, assessmentSessionDenied } from "./lib/assessment-return";
+
 const checkAccess: (request: NextAuthRequest, event: NextFetchEvent) => Promise<Response> = async (request) => {
   const access = routeAccess(request.nextUrl.pathname);
   try {
@@ -21,9 +23,15 @@ const checkAccess: (request: NextAuthRequest, event: NextFetchEvent) => Promise<
       // Default-private paths get the branded 404 without executing the requested route.
       // Known role routes still lead to sign-in, and actions keep their explicit denial.
       if (access === "authenticated") return missingPageResponse(request.method);
-      const response = NextResponse.redirect(new URL("/login", request.url));
+      const login = new URL("/login", request.url);
+      const target = assessmentReturnPath(request.nextUrl.pathname + request.nextUrl.search);
+      if (target) login.searchParams.set("redirectTo", target);
+      const response = NextResponse.redirect(login);
       response.headers.set("Cache-Control", "no-store");
       return response;
+    }
+    if (status === 401 && request.headers.has("next-action") && assessmentReturnPath(request.nextUrl.pathname)) {
+      return new Response(assessmentSessionDenied, { status, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ error: status === 403 ? "Forbidden." : "Authentication required." },
       { status, headers: { "Cache-Control": "no-store" } });

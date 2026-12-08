@@ -98,6 +98,8 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     expect(postBodies.join("")).not.toContain("PRIVATE_CAPSTONE_SCRATCHPAD_SENTINEL");
     await page.reload();
+    await expect(page.getByLabel("Written justification for slot 3", { exact: true })).toHaveValue(thirdProse);
+    await page.getByRole("button", { name: /^Slot 1: Skill 1/ }).click();
     await expect(page.getByLabel("Written justification for slot 1", { exact: true })).toHaveValue(firstProse);
     await page.locator("summary", { hasText: "Temporary research scratchpad" }).click();
     await expect(page.getByLabel("Research scratchpad", { exact: true })).toHaveValue("");
@@ -157,6 +159,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeFocused();
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("raterready:draft:")))).toEqual([]);
     await expectPageDemoBadge(page);
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
@@ -223,6 +226,7 @@ test("server expiry locks the workspace and rejects a replayed late autosave whi
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam expired — responses locked", exact: true })).toBeVisible({ timeout: 25000 });
     expect((await page.request.post("/api/research", { data: { q: "CPI", attemptId: attempt.id } })).status()).toBe(404);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("raterready:draft:")))).toEqual([]);
     expect(captured).toBeDefined();
     const headers = { ...captured!.headers }; delete headers["content-length"]; delete headers.cookie; delete headers.host; delete headers.connection;
     const replay = await page.context().request.post(captured!.url, { headers, data: captured!.data });

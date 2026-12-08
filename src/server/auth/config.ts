@@ -13,7 +13,7 @@ export function createAuthConfig(db: PrismaClient, secret: string): NextAuthConf
   const google = googleCredentials();
   return {
     secret,
-    session: { strategy: "jwt", maxAge: 8 * 60 * 60 },
+    session: { strategy: "jwt", maxAge: 3 * 24 * 60 * 60 },
     pages: { signIn: "/login", error: "/login" },
     providers: [Credentials({
       name: "RaterReady",

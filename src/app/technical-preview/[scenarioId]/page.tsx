@@ -21,5 +21,5 @@ export default async function TechnicalExercisePage({ params }: { params: Promis
     throw error;
   }
   const nextTechnicalId = data.draft?.submittedAt && !data.result?.feedback.rationale.needsRevision ? await getNextTechnicalExercise(prisma, user.id) : undefined;
-  return <PracticeWorkspace key={data.scenario.id} {...data} nextTechnicalId={nextTechnicalId} />;
+  return <PracticeWorkspace key={`${user.id}:${data.scenario.id}`} userId={user.id} {...data} nextTechnicalId={nextTechnicalId} />;
 }

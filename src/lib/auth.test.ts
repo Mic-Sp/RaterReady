@@ -85,6 +85,26 @@ describe("Credentials and database-authoritative RBAC", () => {
     await expect(requireAdmin()).rejects.toMatchObject({ status: 403 });
   });
 
+  it("rotates a valid cookie after 16 idle minutes and accepts the renewed cookie past the original expiry", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const start = Date.UTC(2026, 11, 7, 12);
+      const windowMs = 3 * 24 * 60 * 60 * 1000;
+      vi.setSystemTime(start);
+      const original = await login("demo-marcus", testPasswords["demo-marcus"]);
+      expect((await session(original.cookie)).expires).toBe(new Date(start + windowMs).toISOString());
+      vi.setSystemTime(start + 16 * 60000);
+      const response = await handlers.GET(new NextRequest("http://localhost/api/auth/session", { headers: { cookie: original.cookie } }));
+      expect((await response.json()).expires).toBe(new Date(Date.now() + windowMs).toISOString());
+      const renewed = response.headers.getSetCookie().find(value => value.startsWith("authjs.session-token="))!.split(";")[0];
+      vi.setSystemTime(start + windowMs + 120000);
+      expect(await session(original.cookie)).toBeNull();
+      expect((await protectedRequest("/practice/example", renewed))?.headers.get("x-middleware-next")).toBe("1");
+      state.cookie = renewed;
+      expect((await requireCandidate()).accountCode).toBe("demo-marcus");
+    } finally { vi.useRealTimers(); }
+  });
+
   it.each([8, 128])("accepts a %i-character password from seed validation through authentication", async (length) => {
     const password = "x".repeat(length);
     const passwords = readDemoPasswords({

@@ -1,5 +1,6 @@
 "use client";
 
+import { AssessmentDraftStatus } from "../../components/assessment-draft";
 import { skillLabel, writtenSkillPrompt } from "../../../lib/skill-labels";
 import { CompetencyTag } from "../../components/icon-badge";
 
@@ -34,10 +35,10 @@ function timestamp(value: string) { return new Intl.DateTimeFormat("en-US", { da
 function duration(seconds: number) { return `${Math.floor(seconds / 3600).toString().padStart(2, "0")}:${Math.floor(seconds % 3600 / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`; }
 
 /** Multi-slot exam shares A/B regions but deliberately includes no practice coaching, reference guide, hints or correctness feedback. */
-export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
-  const session = useCapstoneSession(initial);
+export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; userId: string }) {
+  const session = useCapstoneSession(initial, userId);
   const remaining = useCapstoneCountdown(session.current, session.sync);
-  const [slotNavigation, setSlotNavigation] = useState({ index: 0, reveal: true });
+  const { slotNavigation, setSlotNavigation } = session;
   const active = slotNavigation.index;
   const [notes, setNotes] = useState("");
   const [preparing, setPreparing] = useState(false);
@@ -76,7 +77,8 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
   async function prepareSubmission() {
     setPreparing(true);
     try {
-      if (!await session.flush()) return;
+      session.flushLocal();
+      if (!await session.refresh() || !await session.flush()) return;
       const missing = complete.flatMap((value, index) => value ? [] : [index + 1]);
       if (missing.length) {
         showIncompleteSubmission(missing);
@@ -91,6 +93,8 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
     if (!confirmed) { session.setMessage(capstoneSaveMessages.CONFIRMATION); return; }
     setSubmitting(true);
     try {
+      session.flushLocal();
+      if (!await session.refresh()) return;
       const result = await submitCapstoneExamAction({ attemptId: session.current.id, revision: session.knownRevision(), confirmed: true, integrity: integrityCheckpoint() });
       if (result.snapshot) session.applySnapshot(result.snapshot);
       if (result.code === "SUBMITTED") setSubmittedHere(true);
@@ -99,7 +103,7 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
         showIncompleteSubmission(result.incompletePositions);
       } else { session.setInputIssue(undefined); session.setMessage(capstoneSaveMessages[result.code]); }
       if (result.code === "CONFLICT") { session.pauseAutosave("CONFLICT"); setConfirming(false); }
-    } catch { session.setMessage("Submission confirmation is unavailable. Check server status before trying again; a received submission stays locked."); }
+    } catch (error) { await session.recover(error); session.setMessage("Submission confirmation is unavailable. Check server status before trying again; a received submission stays locked."); }
     finally { setSubmitting(false); }
   }
 
@@ -155,7 +159,9 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
         <p>The owner can review focus changes, time away, blocked pastes and capture shortcuts.</p></div>} />
     {remaining <= 300 && <p role="status" className="form-error"><SyntheticText>{remaining === 0 ? "Checking expiry with the server. Editing is paused." : remaining <= 60 ? "One minute or less remains. Only server-confirmed saves are retained." : "Five minutes or less remain."}</SyntheticText></p>}
     {session.clockError && <p className="form-error" role="status">Server status could not be refreshed. The fixed deadline still applies.</p>}
+    <AssessmentDraftStatus status={session.localStatus} loginHref={session.loginHref} />
     <CapstoneSaveStatus session={session} ref={validationSummary} />
+    {session.restoredConflict && <p>The server also has newer answers. Review the restored answers before choosing which copy to use. <button type="button" className="secondary-button" onClick={session.useRestoredAnswers}>Save these restored answers</button></p>}
     {session.blocked === "CONFLICT" || session.blocked === "INVALID" ? <button className="secondary-button" type="button" onClick={session.reloadServerDraft}>Reload the server draft (replaces unsaved local edits)</button> : session.blocked && <button className="secondary-button" type="button" onClick={() => { void session.retrySave(); }}>Retry saving</button>}
     <p>Slot {active + 1} of 6 · {completed} complete</p><nav aria-label="Qualification Exam scenario slots"><ol className="exam-slot-nav">{initial.slots.map((item, index) => <li key={item.position}>
       <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setSlotNavigation({ index, reveal: true })}>Slot {item.position}: {skillLabel(item.competency)} · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
@@ -197,8 +203,8 @@ export function CapstoneExam({ initial }: { initial: CapstoneWorkspace }) {
         <p id="exam-save-caption" className="field-hint control-caption">Save your progress and keep the exam open.</p>
       </form>
     </section>}
-    <div className="practice-buttons"><button type="button" className="secondary-button" disabled={active === 0 || confirming || preparing || submitting} onClick={() => setSlotNavigation((slot) => ({ index: slot.index - 1, reveal: true }))}>Previous slot</button>
-      <button type="button" className="secondary-button" disabled={active === 5 || confirming || preparing || submitting} onClick={() => setSlotNavigation((slot) => ({ index: slot.index + 1, reveal: true }))}>Next slot</button></div>
+    <div className="practice-buttons"><button type="button" className="secondary-button" disabled={active === 0 || confirming || preparing || submitting} onClick={() => setSlotNavigation({ index: active - 1, reveal: true })}>Previous slot</button>
+      <button type="button" className="secondary-button" disabled={active === 5 || confirming || preparing || submitting} onClick={() => setSlotNavigation({ index: active + 1, reveal: true })}>Next slot</button></div>
     <details className="reference-panel scratchpad"><summary>Temporary research scratchpad · not saved</summary><p id="capstone-notes-notice">Ordinary notes are permitted. These notes stay in page memory, are excluded from autosave and final submission, and clear on reload. Use only synthetic task information. Follow the Independent-Work Policy; no external generative AI assistance.</p>
       <label htmlFor="capstone-notes">Research scratchpad</label><textarea id="capstone-notes" rows={5} maxLength={12000} value={notes} aria-describedby="capstone-notes-notice" onChange={(event) => setNotes(event.target.value)} />
       <button type="button" className="text-button" onClick={() => setNotes("")}>Clear research notes</button></details>

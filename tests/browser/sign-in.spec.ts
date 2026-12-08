@@ -140,6 +140,7 @@ test("unknown, incorrect and disabled credentials produce the same generic live-
 });
 
 test("optional Google sign-in respects configuration, keyboard order, themes and text reflow", async ({ page, baseURL }) => {
+  test.setTimeout(60000);
   await page.goto("/login");
   const button = page.getByRole("button", { name: "Continue with Google" });
   if (process.env.BROWSER_TEST_GOOGLE !== "true") {
@@ -189,6 +190,22 @@ test("optional Google sign-in respects configuration, keyboard order, themes and
   } finally { await db.$disconnect(); }
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/login");
+
+  const assessment = "/diagnostic?resume=yes#diagnostic-heading";
+  await page.goto(`/login?redirectTo=${encodeURIComponent(assessment)}`);
+  await button.click();
+  await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+  const retry = new URL(page.url()).searchParams;
+  callback.searchParams.set("state", retry.get("state")!);
+  callback.searchParams.set("code", sub + "." + retry.get("nonce"));
+  const resumed = await page.request.get(callback.href, { maxRedirects: 0 });
+  expect(resumed.status()).toBe(302);
+  expect(resumed.headers().location).toBe(`${baseURL}${assessment}`);
+  expect((await (await page.request.get("/api/auth/session")).json()).user.id).toBe(session.user.id);
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/login");
+
   await button.click();
   await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
   const cancellation = new URLSearchParams({ error: "access_denied", state: new URL(page.url()).searchParams.get("state")! });

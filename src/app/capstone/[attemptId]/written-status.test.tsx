@@ -14,7 +14,7 @@ const initial: CapstoneWorkspace = { slots: [], snapshot: { form: "A", id: "froz
 
 describe("candidate written grading status privacy and accessibility", () => {
   it.each([[false, 84], [true, 85]])("renders finalized pass=%s with G1–G6 guidance and a secure score summary", (passed, finalScore) => {
-    const { container } = render(<CapstoneExam initial={{ ...initial, snapshot: { ...initial.snapshot, status: "FINALIZED", result: {
+    const { container } = render(<CapstoneExam userId="learner" initial={{ ...initial, snapshot: { ...initial.snapshot, status: "FINALIZED", result: {
       form: "A", attemptId: initial.snapshot.id, deterministicScore: finalScore - 5, writtenScore: 5, finalScore, passed,
       finalizedAt: "2026-11-23T12:00:00.000Z", retakeAvailableAfter: passed ? null : "2026-11-25T12:00:00.000Z",
     } } }} />);
@@ -27,7 +27,7 @@ describe("candidate written grading status privacy and accessibility", () => {
     expect(screen.queryByText(/Retake policy: cooldown ends/) !== null).toBe(!passed);
   });
   it("explains when the automated score is unavailable", () => {
-    render(<CapstoneExam initial={{ ...initial, snapshot: { ...initial.snapshot, deterministicScore: null } }} />);
+    render(<CapstoneExam userId="learner" initial={{ ...initial, snapshot: { ...initial.snapshot, deterministicScore: null } }} />);
     expect(screen.getByText("Automated score pending")).toBeTruthy();
     expect(screen.queryByText(/Tier 1 submission checks passed/)).toBeNull();
   });
@@ -36,7 +36,7 @@ describe("candidate written grading status privacy and accessibility", () => {
     ["EVALUATING", "Written grading checks are being evaluated. Owner review is required before any final result."],
     ["AWAITING_OWNER_REVIEW", "Written grading checks completed. Awaiting owner review."],
   ] as const)("announces %s without votes, review causes, keys, or premature results", (stage, message) => {
-    const { container } = render(<CapstoneExam initial={{ ...initial, snapshot: { ...initial.snapshot, writtenGrading: stage } }} />);
+    const { container } = render(<CapstoneExam userId="learner" initial={{ ...initial, snapshot: { ...initial.snapshot, writtenGrading: stage } }} />);
     expect(screen.getByText(message).getAttribute("aria-live")).toBe("polite");
     expect(screen.getByRole("region", { name: "Written grading status" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Refresh grading status" })).toBeTruthy();

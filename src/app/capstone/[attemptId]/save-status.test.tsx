@@ -17,12 +17,12 @@ const initial: CapstoneWorkspace = { snapshot: { form: "A", id: "attempt", statu
     rubric: { title: "Qualification Exam Rubric", version: 1, criteria: [],
       deterministicWeights: { evaluationJudgment: 40, rubricApplication: 30, factualVerification: 25 }, writtenWeight: 5 },
     draft: { position: index + 1, rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" } })) };
-beforeEach(() => { vi.useFakeTimers(); vi.resetAllMocks(); HTMLElement.prototype.scrollIntoView = vi.fn(); mocks.sync.mockResolvedValue(initial.snapshot); });
+beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); vi.resetAllMocks(); HTMLElement.prototype.scrollIntoView = vi.fn(); mocks.sync.mockResolvedValue(initial.snapshot); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("source-first Generalist Qualification Exam and truthful live save confirmation", () => {
   it("orders the task, full-width evidence and A/B outputs before the form", () => {
-    const { container } = render(<CapstoneExam initial={initial} />);
+    const { container } = render(<CapstoneExam userId="learner" initial={initial} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     const order = ["Task prompt", "Supplied verification evidence", "Response A", "Response B"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
@@ -42,7 +42,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
   it("announces debounced and manual saves only after server acknowledgment and withdraws the saved state on new edits", async () => {
     let acknowledge!: (value: CapstoneMutationResult) => void;
     mocks.autosave.mockImplementation(() => new Promise((resolve) => { acknowledge = resolve; }));
-    render(<CapstoneExam initial={initial} />);
+    render(<CapstoneExam userId="learner" initial={initial} />);
     const status = screen.getByRole("status", { name: "Qualification Exam save status" });
     const input = screen.getByRole("textbox", { name: "Written justification for slot 1" });
     fireEvent.change(input, { target: { value: "DEMO - SYNTHETIC: independent reasoning" } });

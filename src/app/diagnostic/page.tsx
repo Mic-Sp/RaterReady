@@ -1,13 +1,12 @@
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { DemoBadge } from "../components/demo-badge";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
-import { competencies, diagnosticTasks } from "../../lib/learning-content";
 import { getLearningSnapshot } from "../../server/learning/service";
 import { diagnosticAnswersSchema, diagnosticFeedbackSchema, diagnosticVersion } from "../../server/domain/diagnostic";
 import { beginSkillsCheck, skipSkillsCheck } from "../learning/actions";
-import { submitDiagnostic } from "./actions";
+import { DiagnosticForm } from "./diagnostic-form";
 import { LevelChoices } from "../components/level-choices";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { AdvisoryScorecard } from "./advisory-scorecard";
@@ -34,19 +33,7 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
     {notice === "updated" && <p role="status" className="success-note">The questions have changed. This check starts with a fresh set of selections.</p>}
     {hasOlderDraft && <p>The questions have changed. Start the updated check to answer the new questions.</p>}
     {!session || session.status === "SKIPPED" || hasOlderDraft ? <form action={beginSkillsCheck}><button className="primary-button" type="submit">Start optional skills check</button></form>
-      : !completed ? <form action={submitDiagnostic} className="diagnostic-form">
-        <input type="hidden" name="revision" value={session.revision} />
-        {diagnosticTasks.map((task, index) => <fieldset key={task.competency}><legend>Question {index + 1} · <SyntheticText rebrand>{competencies.find((item) => item.code === task.competency)!.title}</SyntheticText></legend>
-          <p id={`${task.competency}-prompt`}><SyntheticText>{task.prompt}</SyntheticText></p>
-          {task.options.map((option, index) => <label className="radio-choice" key={option}>
-            <input type="radio" name={task.competency} value={String(index)} defaultChecked={answers[task.competency] === String(index)} aria-describedby={`${task.competency}-prompt`} />
-            <span><SyntheticText>{option}</SyntheticText></span>
-          </label>)}
-        </fieldset>)}
-        <p>You can leave areas unanswered. Unanswered areas receive “Not observed” feedback.</p>
-        <button className="secondary-button" type="submit" name="intent" value="save">Save selections for later</button>
-        <button className="primary-button" type="submit" name="intent" value="finish">Get advisory feedback</button>
-      </form> : null}
+      : <DiagnosticForm key={`${user.id}:${session.version}`} userId={user.id} version={session.version} initialRevision={session.revision} initialAnswers={answers} completed={completed} />}
     {feedback && <><AdvisoryScorecard feedback={feedback} />
       <section className="learning-section" aria-labelledby="choose-level-heading">
         <h2 id="choose-level-heading" tabIndex={-1}>Choose your learning level</h2>

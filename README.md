@@ -512,7 +512,11 @@ provides CSRF protection and encrypted HttpOnly session cookies; production uses
 secure cookies over HTTPS. Only the three seeded account codes with their
 expected database roles are eligible during Stage A.
 
-JWT sessions last at most eight hours between refreshes. Every server session
+Auth.js JWT sessions last three days (259,200 seconds) between refreshes.
+Auth.js renews the encrypted session cookie on a successful session read.
+Assessment pages request renewal when a tab becomes visible and before submission.
+RaterReady has no separate application refresh token or hosted TTL setting.
+Every server session
 check reads the database for active status, current role, synthetic eligibility,
 and matching `sessionVersion`. Increment `User.sessionVersion` to revoke all
 sessions; a PostgreSQL trigger automatically increments it on changes to the

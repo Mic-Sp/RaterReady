@@ -14,5 +14,5 @@ export default async function CapstoneExamPage({ params }: { params: Promise<{ a
   let workspace: Awaited<ReturnType<typeof loadCapstoneWorkspace>>;
   try { workspace = await loadCapstoneWorkspace(prisma, user.id, attemptId); }
   catch { notFound(); }
-  return <CapstoneExam key={workspace.snapshot.id} initial={workspace} />;
+  return <CapstoneExam key={`${user.id}:${workspace.snapshot.id}`} userId={user.id} initial={workspace} />;
 }

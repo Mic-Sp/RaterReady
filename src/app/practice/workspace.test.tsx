@@ -46,12 +46,13 @@ function submitted(index = 0, judgment: "A_BETTER" | "B_BETTER" | "TIE" = "B_BET
   return { sequence: 1, revision: 1, savedAt: "2026-11-24T12:00:00.000Z", submittedAt: "2026-11-24T12:00:00.000Z", values, result, message: "Practice submitted. Your feedback is ready." };
 }
 
-beforeEach(() => vi.resetAllMocks());
+vi.mock("next-auth/react", () => ({ getSession: async () => ({ user: { id: "learner" } }) }));
+beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); });
 afterEach(cleanup);
 describe("source-first practice and explicit results lifecycle", () => {
   it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("orders %s context, evidence and outputs before controls", (track) => {
     const data = workspace(0, track);
-    const { container } = render(<PracticeWorkspace {...data} />);
+    const { container } = render(<PracticeWorkspace userId="learner" {...data} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     const order = ["Task prompt", "Supplied verification evidence", "Response A", "Response B", "Your independent evaluation"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
@@ -79,7 +80,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     const action = track === "GENERALIST" ? mocks.generalist : mocks.technical;
     action.mockResolvedValueOnce(acknowledgment).mockResolvedValueOnce({ sequence: 2, revision: 2, savedAt: acknowledgment.savedAt, submittedAt: null, intent: "reset",
       values: { rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" }, message: "New practice attempt ready." });
-    render(<PracticeWorkspace {...workspace(0, track)} />);
+    render(<PracticeWorkspace userId="learner" {...workspace(0, track)} />);
     const sourceTitle = track === "GENERALIST" ? "Library Hours Notice" : "Execution Trace Record";
     const evidence = within(screen.getByRole("region", { name: "Supplied verification evidence" }));
     expect(evidence.getByText(sourceTitle)).toBeDefined();
@@ -121,7 +122,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     const data = workspace(0, track);
     const action = track === "GENERALIST" ? mocks.generalist : mocks.technical;
     action.mockResolvedValue({ ...state, sequence: 2, revision: 2, submittedAt: null, intent: "revise", result: undefined });
-    render(<PracticeWorkspace {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: data.scenario.rubric.version,
+    render(<PracticeWorkspace userId="learner" {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: data.scenario.rubric.version,
       revision: 1, savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
     expect(screen.getByText("Needs revision", { exact: true })).toBeDefined();
     const button = screen.getByRole("button", { name: "Revise justification" });
@@ -140,7 +141,7 @@ describe("source-first practice and explicit results lifecycle", () => {
   it("keeps the same passed input callout when the structured score is below full credit", async () => {
     const acknowledgment = submitted(0, "A_BETTER");
     mocks.generalist.mockResolvedValueOnce(acknowledgment);
-    render(<PracticeWorkspace {...workspace()} />);
+    render(<PracticeWorkspace userId="learner" {...workspace()} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Submit practice evaluation" }));
     expect(await screen.findByText("Tier 1 submission checks passed")).toBeDefined();
     expect(acknowledgment.result.deterministicScore).toBeLessThan(95);
@@ -150,7 +151,7 @@ describe("source-first practice and explicit results lifecycle", () => {
   it.each([[0, "A_BETTER", "Response (A)"], [0, "TIE", "Tie — Response (A) and Response (B) are equally rated"],
     [5, "TIE", "Valid Tie — Response (A) and Response (B) are equally rated"]] as const)("restores results with truthful choice labels for scenario %i and %s", (index, judgment, label) => {
     const data = workspace(index); const state = submitted(index, judgment);
-    render(<PracticeWorkspace {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: 2, revision: 1,
+    render(<PracticeWorkspace userId="learner" {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: 2, revision: 1,
       savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
     const comparison = within(screen.getByRole("region", { name: "Judgment comparison" }));
     expect(comparison.getAllByRole("definition")[0].textContent).toBe(label);

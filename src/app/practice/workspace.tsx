@@ -1,5 +1,8 @@
 "use client";
 
+import { z } from "zod";
+import { capstoneDraftResponseSchema } from "../../lib/capstone-responses";
+import { AssessmentDraftStatus, useAssessmentSession, useQuizDraftPersistence } from "../components/assessment-draft";
 import { skillLabel } from "../../lib/skill-labels";
 import { LevelContinuationAction } from "../components/level-continuation";
 import { CompetencyTag, IconHeading, competencyIcon } from "../components/icon-badge";
@@ -11,7 +14,7 @@ import { evaluationControlCaptions } from "../../lib/assessment-presentation";
 import { evaluationJustificationLimit } from "../../lib/evaluation-input";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { loadPracticeWorkspace } from "../../server/practice/workspace";
 import { practiceJudgments } from "../../lib/practice-controls";
 import { EvaluationReference } from "../components/evaluation-reference";
@@ -31,6 +34,8 @@ import { catalogHeading } from "../../lib/catalog-presentation";
 import { learningLevels, practiceLessonSlots } from "../../lib/learning-content";
 import { TechnicalReference } from "../technical-preview/technical-reference";
 import { PracticeResultDetails } from "./result-details";
+
+const localPractice = z.object({ revision: z.number().int().nonnegative(), values: capstoneDraftResponseSchema.omit({ position: true }) });
 
 type WorkspaceData = Awaited<ReturnType<typeof loadPracticeWorkspace>>;
 
@@ -53,8 +58,8 @@ function openLearningReference() {
  * Accessible A/B workspace: identical DOM reading order at every width, named response
  * regions, grouped native controls, and a polite state region. Only the safe DTO enters this client.
  */
-export function PracticeWorkspace({ scenario, draft, result: savedResult, continuation, nextTechnicalId }:
-  WorkspaceData & Pick<PracticeFormState, "continuation" | "nextTechnicalId">) {
+export function PracticeWorkspace({ userId, scenario, draft, result: savedResult, continuation, nextTechnicalId }:
+  WorkspaceData & { userId: string } & Pick<PracticeFormState, "continuation" | "nextTechnicalId">) {
   const technical = scenario.track === "TECHNICAL_PREVIEW";
   const scenarioTitle = catalogHeading(scenario.title);
   const skillHeadings = scenario.competencies.map(({ code, title }) => technical ? skillLabel(code) : `${skillLabel(code)}: ${title}`);
@@ -68,18 +73,60 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
     values: { judgment: draft?.judgment, rubricSelections: draft?.rubricSelections ?? {}, verifiedSourceIds: draft?.verifiedSourceIds ?? [], writtenJustification: draft?.writtenJustification ?? "" },
     result: savedResult, continuation, nextTechnicalId,
   };
-  const [state, action, pending] = useActionState(technical ? updateTechnicalPreview : updatePractice, initial);
+  const [state, setState] = useState(initial);
+  const [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
   const [values, setValues] = useState<Omit<PracticeFormState["values"], "rubricSelections"> & { rubricSelections: Record<string, string> }>(state.values);
+  const latest = useRef(values);
+  const [conflictingRevision, setConflictingRevision] = useState<number | null>(null);
+  const stale = conflictingRevision !== null;
+  const local = useQuizDraftPersistence<{ revision: number; values: typeof values }>(userId,
+    `${scenario.track}:${scenario.id}:${scenario.version}:${scenario.rubric.version}`, Boolean(state.submittedAt), raw => {
+      const saved = localPractice.parse(raw);
+      latest.current = saved.values;
+      setValues(saved.values);
+      setConflictingRevision(saved.revision !== state.revision ? saved.revision : null);
+    });
+  const auth = useAssessmentSession(userId, !state.submittedAt, local.flush);
+  function edit(next: typeof values, revision = conflictingRevision ?? state.revision) {
+    latest.current = next;
+    setValues(next);
+    local.stage({ revision, values: next });
+  }
   const [savedValues, setSavedValues] = useState(initial.values);
-  const [handledSequence, setHandledSequence] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const status = useRef<HTMLDivElement>(null);
   const feedbackHeading = useRef<HTMLHeadingElement>(null);
-  if (state.sequence !== handledSequence) {
-    setHandledSequence(state.sequence);
-    if (!state.error && (state.intent === "save" || state.intent === "reset" || state.intent === "revise")) setSavedValues(state.values);
-    // Save acknowledgments reflect the posted snapshot. Keep edits made while that save was in flight.
-    if (!state.error && (state.intent === "reset" || state.intent === "revise")) setValues(state.values);
+
+  async function action(form: FormData) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPending(true);
+    setSubmitting(form.get("intent") === "submit");
+    local.flush();
+    try {
+      if (!await auth.refresh()) return;
+      form.set("expectedUserId", userId);
+      const result = await (technical ? updateTechnicalPreview : updatePractice)(state, form);
+      if (result.sessionDenied) { auth.expired(); return; }
+      if (!result.error) {
+        if (result.submittedAt) local.clear();
+        if (result.intent === "save") {
+          // Edits made during a save still need their own server acknowledgment.
+          local.stage({ revision: result.revision, values: latest.current });
+          local.flush();
+        }
+        if (result.intent === "reset" || result.intent === "revise") {
+          latest.current = result.values;
+          setValues(result.values);
+        }
+        setSavedValues(result.values);
+      }
+      setState(result);
+    } catch (error) {
+      await auth.recover(error);
+      setState({ ...state, sequence: state.sequence + 1, error: "The server could not confirm your request. Your entries are still here." });
+    } finally { inFlight.current = false; setPending(false); }
   }
   const dirty = values.judgment !== savedValues.judgment || values.writtenJustification !== savedValues.writtenJustification
     || controls.criteria.some(({ id }) => values.rubricSelections[id] !== savedValues.rubricSelections[id])
@@ -131,47 +178,48 @@ export function PracticeWorkspace({ scenario, draft, result: savedResult, contin
         {state.submittedAt && <p>Last submitted: <time dateTime={state.submittedAt}><SyntheticText>{serverTime(state.submittedAt)}</SyntheticText></time></p>}
         {!pending && state.inputIssue && <EvaluationChecks issue={state.inputIssue} />}
       </div>
+    <AssessmentDraftStatus status={local.status} loginHref={auth.loginHref} />
+    {stale && <p role="status">The server draft changed while this tab was closed. Review your restored answers. <button type="button" className="secondary-button" onClick={() => { setConflictingRevision(null); edit(values, state.revision); }}>Continue with these answers</button> <button type="button" className="text-button" onClick={() => { setConflictingRevision(null); edit(state.values, state.revision); }}>Use server draft</button></p>}
     {!showResults && <section className="learning-section" aria-labelledby="evaluation-heading"><h2 id="evaluation-heading">Your independent evaluation</h2>
       <form action={action} noValidate className="practice-evaluation-form" aria-busy={pending} onSubmit={(event) => {
         event.preventDefault();
-        if (pending) return;
+        if (pending || stale) return;
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
         const snapshot = new FormData(event.currentTarget, submitter);
-        setSubmitting(submitter instanceof HTMLButtonElement && submitter.value === "submit");
         // Dispatch the snapshot directly so React's form-action reset cannot clear an open draft.
-        startTransition(() => action(snapshot));
+        void action(snapshot);
       }}>
         <input type="hidden" name="scenarioId" value={scenario.id} /><input type="hidden" name="scenarioVersion" value={scenario.version} />
         <input type="hidden" name="rubricVersion" value={scenario.rubric.version} /><input type="hidden" name="revision" value={state.revision} />
         <fieldset disabled={locking} aria-describedby={`practice-comparison-caption${state.fieldErrors?.judgment ? " judgment-error" : ""}`}><legend>Comparative judgment</legend>
           {practiceJudgments.map((item) => <label className="radio-choice" key={item.id}><input type="radio" name="judgment" value={item.id} checked={values.judgment === item.id}
-            onChange={() => setValues((current) => ({ ...current, judgment: item.id }))} /><span><SyntheticText>{item.label}</SyntheticText></span></label>)}
+            onChange={() => edit({ ...values, judgment: item.id })} /><span><SyntheticText>{item.label}</SyntheticText></span></label>)}
           <p id="practice-comparison-caption" className="field-hint control-caption">{evaluationControlCaptions.comparison}</p>
           {state.fieldErrors?.judgment && <p id="judgment-error" className="field-error"><SyntheticText>{state.fieldErrors.judgment}</SyntheticText></p>}
         </fieldset>
         <div className="evaluation-rubric-ratings" role="group" aria-label="Rubric ratings" aria-describedby="practice-rubric-caption">
           {controls.criteria.map((criterion) => <fieldset disabled={locking} key={criterion.id} aria-describedby={state.fieldErrors?.[`rating:${criterion.id}`] ? `${criterion.id}-error` : undefined}><legend><SyntheticText>{criterion.label}</SyntheticText></legend>
           {criterion.options.map((option) => <label key={option.id} className="radio-choice"><input type="radio" name={`rating:${criterion.id}`} value={option.id} checked={values.rubricSelections[criterion.id] === option.id}
-            onChange={() => setValues((current) => ({ ...current, rubricSelections: { ...current.rubricSelections, [criterion.id]: option.id } }))} /><span><SyntheticText>{option.label}</SyntheticText></span></label>)}
+            onChange={() => edit({ ...values, rubricSelections: { ...values.rubricSelections, [criterion.id]: option.id } })} /><span><SyntheticText>{option.label}</SyntheticText></span></label>)}
           {state.fieldErrors?.[`rating:${criterion.id}`] && <p id={`${criterion.id}-error`} className="field-error"><SyntheticText>{state.fieldErrors[`rating:${criterion.id}`]}</SyntheticText></p>}
           </fieldset>)}
           <p id="practice-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
         </div>
         <fieldset disabled={locking}><legend>Factual verification sources</legend><p><SyntheticText rebrand>{controls.verificationInstruction}</SyntheticText></p>
           {scenario.evidence.map((source) => <label className="radio-choice" key={source.id}><input type="checkbox" name="verifiedSourceIds" value={source.id} checked={values.verifiedSourceIds.includes(source.id)}
-            onChange={({ target: { checked } }) => setValues((current) => ({ ...current, verifiedSourceIds: checked
-              ? [...current.verifiedSourceIds, source.id] : current.verifiedSourceIds.filter((id) => id !== source.id) }))} /><span>Use source: {source.title}</span></label>)}
+            onChange={({ target: { checked } }) => edit({ ...values, verifiedSourceIds: checked
+              ? [...values.verifiedSourceIds, source.id] : values.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}
         </fieldset>
         <div className="form-field"><label htmlFor="written-justification">Written justification</label><p className="field-hint" id="justification-hint">Use only synthetic task information. Name your verdict, compare the responses, and explain which fact and criterion decided it.</p>
           <textarea id="written-justification" name="writtenJustification" rows={6} maxLength={evaluationJustificationLimit} value={values.writtenJustification} readOnly={locking}
-            onChange={({ target: { value } }) => setValues((current) => ({ ...current, writtenJustification: value }))}
+            onChange={({ target: { value } }) => edit({ ...values, writtenJustification: value })}
             aria-invalid={Boolean(state.fieldErrors?.writtenJustification)} aria-describedby={`justification-hint${state.fieldErrors?.writtenJustification ? " justification-error" : ""}`} />
           {state.fieldErrors?.writtenJustification && <p id="justification-error" className="field-error"><SyntheticText>{state.fieldErrors.writtenJustification}</SyntheticText></p>}
         </div>
         <div className="practice-buttons">
-          <div className="evaluation-action"><button type="submit" className="secondary-button" name="intent" value="save" aria-disabled={pending} aria-describedby="practice-save-caption">Save draft</button>
+          <div className="evaluation-action"><button type="submit" className="secondary-button" name="intent" value="save" aria-disabled={pending || stale} aria-describedby="practice-save-caption">Save draft</button>
             <p id="practice-save-caption" className="field-hint control-caption">Keep your work to finish later.</p></div>
-          <div className="evaluation-action"><button type="submit" className="primary-button" name="intent" value="submit" aria-disabled={pending} aria-describedby="practice-submit-caption">Submit practice evaluation</button>
+          <div className="evaluation-action"><button type="submit" className="primary-button" name="intent" value="submit" aria-disabled={pending || stale} aria-describedby="practice-submit-caption">Submit practice evaluation</button>
             <p id="practice-submit-caption" className="field-hint control-caption">Lock this attempt and see practice feedback.</p></div>
         </div>
       </form>

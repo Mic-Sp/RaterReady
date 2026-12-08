@@ -16,14 +16,14 @@ const initial: CapstoneWorkspace = { snapshot: { form: "A", id: "attempt", statu
 function saved(revision: number): CapstoneMutationResult {
   return { ok: true, code: "SAVED", snapshot: { ...initial.snapshot, revision, savedAt: `2026-11-21T12:00:0${revision}.000Z` } };
 }
-beforeEach(() => { vi.useFakeTimers(); vi.mocked(autosaveCapstoneAction).mockReset(); });
+beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); vi.mocked(autosaveCapstoneAction).mockReset(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("continuous Generalist Qualification Exam autosave", () => {
   it("debounces changes and reports saved timestamps only after the server acknowledges them", async () => {
     let acknowledge!: (value: CapstoneMutationResult) => void;
     vi.mocked(autosaveCapstoneAction).mockReturnValue(new Promise((resolve) => { acknowledge = resolve; }));
-    const { result } = renderHook(() => useCapstoneSession(initial));
+    const { result } = renderHook(() => useCapstoneSession(initial, "learner"));
     act(() => result.current.edit(1, { judgment: "TIE" }));
     await act(async () => { await vi.advanceTimersByTimeAsync(749); });
     expect(autosaveCapstoneAction).not.toHaveBeenCalled();
@@ -35,7 +35,7 @@ describe("continuous Generalist Qualification Exam autosave", () => {
   it("queues edits made in flight and never replaces newer prose with an older save acknowledgment", async () => {
     let acknowledge!: (value: CapstoneMutationResult) => void;
     vi.mocked(autosaveCapstoneAction).mockReturnValueOnce(new Promise((resolve) => { acknowledge = resolve; })).mockResolvedValueOnce(saved(2));
-    const { result } = renderHook(() => useCapstoneSession(initial));
+    const { result } = renderHook(() => useCapstoneSession(initial, "learner"));
     act(() => result.current.edit(1, { judgment: "TIE" }));
     let pending!: Promise<boolean>; act(() => { pending = result.current.flush(); });
     act(() => result.current.edit(1, { writtenJustification: "DEMO - SYNTHETIC: newer reasoning" }));
@@ -46,7 +46,7 @@ describe("continuous Generalist Qualification Exam autosave", () => {
   });
   it("pauses stale-tab autosave instead of advancing a forged revision or overwriting remote work", async () => {
     vi.mocked(autosaveCapstoneAction).mockResolvedValue({ ok: false, code: "CONFLICT", snapshot: { ...initial.snapshot, revision: 4 } });
-    const { result } = renderHook(() => useCapstoneSession(initial));
+    const { result } = renderHook(() => useCapstoneSession(initial, "learner"));
     act(() => result.current.edit(1, { judgment: "TIE" }));
     await act(async () => { await result.current.flush(); });
     expect(result.current.blocked).toBe("CONFLICT"); expect(result.current.knownRevision()).toBe(0);

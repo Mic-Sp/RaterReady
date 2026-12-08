@@ -46,4 +46,15 @@ describe("public sign-in Server Action", () => {
     expect(mocks.signIn).toHaveBeenCalledWith("credentials", { accountCode: "demo-marcus", password: "DEMO - SYNTHETIC password", redirect: false, redirectTo: "/" });
     expect(mocks.redirect).toHaveBeenCalledWith("/");
   });
+
+  it.each([
+    ["/capstone/example?resume=yes#submission-heading", "/capstone/example?resume=yes#submission-heading"],
+    ["//external.invalid/practice/example", "/"],
+    ["/practice/example/../../admin", "/"],
+  ])("validates assessment return path %s after checking credentials", async (target, expected) => {
+    const data = credentials();
+    data.set("redirectTo", target);
+    await expect(submitSignIn({ attempt: 0, accountCode: "" }, data)).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith(expected);
+  });
 });

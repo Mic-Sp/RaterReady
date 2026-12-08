@@ -1,5 +1,6 @@
 "use server";
 
+import { assessmentReturnPath } from "../../lib/assessment-return";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { signIn } from "../../lib/auth";
@@ -30,7 +31,6 @@ export async function submitSignIn(previous: SignInState, formData: FormData): P
     // identical errors are announced again without serializing the submitted password.
     return { attempt, accountCode: parsed.data.accountCode, error: SIGN_IN_FAILURE };
   }
-  // A new request sees the newly set cookie. The root route rechecks PostgreSQL and
-  // chooses the destination; client form fields cannot select a role or redirect URL.
-  redirect("/");
+  // The destination independently enforces its database role and ownership guards.
+  redirect(assessmentReturnPath(formData.get("redirectTo")) ?? "/");
 }

@@ -1,10 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CapstoneDraftResponse } from "../../../lib/capstone-responses";
+import { z } from "zod";
+import { useAssessmentSession, useQuizDraftPersistence } from "../../components/assessment-draft";
+import { capstoneDraftResponseSchema, type CapstoneDraftResponse } from "../../../lib/capstone-responses";
 import type { EvaluationInputIssue } from "../../../lib/evaluation-input";
 import type { CapstoneMutationCode, CapstoneSnapshot, CapstoneWorkspace } from "../../../server/capstone/workspace";
 import { autosaveCapstoneAction, syncCapstoneClockAction } from "../workspace-actions";
+
+const examDraft = z.object({ responses: z.array(capstoneDraftResponseSchema).length(6),
+  useServerOnReload: z.literal(true).optional(), index: z.number().int().min(0).max(5), revision: z.number().int().nonnegative() });
 
 export const capstoneSaveMessages: Record<CapstoneMutationCode, string> = {
   SAVED: "All six slots saved on the server.", SUBMITTED: "Final submission confirmed. Responses are locked.",
@@ -20,7 +25,7 @@ export const capstoneSaveMessages: Record<CapstoneMutationCode, string> = {
  * and queue another snapshot using the acknowledged revision; older acknowledgments
  * never replace newer edits. Conflicts pause, rather than silently overwriting a tab.
  */
-export function useCapstoneSession(initial: CapstoneWorkspace) {
+export function useCapstoneSession(initial: CapstoneWorkspace, userId: string) {
   const [drafts, setDrafts] = useState(() => initial.slots.map((s) => s.draft));
   const [current, setCurrent] = useState(initial.snapshot);
   const [dirty, setDirty] = useState(false);
@@ -37,6 +42,41 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
   const flight = useRef<Promise<boolean> | null>(null);
   const pause = useRef<CapstoneMutationCode | null>(null);
   const deliberateReload = useRef(false);
+
+  const [slotNavigation, setNavigation] = useState({ index: 0, reveal: true });
+  const slotIndex = useRef(0);
+  const [restoredConflict, setRestoredConflict] = useState(false);
+  const restoredBase = useRef<number | null>(null);
+  const local = useQuizDraftPersistence<z.infer<typeof examDraft>>(userId, `capstone:${initial.snapshot.id}`, current.status !== "IN_PROGRESS", raw => {
+    const saved = examDraft.parse(raw);
+    if (!saved.responses.every((item, i) => item.position === initial.slots[i]?.position)) throw new Error("Invalid slots");
+    slotIndex.current = saved.index;
+    setNavigation({ index: saved.index, reveal: true });
+    if (saved.useServerOnReload) {
+      // The server has now authorized and returned the replacement. Retain the backup until this point.
+      return { index: saved.index, responses: latest.current, revision: revision.current };
+    }
+    if (JSON.stringify(saved.responses) === JSON.stringify(latest.current)) return;
+    latest.current = saved.responses;
+    version.current += 1;
+    setDrafts(saved.responses);
+    setDirty(true);
+    // A locally restored draft cannot inherit a newer revision observed on another device.
+    if (saved.revision !== revision.current) {
+      restoredBase.current = saved.revision; setRestoredConflict(true);
+      pause.current = "CONFLICT"; setBlocked("CONFLICT"); setMessage(capstoneSaveMessages.CONFLICT);
+    }
+  });
+  const { stage, flush: flushLocal } = local;
+  const { refresh, recover, loginHref } = useAssessmentSession(userId, current.status === "IN_PROGRESS", flushLocal);
+  const persist = useCallback(() => {
+    stage({ index: slotIndex.current, responses: latest.current, revision: restoredBase.current ?? revision.current });
+  }, [stage]);
+  function setSlotNavigation(next: typeof slotNavigation) {
+    slotIndex.current = next.index;
+    setNavigation(next);
+    persist();
+  }
 
   const applySnapshot = useCallback((next: CapstoneSnapshot) => {
     const previous = snapshot.current;
@@ -64,15 +104,15 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
       setClockError(false);
       if (next.status === "IN_PROGRESS" && next.revision > revision.current && !flight.current) stop("CONFLICT");
       applySnapshot(next);
-    } catch { setClockError(true); }
-  }, [initial.snapshot.id, applySnapshot, stop]);
+    } catch (error) { setClockError(true); if (snapshot.current.status === "IN_PROGRESS") await recover(error); }
+  }, [initial.snapshot.id, applySnapshot, stop, recover]);
 
   const edit = useCallback((position: number, patch: Partial<CapstoneDraftResponse>) => {
     if (snapshot.current.status !== "IN_PROGRESS" || pause.current === "CONFLICT") return;
     const next = latest.current.map((r) => r.position === position ? { ...r, ...patch } : r);
-    latest.current = next; version.current += 1; setDrafts(next); setDirty(true); setMessage("Unsaved changes. Autosave will confirm when they reach the server.");
+    latest.current = next; persist(); version.current += 1; setDrafts(next); setDirty(true); setMessage("Unsaved changes. Autosave will confirm when they reach the server.");
     setInputIssue(undefined);
-  }, []);
+  }, [persist]);
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (flight.current && !await flight.current) return false;
@@ -90,16 +130,17 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
           revision.current = result.snapshot.revision;
           if (snapshot.current.status === "IN_PROGRESS" && snapshot.current.revision > revision.current) { stop("CONFLICT"); return false; }
           savedVersion.current = capturedVersion;
+          if (snapshot.current.status === "IN_PROGRESS") { persist(); flushLocal(); }
           setDirty(savedVersion.current < version.current);
           if (snapshot.current.status !== "IN_PROGRESS") return false;
-        } catch { stop("UNAVAILABLE"); return false; }
+        } catch (error) { stop("UNAVAILABLE"); await recover(error); return false; }
       }
       setMessage(capstoneSaveMessages.SAVED); return true;
     })();
     flight.current = operation;
     try { return await operation; }
     finally { if (flight.current === operation) flight.current = null; setSaving(false); }
-  }, [initial.snapshot.id, applySnapshot, stop]);
+  }, [initial.snapshot.id, applySnapshot, stop, persist, flushLocal, recover]);
 
   useEffect(() => {
     if (!dirty || blocked || current.status !== "IN_PROGRESS") return;
@@ -118,11 +159,13 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
   }, [current.status, current.writtenGrading, sync]);
 
   useEffect(() => {
-    if (!dirty && !saving) return;
-    const warn = (event: BeforeUnloadEvent) => { if (!deliberateReload.current) event.preventDefault(); };
+    if ((!dirty && !saving) || loginHref) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!deliberateReload.current && !flushLocal()) event.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, saving]);
+  }, [dirty, saving, loginHref, flushLocal]);
 
   const retrySave = useCallback(async () => {
     if (pause.current === "CONFLICT") return false;
@@ -131,8 +174,20 @@ export function useCapstoneSession(initial: CapstoneWorkspace) {
 
   /** CAS uses our acknowledged revision, never a newer revision merely observed in another request's status poll. */
   const knownRevision = useCallback(() => revision.current, []);
-  const reloadServerDraft = useCallback(() => { deliberateReload.current = true; window.location.reload(); }, []);
-  return { drafts, current, dirty, saving, blocked, inputIssue, message, clockError, edit, flush, sync, applySnapshot, retrySave, knownRevision, setMessage, setInputIssue, pauseAutosave: stop, reloadServerDraft };
+  function reloadServerDraft() {
+    deliberateReload.current = true;
+    stage({ index: slotIndex.current, responses: latest.current, revision: revision.current, useServerOnReload: true });
+    flushLocal();
+    window.location.reload();
+  }
+  function useRestoredAnswers() {
+    // This explicit choice retries against the revision actually loaded with this page. A later edit still conflicts.
+    restoredBase.current = null;
+    setRestoredConflict(false);
+    pause.current = null; setBlocked(null);
+    persist();
+  }
+  return { restoredConflict, useRestoredAnswers, slotNavigation, setSlotNavigation, localStatus: local.status, loginHref, refresh, recover, flushLocal, drafts, current, dirty, saving, blocked, inputIssue, message, clockError, edit, flush, sync, applySnapshot, retrySave, knownRevision, setMessage, setInputIssue, pauseAutosave: stop, reloadServerDraft };
 }
 
 /** Server-synced display estimate. Device clock edits do not grant time; zero triggers a fresh server check and conservative UI lock. */
