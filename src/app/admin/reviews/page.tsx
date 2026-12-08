@@ -8,7 +8,7 @@ export default async function ReviewsPage() {
   await requirePageRole("ADMIN_REVIEWER");
   const { queue, history, metrics } = await getReviewConsole(prisma);
   return <article className="page-card learning-page">
-    <h1>Generalist Qualification Exam reviews</h1>
+    <h1>Generalist Qualification Exam Reviews</h1>
     <ReviewQueue pending rows={queue} total={metrics.pendingDepth} />
     <ReviewQueue pending={false} rows={history} total={metrics.finalizedCount} />
   </article>;

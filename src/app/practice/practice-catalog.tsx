@@ -40,7 +40,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
 
   return <>
     {(recommendation || completedPractice) && <section className="practice-recommendation" aria-labelledby="practice-recommendation-heading">
-      <h2 id="practice-recommendation-heading">Recommended next</h2>
+      <h2 id="practice-recommendation-heading">Recommended Next</h2>
       {recommendation ? <>
         <p className="field-hint">Your next unpracticed {practiceDifficulties[activeLevel]} scenario</p>
         <p><strong>{recommendation.title}</strong></p>

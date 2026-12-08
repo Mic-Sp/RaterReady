@@ -22,7 +22,7 @@ function duration(ms: number) {
   return ms > 0 && seconds === 0 ? "<1s" : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
-export const metadata: Metadata = { title: "Owner adjudication | RaterReady" };
+export const metadata: Metadata = { title: "Owner Adjudication | RaterReady" };
 
 /**
  * The server chooses the two-stage workspace from persisted preliminary scores. Locked
@@ -40,7 +40,7 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
   return <article className={`page-card learning-page reviewer-layout reviewer-workspace review-stage-${unlocked ? "comparison" : "independent"}`} aria-labelledby="review-heading">
     <nav aria-label="Reviewer navigation"><Link href="/admin" className="inline-link">Return to reviewer console</Link></nav>
     <p className="eyebrow"><DemoBadge /> · Owner adjudication · {examFormLabels[view.form]}</p>
-    <IconHeading id="review-heading" icon="review" tone="slate"><SyntheticText>{completed ? "Finalized owner review" : unlocked ? "Stage 2: AI vote comparison & final disposition" : "Stage 1: Independent rubric evaluation"}</SyntheticText></IconHeading>
+    <IconHeading id="review-heading" icon="review" tone="slate"><SyntheticText>{completed ? "Finalized Owner Review" : unlocked ? "Stage 2: AI Vote Comparison & Final Disposition" : "Stage 1: Independent Rubric Evaluation"}</SyntheticText></IconHeading>
     <p className="page-intro">Attempt reference: <SyntheticText>{view.attemptId}</SyntheticText></p>
     <section aria-labelledby="integrity-heading">
       <h2 id="integrity-heading">Session Integrity</h2>
@@ -66,30 +66,30 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
       const preliminary = unlocked?.preliminaryScores.responses.find((s) => s.responseId === prompt.responseId);
       const final = finalScores?.responses.find((s) => s.responseId === prompt.responseId);
       return <section className="learning-section review-prompt-card" aria-labelledby={`prompt-${prompt.position}`} key={prompt.responseId}>
-        <h2 id={`prompt-${prompt.position}`}>Written prompt · slot {prompt.position}</h2>
-        <EvaluationMaterials id={`review-${prompt.position}-materials`} responseTitle="Candidate justification to review" reference={<>
-          <h3>Task prompt</h3><p><SyntheticText rebrand>{prompt.scenario.prompt}</SyntheticText></p>
-          <section className="learning-section independent-rubric-card" aria-labelledby={`rubric-${prompt.position}`}><IconHeading as="h3" id={`rubric-${prompt.position}`} icon="rubric">Frozen written rubric · version {prompt.scenario.rubric.version}</IconHeading>
+        <h2 id={`prompt-${prompt.position}`}>Written Prompt · Slot {prompt.position}</h2>
+        <EvaluationMaterials id={`review-${prompt.position}-materials`} responseTitle="Candidate Justification to Review" reference={<>
+          <h3>Task Prompt</h3><p><SyntheticText rebrand>{prompt.scenario.prompt}</SyntheticText></p>
+          <section className="learning-section independent-rubric-card" aria-labelledby={`rubric-${prompt.position}`}><IconHeading as="h3" id={`rubric-${prompt.position}`} icon="rubric">Frozen Written Rubric · Version {prompt.scenario.rubric.version}</IconHeading>
             <p><SyntheticText rebrand>{evaluation.description}</SyntheticText></p><p>Evaluation criteria: <SyntheticText>{evaluation.criteria.map((criterion) => criterion.label).join(" · ")}</SyntheticText></p>
             <dl className="rubric-list"><dt>Rubric alignment (0–2)</dt><dd><SyntheticText rebrand>{rubric.alignment.description}</SyntheticText></dd>
               <dt>Evidence & reasoning (0–2)</dt><dd><SyntheticText rebrand>{rubric.evidence.description}</SyntheticText></dd><dt>Clarity (0–1)</dt><dd><SyntheticText rebrand>{rubric.clarity.description}</SyntheticText></dd></dl>
-            <IconHeading as="h3" icon="evidence" tone="emerald">Supplied evidence</IconHeading><ul>{sources.map((source) => <li key={source.id}><SyntheticText rebrand>{source.text}</SyntheticText></li>)}</ul>
+            <IconHeading as="h3" icon="evidence" tone="emerald">Supplied Evidence</IconHeading><ul>{sources.map((source) => <li key={source.id}><SyntheticText rebrand>{source.text}</SyntheticText></li>)}</ul>
           </section>
           <ResponseComparison responseA={prompt.scenario.responseA} responseB={prompt.scenario.responseB} idPrefix={`review-${prompt.position}`} />
         </>}>
-          <h3>Written prompt</h3><p><SyntheticText rebrand>{writtenSkillPrompt(prompt.writtenPrompt)}</SyntheticText></p>
-          <h3>Candidate written justification</h3>
+          <h3>Written Prompt</h3><p><SyntheticText rebrand>{writtenSkillPrompt(prompt.writtenPrompt)}</SyntheticText></p>
+          <h3>Candidate Written Justification</h3>
           <blockquote className="candidate-justification"><SyntheticText rebrand>{prompt.writtenJustification || "No written justification was submitted."}</SyntheticText></blockquote>
         </EvaluationMaterials>
         {/* Stage 2 surfaces exist only for the server-unlocked projection; styling never substitutes for the rubric-first boundary. */}
         {comparison && preliminary && <section className="judge-comparison-card" aria-labelledby={`comparison-${prompt.position}`}>
-          <h3 id={`comparison-${prompt.position}`}>Criterion comparison · slot {prompt.position}</h3>
+          <h3 id={`comparison-${prompt.position}`}>Criterion Comparison · Slot {prompt.position}</h3>
           <p><SyntheticText>{comparison.agreement === true ? "Judges agree on every criterion." : comparison.agreement === false ? "Judge disagreement: criterion scores differ." : "Judge comparison unavailable: a vote is missing or a provider fallback requires owner evaluation."}</SyntheticText></p>
-          <div className="judge-grid"><section className="response-panel" aria-labelledby={`owner-${prompt.position}`}><h3 id={`owner-${prompt.position}`}>Owner preliminary scores</h3>
+          <div className="judge-grid"><section className="response-panel" aria-labelledby={`owner-${prompt.position}`}><h3 id={`owner-${prompt.position}`}>Owner Preliminary Scores</h3>
             <p>Rubric alignment: {preliminary.alignment} / 2</p><p>Evidence & reasoning: {preliminary.evidence} / 2</p><p>Clarity: {preliminary.clarity} / 1</p>
             {final && <p>Final owner scores: alignment {final.alignment} / 2, evidence & reasoning {final.evidence} / 2, clarity {final.clarity} / 1.</p>}</section>
             {comparison.judges.map((judge) => <section className="response-panel" key={judge.judgeSlot} aria-labelledby={`judge-${prompt.position}-${judge.judgeSlot}`}>
-              <h3 id={`judge-${prompt.position}-${judge.judgeSlot}`}>Judge {judge.judgeSlot} · slot {prompt.position}</h3>
+              <h3 id={`judge-${prompt.position}-${judge.judgeSlot}`}>Judge {judge.judgeSlot} · Slot {prompt.position}</h3>
               <p className="simulation-label"><SyntheticBlock>Demonstration grading output</SyntheticBlock></p>
               {judge.vote ? <><p>Rubric alignment: {judge.vote.alignment} / 2</p><p>Evidence & reasoning: {judge.vote.evidence} / 2</p><p>Clarity: {judge.vote.clarity} / 1</p><p>Rationale: <SyntheticText>{syntheticBody(judge.vote.rationale) ?? judge.vote.rationale}</SyntheticText></p></>
                 : <p>Provider status: <SyntheticText>{judge.status}</SyntheticText>. No valid criterion vote is available; this is not an automatic candidate failure.</p>}
@@ -99,8 +99,8 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
         </section>}
       </section>;
     })}
-    <section className="learning-section" aria-labelledby="owner-decision-heading"><h2 id="owner-decision-heading"><SyntheticText>{completed ? "Recorded final disposition" : unlocked ? "Final owner disposition" : "Independent owner evaluation"}</SyntheticText></h2>
-      {completed ? <><p className="success-note">Owner review finalized. The attempt’s 100-point score and outcome are recorded.</p><h3>Written adjudication rationale</h3><p><SyntheticText>{unlocked.rationale}</SyntheticText></p></>
+    <section className="learning-section" aria-labelledby="owner-decision-heading"><h2 id="owner-decision-heading"><SyntheticText>{completed ? "Recorded Final Disposition" : unlocked ? "Final Owner Disposition" : "Independent Owner Evaluation"}</SyntheticText></h2>
+      {completed ? <><p className="success-note">Owner review finalized. The attempt’s 100-point score and outcome are recorded.</p><h3>Written Adjudication Rationale</h3><p><SyntheticText>{unlocked.rationale}</SyntheticText></p></>
         : <ReviewForm key={view.stage} reviewCaseId={reviewCaseId} prompts={view.prompts.map(({ responseId, position }) => ({ responseId, position }))}
           preliminary={unlocked?.preliminaryScores} />}
     </section>

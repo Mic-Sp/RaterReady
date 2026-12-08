@@ -1,3 +1,4 @@
+import { headingTitle } from "../../lib/heading-title";
 import { skillLabel } from "../../lib/skill-labels";
 import { catalogHeading } from "../../lib/catalog-presentation";
 import { CompetencyTag, IconHeading } from "../components/icon-badge";
@@ -15,7 +16,7 @@ import { EvaluationReference } from "../components/evaluation-reference";
 import { buildPracticeCatalog, practiceDifficulties } from "./catalog-guidance";
 import { PracticeCatalog } from "./practice-catalog";
 
-export const metadata: Metadata = { title: "Generalist practice scenarios | RaterReady" };
+export const metadata: Metadata = { title: "Generalist Practice Scenarios | RaterReady" };
 
 /** Candidate-only catalog. Send only published synthetic Generalist card metadata and owned participation labels to the browser. */
 export default async function PracticeBrowserPage({ searchParams }: { searchParams: Promise<{ competency?: string; level?: string }> }) {
@@ -36,12 +37,12 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
 
   return <section className="page-card learning-page generalist-catalog" aria-labelledby="practice-list-heading">
     <p className="eyebrow"><DemoBadge /></p>
-    <IconHeading id="practice-list-heading" icon="practice">Generalist practice scenarios</IconHeading>
+    <IconHeading id="practice-list-heading" icon="practice">Generalist Practice Scenarios</IconHeading>
     <p className="track-subtitle">{trackSubtitles.calibration}</p>
     <p className="page-intro">Choose a scenario and try it as often as you like. Exam scenarios are separate and open only when you start the Generalist Qualification Exam.</p>
     {showcase && <section className="practice-showcase" aria-labelledby="practice-showcase-heading">
       <p className="practice-showcase-badge">Showcase Demo</p>
-      <IconHeading as="h2" id="practice-showcase-heading" icon="evidence" corner>{catalogHeading(showcase.title)}</IconHeading>
+      <IconHeading as="h2" id="practice-showcase-heading" icon="evidence" corner>{headingTitle(catalogHeading(showcase.title))}</IconHeading>
       <CompetencyTag codes={showcase.competencies}>{showcase.competencies.map(skillLabel).join(" · ")} · {practiceDifficulties[showcase.difficulty]}</CompetencyTag>
       <p>Compare two answers against White House records, then see your rubric scores and rationale coaching. This optional demo sits outside the 18 core scenarios.</p>
       <Link href={`/practice/${showcase.id}`} className="primary-button button-link">Launch showcase</Link>

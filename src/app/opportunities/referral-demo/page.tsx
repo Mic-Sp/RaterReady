@@ -13,7 +13,7 @@ export default async function ReferralDemoPage() {
   const view = await getCandidateOpportunities(prisma);
   const listing = view.listings.find((l) => l.code === "demo-permitted-personal-referral");
   if (view.unlocked && !listing) notFound();
-  return <article className="page-card learning-page" aria-labelledby="referral-heading"><h1 id="referral-heading"><SyntheticText>{view.unlocked ? "DEMO - SYNTHETIC: Personal referral preview" : "Opportunity queue locked"}</SyntheticText></h1>
+  return <article className="page-card learning-page" aria-labelledby="referral-heading"><h1 id="referral-heading"><SyntheticText>{view.unlocked ? "DEMO - SYNTHETIC: Personal Referral Preview" : "Opportunity Queue Locked"}</SyntheticText></h1>
     {listing ? <>{Object.entries({ source: listing.sourceLabel, permission: listing.referralPermissionNote, disclosure: listing.referralDisclosure }).map(([key, note]) => note &&
       <p key={key}><SyntheticText>{syntheticBody(note) ?? note}</SyntheticText></p>)}
       <p>No live employer application, personal referral permission, paid referral benefit or preferential hiring is represented by this synthetic example.</p></>

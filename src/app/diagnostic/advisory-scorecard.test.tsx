@@ -65,7 +65,7 @@ describe("non-certifying advisory scorecard", () => {
     expect(disclosures.getByText("Optional, untimed and non-certifying.")).toBeDefined();
     expect(disclosures.getByText("never grants a credential", { exact: false })).toBeDefined();
     expect(disclosures.getByText("never waives the 85% passing standard for a finalized Generalist Qualification Exam after owner review", { exact: false })).toBeDefined();
-    expect(disclosures.getByText("DEMO - SYNTHETIC").classList.contains("demo-badge")).toBe(true);
+    expect(screen.queryByText("DEMO - SYNTHETIC")).toBeNull();
     expect(screen.queryByRole("timer")).toBeNull();
     expect(screen.getAllByRole("status")).toHaveLength(1);
   });

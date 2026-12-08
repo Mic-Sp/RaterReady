@@ -7,7 +7,7 @@ import { DemoBadge } from "./components/demo-badge";
 import { PublicEntryLinks } from "./components/public-entry-links";
 
 export const metadata: Metadata = {
-  title: "Free AI evaluation training | RaterReady",
+  title: "Free AI Evaluation Training | RaterReady",
   description: "Free browser-based RLHF evaluation training for justice-impacted and nontraditional talent.",
 };
 
@@ -18,13 +18,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const notice = (await searchParams)?.notice;
   return <article className="page-card learning-page public-landing-page" aria-labelledby="landing-heading">
-    <h1 id="landing-heading">Learn to evaluate AI responses</h1>
+    <h1 id="landing-heading">Learn to Evaluate AI Responses</h1>
     <p className="page-intro landing-promise">Build practical skills for remote AI evaluation work at your own pace.</p>
     {notice === "account-erased" && <p className="success-note" role="status">Your account was erased. You have been signed out.</p>}
     <PublicEntryLinks />
     <p>RaterReady is built for justice-impacted and nontraditional talent. It’s free for learners and for reentry and workforce development partners.</p>
     <section className="learning-section" aria-labelledby="landing-training-heading">
-      <h2 id="landing-training-heading">Learn, practice and show what you know</h2>
+      <h2 id="landing-training-heading">Learn, Practice and Show What You Know</h2>
       <ol className="landing-steps">
         <li><strong>Learn.</strong> Choose from three levels and see how human ratings help improve AI responses. This approach is called reinforcement learning from human feedback (RLHF).</li>
         <li><strong>Practice.</strong> Compare simulated responses, apply a rubric and use feedback to build judgment at your own pace.</li>

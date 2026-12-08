@@ -7,7 +7,7 @@ import { PracticeEvaluationError } from "../../../server/domain/practice-scoring
 import { getNextTechnicalExercise } from "../../../server/learning/progression";
 import { PracticeWorkspace } from "../../practice/workspace";
 
-export const metadata: Metadata = { title: "Technical Preview exercise | RaterReady" };
+export const metadata: Metadata = { title: "Technical Preview Exercise | RaterReady" };
 
 /** Candidate boundary fixes TECHNICAL_PREVIEW before loading a key-free DTO and this learner's own draft. */
 export default async function TechnicalExercisePage({ params }: { params: Promise<{ scenarioId: string }> }) {

@@ -232,7 +232,7 @@ describe("Credentials and database-authoritative RBAC", () => {
     expect(response?.status).toBe(404);
     expect(response?.headers.get("cache-control")).toBe("no-store");
     const html = await response?.text();
-    expect(html).toContain("Page not found");
+    expect(html).toContain("Page Not Found");
     expect(html).not.toContain("unlisted-private-sentinel");
     const head = await proxy(new NextRequest(url, { headers, method: "HEAD" }), {} as NextFetchEvent);
     expect(head?.status).toBe(404);

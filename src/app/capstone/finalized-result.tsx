@@ -11,7 +11,7 @@ import { CandidateAppeals } from "../appeals/candidate-appeals";
 /** Finalized-only score display: public competency guidance has no secure capstone answers or reviewer/model details. */
 export function FinalizedResult({ result, compact = false }: { result: FinalizedCapstoneResult; compact?: boolean }) {
   return <section className="learning-section" aria-labelledby="finalized-result-heading">
-    <h2 id="finalized-result-heading">Finalized Generalist Qualification Exam result · {examFormLabels[result.form]}</h2>
+    <h2 id="finalized-result-heading">Finalized Generalist Qualification Exam Result · {examFormLabels[result.form]}</h2>
     <p className="success-note" role="status"><strong><SyntheticText>{result.passed ? "Passed" : "Not yet passed"}</SyntheticText> · <SyntheticText>{result.finalScore.toFixed(2)}</SyntheticText> / 100</strong></p>
     <p>The passing standard is 85.00 / 100 after owner review and finalization.</p>
     {result.originalFinalScore != null && <p>Current score includes a resolved appeal adjustment. Original finalized score: <SyntheticText>{result.originalFinalScore.toFixed(2)}</SyntheticText> / 100. Original grading records remain preserved.</p>}
@@ -22,7 +22,7 @@ export function FinalizedResult({ result, compact = false }: { result: Finalized
     {!result.passed && result.form === "B" && <p>You’ve completed both exam forms. Your feedback and practice links remain available.</p>}
     {compact ? <Link href={`/capstone/${result.attemptId}`} className="inline-link">View finalized result and competency guidance</Link> : <>
       <p><SyntheticText>{result.passed ? "You met the Generalist Qualification Exam standard. You can keep practicing any competency area." : "You can build on this attempt. Use the focused practice links below."}</SyntheticText></p>
-      <section className="learning-section" aria-labelledby="result-guidance-heading"><h3 id="result-guidance-heading">Competency practice guidance</h3>
+      <section className="learning-section" aria-labelledby="result-guidance-heading"><h3 id="result-guidance-heading">Competency Practice Guidance</h3>
         <p>These practice suggestions are not item-level Generalist Qualification Exam answer explanations.</p>
         <ul className="curriculum-list">{generalistCompetencyOrder.map((code) => <li key={code}>
           <h3>{skillLabel(code)} · {generalistPracticeCompetencies[code]}</h3><p><SyntheticText>{competencyResultGuidance[code]}</SyntheticText></p>

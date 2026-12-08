@@ -29,7 +29,7 @@ function shortcutKeys(table: string, action: string) {
 }
 
 function findKeys() {
-  return keyLabels(within(screen.getByRole("region", { name: "Set up claim verification" })).getByText(/Try it now/).parentElement!);
+  return keyLabels(within(screen.getByRole("region", { name: "Set Up Claim Verification" })).getByText(/Try it now/).parentElement!);
 }
 
 function step(number: number) {
@@ -135,7 +135,7 @@ describe("Workflow Skills Lab", () => {
     expect(screen.getByRole("status", { name: "Setup check feedback" }).textContent).toContain("Try widening the windows");
     expect(next.disabled).toBe(false);
     await user.click(next);
-    const heading = screen.getByRole("heading", { name: "Set up tabs and zoom" });
+    const heading = screen.getByRole("heading", { name: "Set Up Tabs and Zoom" });
     expect(document.activeElement).toBe(heading);
     const updates = screen.getByRole("status", { name: "Walkthrough updates" });
     expect(updates.getAttribute("aria-live")).toBe("polite");
@@ -173,7 +173,7 @@ describe("Workflow Skills Lab", () => {
     expect(window.localStorage.getItem(storageKey)).not.toContain("Temporary synthetic note");
     await user.click(step(5));
     expect(screen.getByRole("button", { name: /^Step 5:.*complete$/ })).toBe(step(5));
-    expect(screen.queryByRole("heading", { name: "Walkthrough complete" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Walkthrough Complete" })).toBeNull();
     const practice = screen.getByRole("link", { name: "Try these habits in Generalist practice" });
     expect(practice.getAttribute("href")).toBe("/practice");
     expect(practice.classList.contains("inline-link")).toBe(true);
@@ -182,11 +182,11 @@ describe("Workflow Skills Lab", () => {
     const finish = screen.getByRole("button", { name: "Finish walkthrough" });
     const updates = screen.getByRole("status", { name: "Walkthrough updates" });
     await user.click(finish);
-    const heading = screen.getByRole("heading", { name: "Walkthrough complete" });
+    const heading = screen.getByRole("heading", { name: "Walkthrough Complete" });
     expect(document.activeElement).toBe(heading);
     expect(updates.getAttribute("aria-live")).toBe("polite");
     expect(updates.textContent).toBe("Walkthrough complete. All 5 setup steps are complete.");
-    expect(within(screen.getByRole("region", { name: "Walkthrough complete" }))
+    expect(within(screen.getByRole("region", { name: "Walkthrough Complete" }))
       .getByRole("link", { name: "Try these habits in Generalist practice" }).classList.contains("primary-button")).toBe(true);
     expect(screen.queryByRole("navigation", { name: "Setup steps" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Operating system" })).toBeNull();
@@ -210,10 +210,10 @@ describe("Workflow Skills Lab", () => {
     render(setupView);
     expect(screen.getByRole("button", { name: "Reopen walkthrough steps", expanded: false })).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Reset walkthrough" }));
-    expect(screen.queryByRole("heading", { name: "Walkthrough complete" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Walkthrough Complete" })).toBeNull();
     expect(screen.queryByRole("button", { name: /walkthrough steps/ })).toBeNull();
     expect(step(1).getAttribute("aria-current")).toBe("step");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Arrange your comparison windows" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Arrange Your Comparison Windows" }));
     expect(window.localStorage.getItem(storageKey)).toBeNull();
     expect(screen.getByRole("link", { name: "Try these habits in Generalist practice" }).classList.contains("inline-link")).toBe(true);
   });
@@ -242,7 +242,7 @@ describe("Workflow Skills Lab", () => {
     visit.unmount();
     render(<WorkspaceSetup userId="other-learner" savedProgress="NOT_STARTED" />);
     expect(screen.getByText("0 of 5 complete")).toBeDefined();
-    expect(screen.queryByRole("heading", { name: "Walkthrough complete" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Walkthrough Complete" })).toBeNull();
   });
 
   it("uses a fresh start for invalid data and keeps progress in memory if storage is blocked", async () => {

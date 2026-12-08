@@ -14,7 +14,7 @@ import { credentialDisclosure } from "../../../lib/credential-content";
 import { VerificationCode } from "./verification-code";
 
 const publicOrigin = authAppOrigin();
-export const metadata: Metadata = { metadataBase: publicOrigin ? new URL(publicOrigin) : undefined, title: "Credential verification | RaterReady", robots: { index: false, follow: false } };
+export const metadata: Metadata = { metadataBase: publicOrigin ? new URL(publicOrigin) : undefined, title: "Credential Verification | RaterReady", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -37,7 +37,7 @@ export default async function CredentialVerificationPage({ params }: { params: P
       </div>
       <div className="certificate-recipient">
         <p className="eyebrow">Verified Credential</p>
-        <h1 id="verification-heading">{credential.displayName ?? "RaterReady learner"}</h1>
+        <h1 id="verification-heading">{credential.displayName ?? "RaterReady Learner"}</h1>
         <p className="certificate-title">RaterReady Generalist Credential</p>
       </div>
       <div className="certificate-facts">
@@ -51,7 +51,7 @@ export default async function CredentialVerificationPage({ params }: { params: P
 
     <div className="certificate-details">
       <section className="certificate-panel" aria-labelledby="competencies-heading">
-        <h2 id="competencies-heading">Verified competencies</h2>
+        <h2 id="competencies-heading">Verified Competencies</h2>
         <ul className="certificate-competencies" role="list">
           {credential.competencies.map((code) => <li key={code}>
             <strong>{skillLabel(code)}</strong><span>{generalistPracticeCompetencies[code]}</span>
@@ -59,7 +59,7 @@ export default async function CredentialVerificationPage({ params }: { params: P
         </ul>
       </section>
       <section className="certificate-panel" aria-labelledby="provenance-heading">
-        <h2 id="provenance-heading">Verification &amp; provenance</h2>
+        <h2 id="provenance-heading">Verification &amp; Provenance</h2>
         <p>Owner-reviewed and finalized passing result on RaterReady’s Generalist Qualification Exam.</p>
         <dl className="certificate-metadata">
           <div><dt>Track</dt><dd>RaterReady Generalist</dd></div>
@@ -73,7 +73,7 @@ export default async function CredentialVerificationPage({ params }: { params: P
 
     <LearnMore />
     <aside className="certificate-scope" aria-labelledby="scope-heading">
-      <h2 id="scope-heading">Credential scope</h2>
+      <h2 id="scope-heading">Credential Scope</h2>
       {credential.isDemo && <p><SyntheticText>{credentialDisclosure.label}</SyntheticText></p>}
       <p>{credentialDisclosure.competencies}</p>
       <p>{credentialDisclosure.evidence}</p>

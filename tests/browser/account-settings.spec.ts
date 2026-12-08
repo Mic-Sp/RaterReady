@@ -49,14 +49,14 @@ test("account settings update the header and rotate other sessions while preserv
     await expect(page).toHaveURL("/dashboard");
     await page.getByRole("link", { name: "Your account", exact: true }).press("Enter");
     await expect(page).toHaveURL("/account");
-    const profile = page.getByRole("region", { name: "Profile and overview" });
+    const profile = page.getByRole("region", { name: "Profile and Overview" });
     await expect(profile).toContainText(email);
     await expect(profile).toContainText("Candidate");
     await expect(profile).toContainText("Closed Alpha");
     await expect(profile).toContainText("Member since");
     await expect(profile).toContainText("Intermediate");
-    await expect(page.getByRole("region", { name: "Training and credentials" })).toContainText("0 of 18 scenarios practiced");
-    await expect(page.getByRole("region", { name: "Danger zone" }).getByText("Delete my account", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Training and Credentials" })).toContainText("0 of 18 scenarios practiced");
+    await expect(page.getByRole("region", { name: "Danger Zone" }).getByText("Delete my account", { exact: true })).toBeVisible();
 
     await page.getByLabel("Display name", { exact: true }).fill("Cedar Learner");
     await page.getByRole("button", { name: "Save display name" }).press("Enter");
@@ -64,7 +64,7 @@ test("account settings update the header and rotate other sessions while preserv
     await expect(page.getByRole("banner")).toContainText("Cedar Learner");
     expect((await db.user.findUniqueOrThrow({ where: { id: candidate.id } })).name).toBe("Cedar Learner");
 
-    const security = page.getByRole("region", { name: "Security and sign-in methods" });
+    const security = page.getByRole("region", { name: "Security and Sign-In Methods" });
     await expect(security).toContainText("Password sign-in enabled");
     const password = security.getByRole("form", { name: "Change Password", exact: true });
     const current = password.getByLabel("Current password", { exact: true });
@@ -129,7 +129,7 @@ test("account settings update the header and rotate other sessions while preserv
     await expect(other.getByRole("status")).toContainText("We couldn’t sign you in");
     await login(other, email, newPassword);
     await expect(other).toHaveURL("/dashboard");
-    const sessions = security.getByRole("form", { name: "Session security" });
+    const sessions = security.getByRole("form", { name: "Session Security" });
     await sessions.getByRole("button", { name: "Sign out of other sessions" }).press("Enter");
     await expect(security.getByText("Other sessions were signed out.", { exact: true })).toBeVisible();
     expect(await (await other.request.get("/api/auth/session")).json()).toBeNull();
@@ -160,7 +160,7 @@ test("Google-only learners can set a password without losing their current sessi
     await page.getByRole("checkbox", { name: /I accept the Closed Alpha terms/ }).check();
     await completeGoogle(page, "Continue with Google", subject);
     await page.goto("/account");
-    const security = page.getByRole("region", { name: "Security and sign-in methods" });
+    const security = page.getByRole("region", { name: "Security and Sign-In Methods" });
     await expect(security.getByText("Connected", { exact: true })).toBeVisible();
     await expect(security).toContainText("No password set");
     const password = security.getByRole("form", { name: "Set Password", exact: true });
@@ -191,11 +191,11 @@ test("shared demo and owner settings are read-only", async ({ page }) => {
   await login(page, "admin-michael", testPasswords["admin-michael"]);
   await expect(page).toHaveURL("/admin");
   await page.getByRole("link", { name: "Your account", exact: true }).press("Enter");
-  const profile = page.getByRole("region", { name: "Profile and overview" });
+  const profile = page.getByRole("region", { name: "Profile and Overview" });
   await expect(profile.getByText("Owner", { exact: true })).toBeVisible();
   await expect(profile.getByText("Reviewer", { exact: true })).toBeVisible();
   await expect(profile.getByText("DEMO - SYNTHETIC", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Training and credentials" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Training and Credentials" })).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL("/login");
 
@@ -203,7 +203,7 @@ test("shared demo and owner settings are read-only", async ({ page }) => {
   await expect(page).toHaveURL(/\/(dashboard|onboarding)$/);
   await page.goto("/account");
   await expect(profile.getByText("Candidate", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Training and credentials" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Training and Credentials" })).toBeVisible();
   for (const label of ["Save display name", "Change Password", "Connect Google", "Sign out of other sessions"]) {
     await expect(page.getByRole("button", { name: label, exact: true })).toHaveCount(0);
   }

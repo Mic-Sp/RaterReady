@@ -31,7 +31,7 @@ test("eight-character password registration, versioned consent and unverified le
     await cta.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/register");
-    await expect(page.getByRole("heading", { name: "Create your learner account" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create Your Learner Account" })).toBeVisible();
     await expect(page.getByRole("checkbox")).not.toBeChecked();
     const checklist = page.getByRole("list", { name: "Password requirements" });
     const progress = page.getByRole("status", { name: "Password checklist progress" });
@@ -93,11 +93,11 @@ test("eight-character password registration, versioned consent and unverified le
     await expect(page.locator(".eyebrow")).toContainText("Closed Alpha");
     await page.getByRole("button", { name: "Choose Foundations", exact: true }).click();
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
-    await expect(page.getByRole("heading", { name: "Your candidate dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Candidate Dashboard" })).toBeVisible();
     await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
     await page.getByRole("link", { name: "Practice", exact: true }).click();
     await page.getByRole("link", { name: "Open scenario", exact: true }).first().click();
-    await expect(page.getByRole("heading", { name: "Your independent evaluation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Independent Evaluation" })).toBeVisible();
     await expect(page.locator("main [data-synthetic-badge]").first()).toBeVisible();
     expect((await page.goto("/admin"))?.status()).toBe(403);
     await page.goto("/dashboard");

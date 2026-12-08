@@ -27,11 +27,11 @@ describe("optional exploration boundaries and semantics", () => {
   it("frames the lab as optional setup with one active example and a collapsed lesson reference", async () => {
     const { container } = render(await WorkflowLabPage());
     expect(screen.getByText(/Optional five-minute setup guide/)).toBeDefined();
-    const setup = screen.getByRole("region", { name: "Set up your workspace" });
+    const setup = screen.getByRole("region", { name: "Set Up Your Workspace" });
     const steps = within(setup).getByRole("navigation", { name: "Setup steps" });
     expect(within(steps).getAllByRole("button")).toHaveLength(5);
-    const panel = within(setup).getByRole("region", { name: "Arrange your comparison windows" });
-    expect(within(setup).queryByRole("region", { name: "Set up tabs and zoom" })).toBeNull();
+    const panel = within(setup).getByRole("region", { name: "Arrange Your Comparison Windows" });
+    expect(within(setup).queryByRole("region", { name: "Set Up Tabs and Zoom" })).toBeNull();
     expect(within(panel).getByText("Why this matters.")).toBeDefined();
     expect(within(panel).getByText("DEMO - SYNTHETIC")).toBeDefined();
     expect(within(panel).getByText("Rushed setup")).toBeDefined();
@@ -48,10 +48,10 @@ describe("optional exploration boundaries and semantics", () => {
   it("keeps the setup checks client-only and preserves optional and assessment rules disclosures", async () => {
     render(await WorkflowLabPage());
     expect(screen.getByText(/Optional five-minute setup guide/).textContent).toContain("never graded");
-    expect(screen.getByRole("complementary", { name: "Follow the assessment’s own rules" }).textContent).toContain("third-party assessment or employer");
+    expect(screen.getByRole("complementary", { name: "Follow the Assessment’s Own Rules" }).textContent).toContain("third-party assessment or employer");
     await userEvent.setup().click(screen.getByRole("radio", { name: "One window is easier to read" }));
     expect(screen.getByText("1 of 5 complete")).toBeDefined();
-    expect(screen.getByRole("region", { name: "Set up your workspace" }).querySelector("form")).toBeNull();
+    expect(screen.getByRole("region", { name: "Set Up Your Workspace" }).querySelector("form")).toBeNull();
     expect(mocks.list).not.toHaveBeenCalled(); expect(mocks.load).not.toHaveBeenCalled();
   });
 

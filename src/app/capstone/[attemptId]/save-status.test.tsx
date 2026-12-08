@@ -24,7 +24,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
   it("orders the task, full-width evidence and A/B outputs before the form", () => {
     const { container } = render(<CapstoneExam userId="learner" initial={initial} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
-    const order = ["Task prompt", "Supplied verification evidence", "Response A", "Response B"].map((title) => headings.indexOf(title));
+    const order = ["Task Prompt", "Supplied Verification Evidence", "Response A", "Response B"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     const responseB = screen.getByRole("heading", { name: "Response B" });
     expect(responseB.compareDocumentPosition(screen.getByRole("form", { name: "Slot 1 evaluation" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -34,7 +34,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
     expect(rubric.open).toBe(false);
     expect(rubric.textContent).toContain("Qualification Exam Rubric Version 1");
     expect(rubric.textContent).toContain("Written justification: 5 points");
-    expect(screen.getByRole("region", { name: "Supplied verification evidence" }).textContent).toContain("Reference Record 1");
+    expect(screen.getByRole("region", { name: "Supplied Verification Evidence" }).textContent).toContain("Reference Record 1");
     expect((screen.getByRole("checkbox", { name: "Use source: Reference Record 1" }) as HTMLInputElement).value).toBe("demo-private-record");
     expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);
   });

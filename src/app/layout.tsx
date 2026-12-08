@@ -37,10 +37,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <div className="navigation-chrome">
               <div className="brand-lockup">
                 <div className="brand-identity">
-                  <Link href="/" className="brand gap-3" aria-label="RaterReady home">
+                  <Link href="/" className="brand gap-3">
                     <RaterReadyMark />
                     <span>
-                      RaterReady
+                      RaterReady{" "}
                       <small className="brand-tagline">RLHF Training Simulator</small>
                     </span>
                   </Link>

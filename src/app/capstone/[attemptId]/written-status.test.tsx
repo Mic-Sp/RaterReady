@@ -18,7 +18,7 @@ describe("candidate written grading status privacy and accessibility", () => {
       form: "A", attemptId: initial.snapshot.id, deterministicScore: finalScore - 5, writtenScore: 5, finalScore, passed,
       finalizedAt: "2026-11-23T12:00:00.000Z", retakeAvailableAfter: passed ? null : "2026-11-25T12:00:00.000Z",
     } } }} />);
-    expect(screen.getByRole("heading", { name: "Your finalized Generalist Qualification Exam result" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your Finalized Generalist Qualification Exam Result" })).toBeTruthy();
     expect(screen.getByText(`${passed ? "Passed" : "Not yet passed"} · ${finalScore.toFixed(2)} / 100`)).toBeTruthy();
     expect(screen.getByText("5.00 / 5")).toBeTruthy();
     for (const competency of ["G1", "G2", "G3", "G4", "G5", "G6"]) expect(screen.getByRole("link", { name: new RegExp(`^Practice Skill ${competency.slice(1)}:`) }).getAttribute("href")).toBe(`/practice?competency=${competency}`);
@@ -38,7 +38,7 @@ describe("candidate written grading status privacy and accessibility", () => {
   ] as const)("announces %s without votes, review causes, keys, or premature results", (stage, message) => {
     const { container } = render(<CapstoneExam userId="learner" initial={{ ...initial, snapshot: { ...initial.snapshot, writtenGrading: stage } }} />);
     expect(screen.getByText(message).getAttribute("aria-live")).toBe("polite");
-    expect(screen.getByRole("region", { name: "Written grading status" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Written Grading Status" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Refresh grading status" })).toBeTruthy();
     expect(screen.getByText("Automated structured score: 95 / 95")).toBeTruthy();
     expect(screen.getByText("Tier 1 submission checks passed")).toBeTruthy();

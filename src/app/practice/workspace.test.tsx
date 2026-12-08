@@ -54,7 +54,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     const data = workspace(0, track);
     const { container } = render(<PracticeWorkspace userId="learner" {...data} />);
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
-    const order = ["Task prompt", "Supplied verification evidence", "Response A", "Response B", "Your independent evaluation"].map((title) => headings.indexOf(title));
+    const order = ["Task Prompt", "Supplied Verification Evidence", "Response A", "Response B", "Your Independent Evaluation"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);
     const drawer = screen.getByRole("region", { name: "Evaluation workspace status" }).querySelector(".workspace-quick-reference") as HTMLDetailsElement;
     const pinned = drawer.querySelector(".workspace-rubric-reference") as HTMLDetailsElement;
@@ -82,7 +82,7 @@ describe("source-first practice and explicit results lifecycle", () => {
       values: { rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" }, message: "New practice attempt ready." });
     render(<PracticeWorkspace userId="learner" {...workspace(0, track)} />);
     const sourceTitle = track === "GENERALIST" ? "Library Hours Notice" : "Execution Trace Record";
-    const evidence = within(screen.getByRole("region", { name: "Supplied verification evidence" }));
+    const evidence = within(screen.getByRole("region", { name: "Supplied Verification Evidence" }));
     expect(evidence.getByText(sourceTitle)).toBeDefined();
     await user.click(screen.getByRole("checkbox", { name: `Use source: ${sourceTitle}` }));
     await user.click(screen.getByRole("button", { name: "Submit practice evaluation" }));
@@ -91,7 +91,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
-    const comparison = within(within(results).getByRole("region", { name: "Judgment comparison" }));
+    const comparison = within(within(results).getByRole("region", { name: "Judgment Comparison" }));
     expect(comparison.getByText("Your selection")).toBeDefined();
     expect(comparison.getByText("Accepted answer(s)")).toBeDefined();
     expect(comparison.getAllByRole("definition").map((answer) => answer.textContent)).toEqual(["Response (B)", "Response (B)"]);
@@ -153,7 +153,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     const data = workspace(index); const state = submitted(index, judgment);
     render(<PracticeWorkspace userId="learner" {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: 2, revision: 1,
       savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
-    const comparison = within(screen.getByRole("region", { name: "Judgment comparison" }));
+    const comparison = within(screen.getByRole("region", { name: "Judgment Comparison" }));
     expect(comparison.getAllByRole("definition")[0].textContent).toBe(label);
     expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
     expect(screen.getByRole("button", { name: "Start new attempt" })).toBeDefined();

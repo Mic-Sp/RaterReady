@@ -1,3 +1,4 @@
+import { headingTitle } from "../../lib/heading-title";
 import type { Competency, LearningLevel } from "@prisma/client";
 import { catalogHeading } from "../../lib/catalog-presentation";
 import { compareGeneralistScenarios } from "../../lib/learning-progression";
@@ -33,7 +34,7 @@ export type PracticeCard = Pick<Scenario, "id" | "difficulty" | "competencies"> 
 /** Build display-only practice cards using level-matched history. */
 export function buildPracticeCatalog(scenarios: readonly Scenario[], activity: Activity) {
   const cards = scenarios.map((scenario): PracticeCard => {
-    const title = catalogHeading(scenario.title);
+    const title = headingTitle(catalogHeading(scenario.title));
     const submitted = activity.submittedScenarioIds.has(scenario.id);
     return {
       id: scenario.id, difficulty: scenario.difficulty, competencies: scenario.competencies, title,

@@ -3,14 +3,14 @@ import Link from "next/link";
 import type { DiagnosticFeedback } from "../../server/domain/diagnostic";
 import { learningLevels } from "../../lib/learning-content";
 import { advisoryLevelDescriptions, diagnosticScorecardItems } from "../../lib/diagnostic-scorecard";
-import { SyntheticBlock, SyntheticText } from "../components/demo-badge";
+import { SyntheticText } from "../components/demo-badge";
 
 /** Server-rendered advisory regions keep summary, six G-area cards and truthfulness disclosures in the same reading order at every width. */
 export function AdvisoryScorecard({ feedback }: { feedback: DiagnosticFeedback }) {
   const level = learningLevels.find((item) => item.code === feedback.suggestedLevel);
   const items = diagnosticScorecardItems(feedback);
   return <section className="learning-section advisory-scorecard" aria-labelledby="feedback-heading">
-    <h2 id="feedback-heading">Your advisory learning snapshot</h2>
+    <h2 id="feedback-heading">Your Advisory Learning Snapshot</h2>
     <p role="status">Skills check complete. Here are a few places to build on what you tried.</p>
     <section className="advisory-summary" aria-labelledby="suggested-level-heading">
       <div>
@@ -32,12 +32,12 @@ export function AdvisoryScorecard({ feedback }: { feedback: DiagnosticFeedback }
         <span className={`advisory-signal-badge signal-${item.status}`} data-signal={item.status}>{item.statusLabel}</span>
       </header>
       <p className="advisory-signal-context">{item.sampled ? "In this short sample" : "Not sampled · this optional item was left unanswered"}</p>
-      <p><SyntheticText>{item.message}</SyntheticText></p>
+      <p><SyntheticText disclosedAbove>{item.message}</SyntheticText></p>
       <div className="advisory-card-action"><Link href={`/practice?competency=${item.competency}`} className="secondary-button button-link">Practice {skillLabel(item.competency)}</Link></div>
     </section>)}</div>
     {/* Disclosures remain visible together, rather than repeated in each card or hidden behind a disclosure control. */}
     <aside className="advisory-disclosures" aria-label="Non-certifying advisory feedback">
-      <p><SyntheticBlock><strong>Optional, untimed and non-certifying.</strong> This check never grants a credential or a pass/fail result.</SyntheticBlock></p>
+      <p><strong>Optional, untimed and non-certifying.</strong> This check never grants a credential or a pass/fail result.</p>
       <p>It never waives the 85% passing standard for a finalized Generalist Qualification Exam after owner review, and does not establish exam readiness.</p>
     </aside>
   </section>;

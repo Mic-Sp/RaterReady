@@ -54,7 +54,7 @@ async function submitPractice(page: Page, revise: boolean) {
   const groups = form.locator("fieldset:has(input[type=radio])");
   await expect(groups.first()).toBeVisible();
   for (const group of await groups.all()) await group.locator("input[type=radio]").first().check();
-  const evidence = await page.getByRole("region", { name: "Supplied verification evidence" }).locator("li p").first().innerText();
+  const evidence = await page.getByRole("region", { name: "Supplied Verification Evidence" }).locator("li p").first().innerText();
   await page.getByLabel("Written justification", { exact: true }).fill(revise
     ? "I think this response is better than the other response."
     : `I prefer A over B because A matches this record: ${evidence}`);
@@ -125,7 +125,7 @@ test("the seeded demo sees the nudge immediately after a second failed submissio
     await expectPopupPosition(nudge);
 
     await page.getByRole("button", { name: "Feedback", exact: true }).click();
-    const feedbackDialog = page.getByRole("dialog", { name: "Send feedback" });
+    const feedbackDialog = page.getByRole("dialog", { name: "Send Feedback" });
     await expect(feedbackDialog).toBeVisible();
     await feedbackDialog.getByRole("button", { name: "Close" }).click();
     await page.clock.install();
@@ -154,7 +154,7 @@ test("the seeded demo sees the nudge immediately after a second failed submissio
     expect(receipts).toEqual([{ practiceFailureCount: 1 }, { practiceFailureCount: 1 }]);
 
     await page.getByRole("button", { name: "Start new attempt" }).click();
-    await expect(page.getByRole("region", { name: "Your independent evaluation" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Your Independent Evaluation" })).toBeVisible();
     await expectPopupPosition(nudge);
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Learn", exact: true }).click();
     await expect(page).toHaveURL("/learn");
@@ -183,7 +183,7 @@ test("the seeded demo sees the nudge immediately after a second failed submissio
 
 test("recommends Foundations after two revisions on one Intermediate exercise and remembers dismissal", async ({ page, learner }) => {
   test.setTimeout(90000);
-  await page.getByRole("button", { name: "Take the optional skills check" }).click();
+  await page.getByRole("button", { name: "Start Optional Skills Check" }).click();
   for (const [index, option] of [2, 1, 3, 0].entries()) {
     await page.getByRole("group", { name: new RegExp(`^Question ${index + 1} ·`) }).getByRole("radio").nth(option).check();
   }
@@ -211,7 +211,7 @@ test("recommends Foundations after two revisions on one Intermediate exercise an
 
   await nudge.getByRole("link", { name: "Review Foundations" }).click();
   await expect(page).toHaveURL("/learn?level=FOUNDATIONS");
-  await expect(page.getByRole("heading", { level: 1, name: "Foundations lessons" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Foundations Lessons" })).toBeVisible();
   await expect(nudge).toHaveCount(0);
   await page.goto("/learn/G1?level=INTERMEDIATE");
   await expect(nudge).toBeVisible();

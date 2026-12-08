@@ -66,7 +66,7 @@ test("the operator can manage access and read a redacted audit trail while candi
     await expect(card).toContainText("0/6");
     await card.locator("summary").filter({ hasText: "Manage account" }).press("Enter");
     await card.getByRole("button", { name: "Generate password reset link" }).click();
-    const preview = card.getByRole("region", { name: "One-time password reset link" });
+    const preview = card.getByRole("region", { name: "One-Time Password Reset Link" });
     await expect(preview).toBeVisible();
     await accessibleMobile(page);
     const link = await preview.getByLabel("Password reset URL").inputValue();
@@ -116,8 +116,8 @@ test("the operator can manage access and read a redacted audit trail while candi
 
     await nav.getByRole("link", { name: "Site Telemetry" }).press("Enter");
     await expect(page).toHaveURL("/admin/telemetry");
-    const live = page.getByRole("region", { name: "Live Closed Alpha learners" });
-    const demo = page.getByRole("region", { name: "Synthetic Demo learners" });
+    const live = page.getByRole("region", { name: "Live Closed Alpha Learners" });
+    const demo = page.getByRole("region", { name: "Synthetic Demo Learners" });
     for (const [cohort, synthetic] of [[live, false], [demo, true]] as const) {
       const total = await db.user.count({ where: { role: "CANDIDATE", isSyntheticFixture: synthetic, deletedAt: null } });
       await expect(cohort.locator("dt").filter({ hasText: /^Registered$/ }).locator("..").locator("dd")).toHaveText(String(total));

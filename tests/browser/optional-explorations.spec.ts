@@ -24,7 +24,7 @@ async function accessible(page: Page) {
 /** Check the rendered shell and descendants, including collapsed content, for cross-track references. */
 async function expectTechnicalBoundary(page: Page) {
   const main = page.getByRole("main");
-  const notice = main.getByRole("complementary", { name: "Technical Preview · non-credentialing" });
+  const notice = main.getByRole("complementary", { name: "Technical Preview · Non-Credentialing" });
   await expect(notice).toContainText("They do not grant a Technical credential or Generalist exam credit.");
   await expect(notice).toContainText("optional and untimed");
   await expect(notice).toContainText("Written feedback carries no points");
@@ -76,9 +76,9 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     await Promise.all([dashboard.goto("/dashboard"), learn.goto("/learn")]);
     const dashboardStrip = dashboard.getByRole("complementary", { name: "Recommended from your check-in" });
     const learnStrip = learn.getByRole("complementary", { name: "Before you begin" });
-    const labEntry = dashboard.getByRole("region", { name: "Optional explorations" }).getByRole("listitem").filter({ hasText: "Workflow Skills Lab" });
+    const labEntry = dashboard.getByRole("region", { name: "Optional Explorations" }).getByRole("listitem").filter({ hasText: "Workflow Skills Lab" });
     await expect(dashboardStrip).toBeVisible();
-    expect(await dashboardStrip.evaluate((strip) => strip.previousElementSibling?.querySelector("h2")?.textContent)).toBe("What’s next");
+    expect(await dashboardStrip.evaluate((strip) => strip.previousElementSibling?.querySelector("h2")?.textContent)).toBe("What’s Next");
     await expect(dashboardStrip.getByText("Set up your evaluation workspace in the Workflow Skills Lab →", { exact: true })).toBeVisible();
     await expect(dashboardStrip.getByRole("link", { name: "Workflow Skills Lab" })).toHaveCSS("display", "inline");
     await expect(learnStrip).toBeVisible();
@@ -98,8 +98,8 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     await page.getByRole("complementary", { name: "Recommended from your check-in" }).getByRole("link", { name: "Workflow Skills Lab" }).click();
     await expect(page.getByRole("heading", { name: "Workflow Skills Lab", exact: true })).toBeVisible();
     await expect(page.getByText(/Optional five-minute setup guide.*never graded/)).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Follow the assessment’s own rules" })).toContainText("third-party assessment or employer");
-    const examNote = page.getByRole("complementary", { name: "Production setup and the timed exam" });
+    await expect(page.getByRole("complementary", { name: "Follow the Assessment’s Own Rules" })).toContainText("third-party assessment or employer");
+    const examNote = page.getByRole("complementary", { name: "Production Setup and the Timed Exam" });
     for (const label of ["Verify Claims (Live Web Check)", "Preview source", "Research scratchpad", "clear on reload"]) {
       await expect(examNote).toContainText(label);
     }
@@ -112,7 +112,7 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     const next = (number: number) => page.getByRole("button", { name: `Complete & continue to Step ${number}` });
     const updates = page.getByRole("status", { name: "Walkthrough updates" });
     const feedback = page.getByRole("status", { name: "Setup check feedback" });
-    const setup = page.getByRole("region", { name: "Set up your workspace" });
+    const setup = page.getByRole("region", { name: "Set Up Your Workspace" });
     const os = setup.getByRole("group", { name: "Operating system" });
     await expect(steps.getByRole("button")).toHaveCount(5);
     await expect(step(1)).toHaveAttribute("aria-current", "step");
@@ -133,7 +133,7 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     await expect(next(2)).toHaveClass(/primary-button/);
     await expect(step(1)).toHaveAccessibleName(/complete/);
     await next(2).press("Enter");
-    await expect(page.getByRole("heading", { name: "Set up tabs and zoom" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Set Up Tabs and Zoom" })).toBeFocused();
     await expect(updates).toHaveAttribute("aria-live", "polite");
     await expect(updates).toHaveText("Step 2 of 5");
     await expect(setup.getByRole("table", { name: "macOS browser shortcuts" })).toBeVisible();
@@ -144,7 +144,7 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     await expect(step(1)).toHaveAccessibleName(/complete/);
     await expect(page.getByText("1 of 5 complete")).toBeVisible();
     await page.getByRole("button", { name: "Previous step" }).press("Enter");
-    await expect(page.getByRole("heading", { name: "Arrange your comparison windows" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Arrange Your Comparison Windows" })).toBeFocused();
     await step(5).click();
     await expect(page.getByRole("button", { name: "Finish walkthrough" })).toBeDisabled();
     await step(2).click();
@@ -168,16 +168,16 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     await page.getByRole("radio", { name: /3 minutes Understand/ }).check();
     await next(5).click();
     await os.getByRole("radio", { name: "macOS" }).check();
-    const lookup = setup.getByRole("region", { name: "Setup check" }).getByText(/Try it now/).locator("..");
+    const lookup = setup.getByRole("region", { name: "Setup Check" }).getByText(/Try it now/).locator("..");
     await expect(lookup.locator("kbd > kbd")).toHaveText(["Cmd", "F"]);
     await page.getByRole("radio", { name: "June 3", exact: true }).check();
     await expect(feedback).toContainText("notice was drafted");
     await expect(page.getByText("5 of 5 complete")).toBeVisible();
     await expect(step(5)).toHaveAccessibleName(/complete/);
-    const complete = page.getByRole("heading", { name: "Walkthrough complete" });
+    const complete = page.getByRole("heading", { name: "Walkthrough Complete" });
     const finish = page.getByRole("button", { name: "Finish walkthrough" });
     const practice = setup.getByRole("link", { name: "Try these habits in Generalist practice" });
-    const summary = setup.getByRole("region", { name: "Walkthrough complete" });
+    const summary = setup.getByRole("region", { name: "Walkthrough Complete" });
     const reopen = summary.getByRole("button", { name: "Reopen walkthrough steps", expanded: false });
     const hide = summary.getByRole("button", { name: "Hide walkthrough steps", expanded: true });
     await expect(complete).toHaveCount(0);
@@ -228,7 +228,7 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     await expect(page.getByText("0 of 5 complete")).toBeVisible();
     await expect(complete).toHaveCount(0);
     await expect(step(1)).toHaveAttribute("aria-current", "step");
-    await expect(page.getByRole("heading", { name: "Arrange your comparison windows" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Arrange Your Comparison Windows" })).toBeFocused();
     await expect(practice).toHaveClass("inline-link");
     await expect(updates).toHaveText("Walkthrough reset. Step 1 of 5.");
     await page.reload();
@@ -277,12 +277,12 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expectPageDemoBadge(page);
     const cards = page.locator(".practice-catalog .learning-card");
     await expect(cards.getByRole("heading")).toHaveText([
-      "Code comprehension: trace a positive sum",
-      "Bug detection: distinguish a strict boundary",
-      "Behavior verification: check the empty case",
-      "Instruction compliance: preserve the input array",
-      "Rank technical solutions: accept an equivalent tie",
-      "Justify a technical verdict with test evidence",
+      "Code Comprehension: Trace a Positive Sum",
+      "Bug Detection: Distinguish a Strict Boundary",
+      "Behavior Verification: Check the Empty Case",
+      "Instruction Compliance: Preserve the Input Array",
+      "Rank Technical Solutions: Accept an Equivalent Tie",
+      "Justify a Technical Verdict with Test Evidence",
     ]);
     await expect(cards.locator(".competency-tag")).toHaveText([
       "Technical Skill 1 · Foundations", "Technical Skill 2 · Foundations", "Technical Skill 3 · Intermediate Practice", "Technical Skill 4 · Intermediate Practice", "Technical Skill 5 · Advanced Calibration", "Technical Skill 6 · Advanced Calibration",
@@ -320,8 +320,8 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expectResponseDisclosures(page, 2, 0);
     await expect(page.locator('[data-workspace-section="task"] .workspace-card-content')).toBeVisible();
     await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText("Technical Skill 5 · Untimed");
-    await expectSourceFirst(page, "Supplied verification evidence");
-    const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
+    await expectSourceFirst(page, "Supplied Verification Evidence");
+    const evidence = page.getByRole("region", { name: "Supplied Verification Evidence" });
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
     await expect(evidence.locator("li [data-synthetic-badge]")).toHaveCount(0);
     await expectPinnedRubric(page, "Technical Evaluation Rubric", "Version 1", true);
@@ -343,7 +343,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.reload();
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue(prose);
     await checkTechnicalLayouts(page, async (mobile) => {
-      await expectSourceFirst(page, "Supplied verification evidence");
+      await expectSourceFirst(page, "Supplied Verification Evidence");
       const a = (await page.getByRole("region", { name: "Response A", exact: true }).boundingBox())!;
       const b = (await page.getByRole("region", { name: "Response B", exact: true }).boundingBox())!;
       if (mobile) {
@@ -356,7 +356,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.screenshot({ path: test.info().outputPath("technical-preview-desktop.png"), fullPage: true });
     await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
-    const comparison = page.getByRole("region", { name: "Judgment comparison" });
+    const comparison = page.getByRole("region", { name: "Judgment Comparison" });
     const selection = comparison.locator("dd").first();
     await expect(selection).toHaveText(/^Valid Tie — Response \(A\) and Response \(B\)/);
     await expect(comparison.getByRole("listitem")).toHaveText(["Response (A)", /^Valid Tie — Response \(A\) and Response \(B\)/]);
@@ -368,7 +368,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expectPracticeResultsLayout(page);
     await expect(evidence.getByText("Execution Trace Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);
-    await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Approved Alternative Accepted", exact: true })).toBeVisible();
     await expect(page.getByText(/The simulated owner approves a tie because both solutions satisfy/)).toBeVisible();
     await expect(page.getByText(scenario.expertExplanation.replace(/^DEMO - SYNTHETIC: /, ""), { exact: true })).toBeVisible();
     await expectTechnicalBoundary(page);
@@ -383,7 +383,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.getByRole("button", { name: "Start new attempt", exact: true }).click();
     await expect(page.locator('input[type="radio"]:checked, input[type="checkbox"]:checked')).toHaveCount(0);
     await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue("");
-    await expectSourceFirst(page, "Supplied verification evidence");
+    await expectSourceFirst(page, "Supplied Verification Evidence");
     await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "Response A is better", exact: true }).check();
     for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     await source.check();

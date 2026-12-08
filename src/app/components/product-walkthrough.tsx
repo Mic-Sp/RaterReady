@@ -5,12 +5,12 @@ import { useEffect, useId, useRef, useState } from "react";
 const steps = [
   {
     label: "Learn",
-    title: "Learn the evaluation method",
+    title: "Learn the Evaluation Method",
     description: "Work through Foundations, Intermediate, and Advanced lessons. Learn to read a rubric, compare responses fairly, and explain your judgment with evidence.",
   },
   {
     label: "Practice",
-    title: "Practice with feedback",
+    title: "Practice with Feedback",
     description: "Compare two synthetic AI responses, apply the rubric, and check the supplied evidence. Submit your evaluation for feedback and retry at your own pace.",
   },
   {
@@ -20,7 +20,7 @@ const steps = [
   },
   {
     label: "Credential",
-    title: "Owner-reviewed credential and opportunities",
+    title: "Owner-Reviewed Credential and Opportunities",
     description: "After the owner finalizes a passing result, you earn a RaterReady credential and can access curated opportunities. You choose whether to share your credential publicly.",
   },
 ] as const;
@@ -71,7 +71,7 @@ export function ProductWalkthrough() {
         }
       }}>
       <div className="walkthrough-heading">
-        <h2 id={`${id}-title`} ref={title} tabIndex={-1}>How RaterReady works</h2>
+        <h2 id={`${id}-title`} ref={title} tabIndex={-1}>How RaterReady Works</h2>
         <button type="button" className="walkthrough-close" onClick={() => dialog.current?.close()} aria-label="Close walkthrough">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
             aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>

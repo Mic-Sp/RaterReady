@@ -1,5 +1,6 @@
 "use client";
 
+import { headingTitle } from "../../lib/heading-title";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
@@ -60,11 +61,11 @@ export function DiagnosticForm({ userId, version, initialRevision, initialAnswer
     <AssessmentDraftStatus status={local.status} loginHref={auth.loginHref} />
     {error && <p role="status">{error}</p>}
     {stale && <p>The server draft changed. Review your restored selections. <button type="button" onClick={() => { setConflictingRevision(null); edit(answers, initialRevision); }}>Continue with these selections</button> <button type="button" onClick={() => { setConflictingRevision(null); edit(initialAnswers, initialRevision); }}>Use server selections</button></p>}
-    {diagnosticTasks.map((task, index) => <fieldset disabled={busy} key={task.competency}><legend>Question {index + 1} · <SyntheticText rebrand>{competencies.find((item) => item.code === task.competency)!.title}</SyntheticText></legend>
-      <p id={`${task.competency}-prompt`}><SyntheticText>{task.prompt}</SyntheticText></p>
+    {diagnosticTasks.map((task, index) => <fieldset disabled={busy} key={task.competency}><legend>Question {index + 1} · <SyntheticText disclosedAbove rebrand>{headingTitle(competencies.find((item) => item.code === task.competency)!.title)}</SyntheticText></legend>
+      <p id={`${task.competency}-prompt`}><SyntheticText disclosedAbove>{task.prompt}</SyntheticText></p>
       {task.options.map((option, index) => <label className="radio-choice" key={option}>
         <input type="radio" name={task.competency} value={String(index)} checked={answers[task.competency] === String(index)} onChange={() => edit({ ...answers, [task.competency]: String(index) })} aria-describedby={`${task.competency}-prompt`} />
-        <span><SyntheticText>{option}</SyntheticText></span>
+        <span><SyntheticText disclosedAbove>{option}</SyntheticText></span>
       </label>)}
     </fieldset>)}
     <p>You can leave areas unanswered. Unanswered areas receive “Not observed” feedback.</p>

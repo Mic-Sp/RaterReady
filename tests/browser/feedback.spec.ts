@@ -23,7 +23,7 @@ test("learner feedback survives mail failure, stays off the active exam and reac
     expect((await page.request.get("/admin/feedback")).status()).toBe(403);
     await page.goto("/learn?source=private");
     await trigger.click();
-    const dialog = page.getByRole("dialog", { name: "Send feedback" });
+    const dialog = page.getByRole("dialog", { name: "Send Feedback" });
     await expect(dialog.getByLabel("Category")).toBeFocused();
     for (const control of await dialog.locator("select,textarea,button").all()) {
       const bounds = await control.boundingBox();
@@ -60,9 +60,9 @@ test("learner feedback survives mail failure, stays off the active exam and reac
     await entry.getByRole("button", { name: "Mark reviewed" }).click();
     await expect(admin.getByText(message)).toHaveCount(0);
     await admin.goto(`/admin/feedback?item=${item.id}`);
-    await expect(entry.getByRole("heading")).toHaveText("UX / confusing · Reviewed");
+    await expect(entry.getByRole("heading")).toHaveText("UX / Confusing · Reviewed");
     await entry.getByRole("button", { name: "Mark resolved" }).click();
-    await expect(entry.getByRole("heading")).toHaveText("UX / confusing · Resolved");
+    await expect(entry.getByRole("heading")).toHaveText("UX / Confusing · Resolved");
   } finally {
     await operator.close();
     if (candidateId) await clearCapstones(db, candidateId);

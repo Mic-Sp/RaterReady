@@ -52,7 +52,7 @@ function FeedbackDialog({ path }: { path: string }) {
     </div>
     <dialog className="feedback-dialog" ref={dialog} aria-labelledby="feedback-heading" onClose={() => trigger.current?.focus()}>
       <form onSubmit={send}>
-        <h2 id="feedback-heading">Send feedback</h2>
+        <h2 id="feedback-heading">Send Feedback</h2>
         <div className="form-field"><label htmlFor="feedback-category">Category</label>
           <select id="feedback-category" name="category" defaultValue="" required>
             <option value="" disabled>Choose a category</option>

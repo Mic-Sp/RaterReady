@@ -17,7 +17,7 @@ const googleMessages = new Map([
   ["GoogleConsent", "To create your account, read and accept the Closed Alpha terms, then continue with Google."],
   ["GoogleEnrollmentClosed", "New accounts are by invitation. Use your invited Google email or contact the project owner."],
 ]);
-export const metadata: Metadata = { title: "Sign in | RaterReady" };
+export const metadata: Metadata = { title: "Sign In | RaterReady" };
 
 /** Public sign-in screen; existing sessions are revalidated and routed by their database role. */
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ redirectTo?: string | string[]; error?: string | string[]; notice?: string | string[] }> }) {
@@ -29,7 +29,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <section className="page-card public-auth-page" aria-labelledby="sign-in-heading">
       <p className="eyebrow">Your RaterReady account</p>
-      <h1 id="sign-in-heading">Welcome back.</h1>
+      <h1 id="sign-in-heading">Welcome Back.</h1>
       {notice === "registration-sign-in" && <p className="registration-sign-in-notice" role="status" aria-label="Registration sign-in notice">{REGISTRATION_SIGN_IN_NOTICE}</p>}
       {oauthError && <p role="alert" className="form-error">{googleMessages.get(error) ?? "Sign-in didn’t finish. Try again or use your RaterReady password."}</p>}
       <SignInForm redirectTo={target} hasError={Boolean(error) && !oauthError} />

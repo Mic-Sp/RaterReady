@@ -38,7 +38,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await page.reload();
     await expect(page.getByLabel("Scenario difficulty")).toHaveValue("ALL");
     await expect(cards).toHaveCount(18);
-    await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("link", { name: "Open recommended scenario" })).toHaveAttribute("href", /^\/practice\/[^/]+$/);
+    await expect(page.getByRole("region", { name: "Recommended Next" }).getByRole("link", { name: "Open recommended scenario" })).toHaveAttribute("href", /^\/practice\/[^/]+$/);
     const codes = ["G1", "G2", "G3", "G4", "G5", "G6"];
     await expect(cards.locator(".competency-tag")).toHaveText(["Foundations", "Intermediate", "Advanced"].flatMap((tier) => codes.map((_, index) => `Skill ${index + 1} · ${tier}`)));
     expect(new Set(await cards.locator(".learning-card-summary").allTextContents()).size).toBe(18);
@@ -54,7 +54,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await expect(page).toHaveURL(/competency=G5/);
     await page.getByLabel("Scenario difficulty").selectOption("ADVANCED");
     await expect(cards).toHaveCount(1);
-    await expect(cards).toContainText("Handle a request for a small group report");
+    await expect(cards).toContainText("Handle a Request for a Small Group Report");
     await page.reload();
     await expect(cards).toHaveCount(1);
     const clear = page.getByRole("button", { name: "Clear filters" });
@@ -71,7 +71,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await accessible(page);
     await cards.getByRole("link").focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("region", { name: "Supplied verification evidence" })).toContainText("North 18");
+    await expect(page.getByRole("region", { name: "Supplied Verification Evidence" })).toContainText("North 18");
     await expectNoFixtureSlugs(page);
   } finally { await db.$disconnect(); }
 });
@@ -91,14 +91,14 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await page.getByRole("link", { name: "Browse all Generalist practice scenarios" }).click();
     await page.getByLabel("Competency", { exact: true }).selectOption("G6");
     await page.getByLabel("Scenario difficulty", { exact: true }).selectOption("ADVANCED");
-    const catalogCard = page.getByRole("article", { name: "Calibrate a judgment with evidence", exact: true });
-    await expect(catalogCard.getByRole("heading", { name: "Calibrate a judgment with evidence", exact: true })).toBeVisible();
+    const catalogCard = page.getByRole("article", { name: "Calibrate a Judgment with Evidence", exact: true });
+    await expect(catalogCard.getByRole("heading", { name: "Calibrate a Judgment with Evidence", exact: true })).toBeVisible();
     await accessible(page);
     await catalogCard.getByRole("link", { name: "Open scenario", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Your independent evaluation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Independent Evaluation" })).toBeVisible();
     await expectClearWorkspaceHeader(page);
-    await expectSourceFirst(page, "Supplied verification evidence");
-    const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
+    await expectSourceFirst(page, "Supplied Verification Evidence");
+    const evidence = page.getByRole("region", { name: "Supplied Verification Evidence" });
     await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
     await expect(evidence.locator("li [data-synthetic-badge]")).toHaveCount(0);
     await expectPinnedRubric(page, "Generalist Evaluation Rubric", "Version 2", true);
@@ -161,7 +161,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("practice-desktop.png"), fullPage: true });
     await page.setViewportSize({ width: 320, height: 740 });
-    await expectSourceFirst(page, "Supplied verification evidence");
+    await expectSourceFirst(page, "Supplied Verification Evidence");
     const mobileA = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
     const mobileB = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
     expect(mobileB!.y).toBeGreaterThan(mobileA!.y + mobileA!.height);
@@ -173,7 +173,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
-    const comparison = page.getByRole("region", { name: "Judgment comparison" });
+    const comparison = page.getByRole("region", { name: "Judgment Comparison" });
     const selection = comparison.locator("dd").first();
     await expect(selection).toHaveText(/^Valid Tie — Response \(A\) and Response \(B\)/);
     await expect(comparison.getByRole("listitem")).toHaveText(["Response (A)", /^Valid Tie — Response \(A\) and Response \(B\)/]);
@@ -186,7 +186,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expectPracticeResultsLayout(page);
     await expect(evidence.getByText("Calibration Reference Record", { exact: true })).toBeVisible();
     await expectNoFixtureSlugs(page);
-    await expect(page.getByRole("heading", { name: "Approved alternative accepted", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Approved Alternative Accepted", exact: true })).toBeVisible();
     await expect(page.getByText(/The simulated owner approves a tie because both responses are accurate/)).toBeVisible();
     await expect(page.getByText(scenario.expertExplanation.replace(/^DEMO - SYNTHETIC: /, ""), { exact: true })).toBeVisible();
     await accessible(page);
@@ -220,11 +220,11 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
     await expect(selection).toHaveText("Response (B)");
-    const scores = page.getByRole("region", { name: "Score breakdown" });
-    await expect(scores.getByRole("listitem").filter({ hasText: "Evaluation judgment" })).toContainText("No credit");
-    await expect(scores.getByRole("listitem").filter({ hasText: "Rubric application" })).toContainText("Partial credit");
-    await expect(scores.getByRole("progressbar", { name: "Rubric application" })).toHaveAttribute("value", "20");
-    const criteria = page.getByRole("region", { name: "Criterion alignment" });
+    const scores = page.getByRole("region", { name: "Score Breakdown" });
+    await expect(scores.getByRole("listitem").filter({ hasText: "Evaluation Judgment" })).toContainText("No credit");
+    await expect(scores.getByRole("listitem").filter({ hasText: "Rubric Application" })).toContainText("Partial credit");
+    await expect(scores.getByRole("progressbar", { name: "Rubric Application" })).toHaveAttribute("value", "20");
+    const criteria = page.getByRole("region", { name: "Criterion Alignment" });
     await expect(criteria.getByRole("listitem").filter({ hasText: "Factual accuracy" })).toContainText("Revisit this criterion");
     await expect(criteria.getByText("Aligned with an accepted interpretation", { exact: true })).toHaveCount(2);
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore + 2);

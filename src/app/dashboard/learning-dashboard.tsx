@@ -1,3 +1,4 @@
+import { headingTitle } from "../../lib/heading-title";
 import { skillLabel } from "../../lib/skill-labels";
 import { examFormLabels, examReadinessLabels } from "../../lib/capstone-results";
 import { RetakePractice } from "../capstone/retake-practice";
@@ -76,10 +77,10 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     opportunitiesUnlocked: Boolean(opportunities?.unlocked),
   });
   const curriculum = <section className="learning-section dashboard-wide" aria-labelledby="curriculum-heading">
-    <h2 id="curriculum-heading">Six-module curriculum</h2>
+    <h2 id="curriculum-heading">Six-Module Curriculum</h2>
     <p>{level.title} · Read in order or revisit any lesson.</p>
     <ol className="curriculum-list learning-card-grid" role="list">{profile.curriculum.map((item, index) => <li key={item.competency}>
-      <LearningCard headingId={`lesson-${item.competency}`} headingLevel={3} title={item.title}
+      <LearningCard headingId={`lesson-${item.competency}`} headingLevel={3} title={headingTitle(item.title)}
         href={`/learn/${item.competency}?level=${profile.selectedLevel}`} action={`Read lesson ${index + 1}`}
         metadata={<><span className="competency-tag">Lesson {index + 1}</span><ReadingStatus complete={completed.has(item.competency)} /></>}
         summary={<p>{item.summary}</p>} />
@@ -87,7 +88,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   </section>;
 
   const practice = <section className="learning-section dashboard-wide" aria-labelledby="practice-progress-heading">
-    <h2 id="practice-progress-heading">Generalist practice progress</h2>
+    <h2 id="practice-progress-heading">Generalist Practice Progress</h2>
     <p className="track-subtitle">{trackSubtitles.calibration}</p>
     <p className="progress-metric">{practiceAreas.size} of 6 competency areas practiced</p>
     <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
@@ -106,7 +107,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   return <section className="page-card learning-page learning-dashboard" aria-labelledby="landing-heading">
     <header>
       <p className="eyebrow"><DemoBadge /> · Practice and exam scenarios</p>
-      <IconHeading id="landing-heading" icon="dashboard">Your candidate dashboard</IconHeading>
+      <IconHeading id="landing-heading" icon="dashboard">Your Candidate Dashboard</IconHeading>
       <p className="page-intro">Welcome, <SyntheticText disclosedAbove>{user.name}</SyntheticText>.</p>
     </header>
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
@@ -114,7 +115,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <WorkflowBanner />
 
     <section className="dashboard-next" aria-labelledby="dashboard-next-heading">
-      <h2 id="dashboard-next-heading">What’s next</h2>
+      <h2 id="dashboard-next-heading">What’s Next</h2>
       <ol className="dashboard-journey" aria-label="Your Generalist journey" role="list">
         {journey.map((stage, index) => <li key={stage} aria-current={next.stage === stage ? "step" : undefined}>
           <span><span aria-hidden="true">{index + 1}. </span>{stage}</span>
@@ -131,13 +132,13 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <div className="dashboard-grid">
       {unread ? <>{curriculum}{practice}</> : <>{practice}{curriculum}</>}
       <section className="learning-section" aria-labelledby="progress-heading">
-        <IconHeading as="h2" id="progress-heading" corner icon={readingComplete ? "complete" : "progress"} tone={readingComplete ? "emerald" : "indigo"}>Your learning progress</IconHeading>
+        <IconHeading as="h2" id="progress-heading" corner icon={readingComplete ? "complete" : "progress"} tone={readingComplete ? "emerald" : "indigo"}>Your Learning Progress</IconHeading>
         <p className="progress-metric"><strong>{level.title}</strong> · {completed.size} of {profile.curriculum.length} lessons marked complete</p>
         <progress max={profile.curriculum.length || 6} value={completed.size} aria-label="Lessons marked complete at the current level" />
         <Link href={`/learn?level=${profile.selectedLevel}`} className="inline-link">Browse all lessons in {level.title}</Link>
       </section>
       <section className="learning-section" aria-labelledby="level-heading">
-        <h2 id="level-heading">Change your learning level</h2>
+        <h2 id="level-heading">Change Your Learning Level</h2>
         {suggestedLevel && <p className="field-hint">Diagnostic suggestion · {suggestedLevel.title}</p>}
         <form action={chooseLevel} className="form-field">
           <label htmlFor="learning-level">Learning level</label>
@@ -146,7 +147,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         </form>
       </section>
       <section className="learning-section readiness-card dashboard-action-card" aria-labelledby="readiness-heading">
-        <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam readiness</IconHeading>
+        <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam Readiness</IconHeading>
         <p className="track-subtitle">{trackSubtitles.exam}</p>
         <p>{readiness && <>{examFormLabels[readiness.form]} · </>}<strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examReadinessLabels[readiness.kind] : "Not yet assessed"}</strong></p>
         {readiness?.practice && <PracticeReadiness view={readiness} />}
@@ -158,7 +159,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <div className="dashboard-card-action"><Link href="/capstone" className="secondary-button button-link">View exam readiness</Link></div>
       </section>
       <section className="learning-section dashboard-action-card" aria-labelledby="opportunity-access-heading">
-        <IconHeading as="h2" id="opportunity-access-heading" corner icon="opportunity" tone={opportunities?.unlocked ? "emerald" : "slate"}>Remote opportunity access</IconHeading>
+        <IconHeading as="h2" id="opportunity-access-heading" corner icon="opportunity" tone={opportunities?.unlocked ? "emerald" : "slate"}>Remote Opportunity Access</IconHeading>
         <p><strong>{opportunities?.unlocked ? "Your opportunity queue is open" : examPassed ? "You passed the exam" : "Opportunities unlock after you pass the exam"}</strong></p>
         <progress max={2} value={opportunities?.unlocked ? 2 : examPassed ? 1 : 0} aria-label="Progress toward opportunity access" />
         <p>{opportunities?.unlocked ? "Browse curated listings. Each listing explains how to apply and what to expect." : examPassed ? "An active credential is the last step to access the queue." : "Pass the Generalist Qualification Exam and earn an active credential to access the queue."}</p>
@@ -166,12 +167,12 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
       </section>
       {credentials.length > 0 && <div className="dashboard-wide"><CandidateCredentials records={credentials} compact /></div>}
       {!diagnosticComplete && <section className="learning-section dashboard-action-card" aria-labelledby="diagnostic-status-heading">
-        <IconHeading as="h2" id="diagnostic-status-heading" corner icon="rubric" tone="indigo">Optional skills diagnostic</IconHeading>
+        <IconHeading as="h2" id="diagnostic-status-heading" corner icon="rubric" tone="indigo">Optional Skills Check</IconHeading>
         <p>{diagnostic?.status === "IN_PROGRESS" ? "In progress" : diagnostic?.status === "SKIPPED" ? "Skipped" : "Not started"}. Use this untimed check to find a learning level that feels right.</p>
-        <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{diagnostic?.status === "IN_PROGRESS" ? "Resume optional skills check" : "Take the optional skills check"}</button></form>
+        <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{diagnostic?.status === "IN_PROGRESS" ? "Resume Optional Skills Check" : "Start Optional Skills Check"}</button></form>
       </section>}
       <section className={diagnosticComplete ? "learning-section dashboard-wide" : "learning-section"} aria-labelledby="optional-heading">
-        <IconHeading as="h2" id="optional-heading" corner icon="practice" tone="slate">Optional explorations</IconHeading>
+        <IconHeading as="h2" id="optional-heading" corner icon="practice" tone="slate">Optional Explorations</IconHeading>
         <ul className="dashboard-exploration-list" role="list">
           {optionalExplorations.map(({ id, href, title, description }) => <li key={id} className="dashboard-exploration-row">
             <div className="workflow-lab-entry-title">

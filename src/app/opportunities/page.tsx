@@ -1,4 +1,5 @@
 import { IconHeading } from "../components/icon-badge";
+import { headingTitle } from "../../lib/heading-title";
 import Link from "next/link";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import { syntheticBody } from "../../lib/synthetic-presentation";
@@ -25,16 +26,16 @@ function lockedJourney(readiness: CapstoneReadiness, waitingForCredential: boole
 
 function OpportunityPreview() {
   return <section className="learning-section" aria-labelledby="opportunity-preview-heading">
-    <h2 id="opportunity-preview-heading">What you’ll find here</h2>
+    <h2 id="opportunity-preview-heading">What You’ll Find Here</h2>
     <ul className="learning-card-grid" role="list">
       <li><article className="learning-card">
         <p className="competency-tag opportunity-sample-label">Sample preview</p>
-        <h3>Public applications</h3>
+        <h3>Public Applications</h3>
         <p>Public application pages for remote AI evaluation, with notes on where to check screening and eligibility.</p>
       </article></li>
       <li><article className="learning-card">
         <p className="competency-tag opportunity-sample-label">Sample preview</p>
-        <h3>Role information</h3>
+        <h3>Role Information</h3>
         <p>Public information about evaluation work, with source and verification dates so you know where to check current terms.</p>
       </article></li>
     </ul>
@@ -49,12 +50,12 @@ export default async function OpportunityQueuePage() {
   return <article className="page-card learning-page opportunities-page" aria-labelledby="opportunity-heading">
     <header>
       <p className="eyebrow"><DemoBadge /> · Independent curation</p>
-      <IconHeading id="opportunity-heading" icon="opportunity" tone="emerald">Curated remote opportunity queue</IconHeading>
+      <IconHeading id="opportunity-heading" icon="opportunity" tone="emerald">Curated Remote Opportunity Queue</IconHeading>
       <p className="page-intro">Chosen by RaterReady, not by employers</p>
     </header>
     {journey ? <>
       <section className="learning-section" aria-labelledby="queue-progress-heading">
-        <h2 id="queue-progress-heading">Unlock your opportunity queue</h2>
+        <h2 id="queue-progress-heading">Unlock Your Opportunity Queue</h2>
         <ol className="opportunity-steps" role="list" aria-label="Progress toward queue access">
           {steps.map((label, index) => <li key={label} aria-current={index === journey.step ? "step" : undefined}>
             <span aria-hidden="true">{index < journey.step ? "✓" : "○"}</span>
@@ -71,7 +72,7 @@ export default async function OpportunityQueuePage() {
         <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
       </div>
     </> : <section className="learning-section" aria-labelledby="available-listings-heading">
-      <h2 id="available-listings-heading">Available curated listings</h2>
+      <h2 id="available-listings-heading">Available Curated Listings</h2>
       <p>These are representative links and fictional referral examples. Check current terms with each organization.</p>
       {!view.listings.length ? <p>No active listings are available right now.</p> : <ul className="practice-catalog">{view.listings.map((listing) => {
         const referral = listing.linkType === "PERSONAL_REFERRAL";
@@ -81,7 +82,7 @@ export default async function OpportunityQueuePage() {
         // A labeled heading covers this listing, including any fixture-prefixed notes.
         const note = (text: string) => labeled ? syntheticBody(text) ?? text : text;
         return <li key={listing.code}>
-          <h3><SyntheticText rebrand>{listing.title}</SyntheticText></h3>
+          <h3><SyntheticText rebrand>{headingTitle(listing.title)}</SyntheticText></h3>
           <p>Organization: <SyntheticText>{listing.organization}</SyntheticText></p>
           <p>Link type: {opportunityLinkLabels[listing.linkType]}</p>
           <p>Source attribution: <SyntheticText>{listing.sourceLabel}</SyntheticText></p>

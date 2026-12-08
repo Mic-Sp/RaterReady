@@ -19,7 +19,7 @@ import { gradingStatus, GradingOperations, GradingStatusBadge } from "./grading-
 import { displayJudgeModel, readGradingTelemetry } from "../../server/ai/grading-telemetry";
 import { writtenGradingPosture } from "../../server/ai/judges";
 
-export const metadata: Metadata = { title: "Admin reviewer console | RaterReady" };
+export const metadata: Metadata = { title: "Admin Reviewer Console | RaterReady" };
 
 /** Owner/admin-only Server Component; authorize independently of middleware before rendering. */
 export default async function AdminConsolePage() {
@@ -32,9 +32,9 @@ export default async function AdminConsolePage() {
   const judges = writtenGradingPosture().map((judge) => ({ ...judge, model: displayJudgeModel(judge.model) ?? "Unavailable" }));
   const status = gradingStatus(judges);
   return <article className="page-card learning-page reviewer-layout" aria-labelledby="console-heading">
-    <IconHeading id="console-heading" icon="review" tone="slate">Admin reviewer console</IconHeading>
+    <IconHeading id="console-heading" icon="review" tone="slate">Admin Reviewer Console</IconHeading>
     <section className="operator-attention" aria-labelledby="operator-attention-heading">
-      <h2 id="operator-attention-heading">Needs attention</h2>
+      <h2 id="operator-attention-heading">Needs Attention</h2>
       <ul role="list">
         <li><Link href="/admin/reviews" className="inline-link">{m.pendingDepth} {m.pendingDepth === 1 ? "review" : "reviews"} waiting</Link></li>
         <li><span>Grading status{status === "Healthy" ? " · Live" : ""} </span><GradingStatusBadge status={status} /></li>
@@ -51,18 +51,18 @@ export default async function AdminConsolePage() {
     </nav>
     <ReviewQueue pending rows={view.queue} total={m.pendingDepth} />
     <GradingOperations metrics={m} judges={judges} telemetry={telemetry} />
-    <section id="grading-appeals" className="learning-section" aria-labelledby="admin-appeals-heading" tabIndex={-1}><h2 id="admin-appeals-heading">Grading appeals</h2>
-      {([{ title: "Pending appeals", rows: appeals.pending }, { title: "Resolved appeal history", rows: appeals.resolved }]).map(({ title, rows }) => <section key={title} aria-label={title}>
-        <h3><SyntheticText rebrand>{title}</SyntheticText></h3><StatusBadge tone={title === "Pending appeals" ? "pending" : "neutral"}>{rows.length} {title === "Pending appeals" ? "pending appeals shown" : "resolved appeals shown"}</StatusBadge>{!rows.length ? <p>No <SyntheticText rebrand>{title.toLowerCase()}</SyntheticText>.</p> : <ul className="practice-catalog">{rows.map((a) => <li key={a.reference}>
+    <section id="grading-appeals" className="learning-section" aria-labelledby="admin-appeals-heading" tabIndex={-1}><h2 id="admin-appeals-heading">Grading Appeals</h2>
+      {([{ title: "Pending Appeals", rows: appeals.pending }, { title: "Resolved Appeal History", rows: appeals.resolved }]).map(({ title, rows }) => <section key={title} aria-label={title}>
+        <h3><SyntheticText rebrand>{title}</SyntheticText></h3><StatusBadge tone={title === "Pending Appeals" ? "pending" : "neutral"}>{rows.length} {title === "Pending Appeals" ? "pending appeals shown" : "resolved appeals shown"}</StatusBadge>{!rows.length ? <p>No <SyntheticText rebrand>{title.toLowerCase()}</SyntheticText>.</p> : <ul className="practice-catalog">{rows.map((a) => <li key={a.reference}>
           <p><SyntheticText>{a.candidateName}</SyntheticText> · Attempt <SyntheticText>{a.attemptId}</SyntheticText></p><p>Status: <StatusBadge tone={a.status === "OPEN" ? "pending" : "success"}>{a.status}</StatusBadge><SyntheticText>{a.disposition && ` · ${a.disposition}`}</SyntheticText></p>
           <p>Submitted: <SyntheticText>{reviewTimestamp(a.submittedAt)}</SyntheticText></p><Link href={`/admin/appeals/${a.reference}`} className="inline-link">Inspect appeal <SyntheticText>{a.reference}</SyntheticText></Link>
         </li>)}</ul>}
       </section>)}
     </section>
-    <section id="credentials" className="learning-section" aria-labelledby="credential-inventory-heading" tabIndex={-1}><h2 id="credential-inventory-heading">Issued credentials</h2>
+    <section id="credentials" className="learning-section" aria-labelledby="credential-inventory-heading" tabIndex={-1}><h2 id="credential-inventory-heading">Issued Credentials</h2>
       <p>Showing the latest {credentials.length} issued credentials (up to 100). Sharing preferences are retained during suspension or revocation. Reinstatement restores public visibility only if the candidate still consents.</p>
       {!credentials.length ? <p>No credentials have been issued yet.</p> : <ul className="practice-catalog">{credentials.map((record) => <li key={record.credentialCode}>
-        <h3><SyntheticText>{record.candidateName}</SyntheticText> · RaterReady Generalist credential</h3><CredentialDisclosures isDemo={record.isDemo} />
+        <h3><SyntheticText>{record.candidateName}</SyntheticText> · RaterReady Generalist Credential</h3><CredentialDisclosures isDemo={record.isDemo} />
         <p>Credential code: <SyntheticText>{record.credentialCode}</SyntheticText></p><p>Attempt reference: <SyntheticText>{record.attemptId}</SyntheticText></p>
         <p>Status: <SyntheticText>{record.status}</SyntheticText> · Sharing: <SyntheticText>{record.publicShareEnabled ? "Enabled" : "Disabled"}</SyntheticText></p>
         <p>Issued: <time dateTime={record.issuedAt}><SyntheticText>{reviewTimestamp(record.issuedAt)}</SyntheticText></time></p>

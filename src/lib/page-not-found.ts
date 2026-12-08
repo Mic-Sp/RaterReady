@@ -1,5 +1,5 @@
 export const missingPage = {
-  title: "Page not found",
+  title: "Page Not Found",
   message: "This page is unavailable. Check the link or return to RaterReady to continue.",
   action: "Return to RaterReady",
 };

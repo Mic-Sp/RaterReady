@@ -45,9 +45,9 @@ describe("welcome check-in boundaries and semantics", () => {
     render(checkIn);
     for (const group of screen.getAllByRole("group")) fireEvent.click(within(group).getAllByRole("radio")[index]);
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
-    const result = within(screen.getByRole("region", { name: "A starting point for you" }));
+    const result = within(screen.getByRole("region", { name: "A Starting Point for You" }));
     expect(result.getByRole("heading", { name: title })).toBeDefined();
-    expect(document.activeElement).toBe(result.getByRole("heading", { name: "A starting point for you" }));
+    expect(document.activeElement).toBe(result.getByRole("heading", { name: "A Starting Point for You" }));
     const form = result.getByRole("button", { name: `Start with ${title}` }).closest("form")!;
     expect(new FormData(form).get("level")).toBe(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"][index]);
     const expectedFields = index === 2 ? ["level"] : ["level", "workflowLabRecommended"];
@@ -62,11 +62,11 @@ describe("welcome check-in boundaries and semantics", () => {
   it("allows blank or partial check-ins and clears stale advice on editing", () => {
     render(checkIn);
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
-    expect(screen.getByText("Choose any starting level")).toBeDefined();
+    expect(screen.getByText("Choose Any Starting Level")).toBeDefined();
     expect(screen.queryByRole("button", { name: /^Start with/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Skip the check-in and choose any level" }).getAttribute("href")).toBe("/onboarding#direct-path-heading");
     fireEvent.click(screen.getAllByRole("radio")[0]);
-    expect(screen.queryByRole("region", { name: "A starting point for you" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "A Starting Point for You" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     expect(screen.getByText("You left some questions open.", { exact: false })).toBeDefined();
     expect(screen.getByRole("link", { name: "Try the Workflow Skills Lab" }).getAttribute("href")).toBe("/workflow-lab");
@@ -78,13 +78,13 @@ describe("welcome check-in boundaries and semantics", () => {
     await expect(WelcomePage()).rejects.toThrow("REDIRECT:/dashboard");
     render(await OnboardingPage({ searchParams: Promise.resolve({}) }));
     expect(screen.queryByRole("link", { name: "Try the welcome check-in" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Take the optional skills check" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Start Optional Skills Check" })).toBeDefined();
   });
 
   it("keeps welcome entry, direct choices and the separate skills diagnostic available on onboarding", async () => {
     render(await OnboardingPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: "Try the welcome check-in" }).getAttribute("href")).toBe("/welcome");
-    expect(screen.getByRole("button", { name: "Take the optional skills check" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Start Optional Skills Check" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Choose Advanced Calibration" })).toBeDefined();
   });
 

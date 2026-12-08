@@ -22,7 +22,7 @@ async function start(page: Page, db: PrismaClient, id: string) {
   await signInCapstone(page, "demo-marcus"); await page.goto("/capstone");
   await page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ }).check();
   await page.getByRole("button", { name: "Start Qualification Exam", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Your exam deadline", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your Exam Deadline", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Resume active attempt", exact: true }).click();
   const attempt = await db.assessmentAttempt.findFirstOrThrow({ where: { candidateId: id, mode: "CAPSTONE" } });
   await expect(page).toHaveURL(`/capstone/${attempt.id}`);
@@ -47,7 +47,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expectResponseDisclosures(page, 2, 0);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     await expectClearWorkspaceHeader(page);
-    await expectSourceFirst(page, "Supplied verification evidence");
+    await expectSourceFirst(page, "Supplied Verification Evidence");
     const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, orderBy: { position: "asc" }, include: { scenario: { include: { rubric: true } } } });
     const initialHtml = await page.content();
     for (const key of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "approvedByAccountCode", "Justification coaching", "needsRevision", "Revise justification", "reviewGuidance", "verificationInstruction", "acceptedJudgments"]) expect(initialHtml).not.toContain(key);
@@ -67,7 +67,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
     await expect(page.getByText("Seven-Step Independent Evaluation Method", { exact: false })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Understanding Rubrics & Evaluation Criteria" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Expert explanation", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Expert Explanation", exact: true })).toHaveCount(0);
     const reviewSubmission = page.getByRole("button", { name: "Review final submission", exact: true });
     await expect(reviewSubmission).toHaveAccessibleDescription("Check that all required responses are present before confirming.");
     await reviewSubmission.press("Enter");
@@ -108,13 +108,13 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     let alternatives = 0;
     for (const row of rows) {
       await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: Skill`) }).click();
-      await expectSourceFirst(page, "Supplied verification evidence");
+      await expectSourceFirst(page, "Supplied Verification Evidence");
       const approved = row.scenario.allowedAlternativesJson as unknown as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] }[];
       const key = (approved[0] ?? row.scenario.answerKeyJson) as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] };
       if (approved[0]) alternatives += 1;
       await page.locator(`input[name="slot-${row.position}-judgment"][value="${key.judgment}"]`).check();
       for (const [criterion, value] of Object.entries(key.rubricSelections)) await page.locator(`input[name="slot-${row.position}-${criterion}"][value="${value}"]`).check();
-      const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
+      const evidence = page.getByRole("region", { name: "Supplied Verification Evidence" });
       await expect(evidence.getByText("Reference Record 1", { exact: true })).toBeVisible();
       await expect(evidence.locator("li [data-synthetic-badge]")).toHaveCount(0);
       await expectPinnedRubric(page, "Qualification Exam Rubric", `Version ${row.scenario.rubric.version}`, row.position === 1);
@@ -135,7 +135,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await accessible(page);
     await page.setViewportSize({ width: 320, height: 740 }); await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     const mobileFrame = await learnerFrame(page);
-    await expectSourceFirst(page, "Supplied verification evidence");
+    await expectSourceFirst(page, "Supplied Verification Evidence");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const a = await page.getByRole("region", { name: "Response A", exact: true }).boundingBox();
     const b = await page.getByRole("region", { name: "Response B", exact: true }).boundingBox();
@@ -153,12 +153,12 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     }
     await page.screenshot({ path: test.info().outputPath("capstone-workspace.png"), fullPage: true });
     await page.getByRole("button", { name: "Review final submission", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Confirm final submission", exact: true })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Confirm Final Submission", exact: true })).toBeFocused();
     await expect(page.getByRole("button", { name: "Submit Qualification Exam", exact: true })).toBeDisabled();
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked", exact: true })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Submitted — Responses Locked", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Submitted — Responses Locked", exact: true })).toBeFocused();
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("raterready:draft:")))).toEqual([]);
     await expectPageDemoBadge(page);
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
@@ -224,7 +224,7 @@ test("server expiry locks the workspace and rejects a replayed late autosave whi
     const prose = "DEMO - SYNTHETIC: saved before the server deadline.";
     await page.getByLabel("Written justification for slot 1", { exact: true }).fill(prose);
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam expired — responses locked", exact: true })).toBeVisible({ timeout: 25000 });
+    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Expired — Responses Locked", exact: true })).toBeVisible({ timeout: 25000 });
     expect((await page.request.post("/api/research", { data: { q: "CPI", attemptId: attempt.id } })).status()).toBe(404);
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("raterready:draft:")))).toEqual([]);
     expect(captured).toBeDefined();
@@ -341,7 +341,7 @@ test("active exam protects materials and records advisory signals for independen
     await page.getByRole("button", { name: "Review final submission", exact: true }).click();
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
-    await expect(page.getByRole("heading", { name: /submitted — responses locked/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Submitted — Responses Locked/ })).toBeVisible();
     expect((await page.request.post(endpoint, { data: report })).status()).toBe(404);
     await expect.poll(() => db.reviewCase.count({ where: { attemptId: attempt.id } })).toBe(1);
     const review = await db.reviewCase.findUniqueOrThrow({ where: { attemptId: attempt.id } });

@@ -1,3 +1,4 @@
+import { headingTitle } from "../../lib/heading-title";
 import { skillLabel } from "../../lib/skill-labels";
 import { IconHeading, competencyIcon } from "../components/icon-badge";
 import { legacyWorkedComparisonJudgments } from "../../lib/curriculum";
@@ -38,45 +39,45 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         <progress max={lessons.length} value={completedCount} aria-label="Lessons completed at this level" />
       </div>
     </header>
-    <IconHeading id="lesson-heading" icon={competencyIcon([primarySkill])}>{lesson.title}</IconHeading>
+    <IconHeading id="lesson-heading" icon={competencyIcon([primarySkill])}>{headingTitle(lesson.title)}</IconHeading>
     <p className="page-intro">{lesson.summary}</p>
     {recommendation}
     <section className="learning-section" aria-labelledby="objectives-heading">
-      <h2 id="objectives-heading">Learning objectives</h2>
+      <h2 id="objectives-heading">Learning Objectives</h2>
       <ul>{lesson.objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul>
     </section>
 
     <section className="learning-section lesson-example" aria-labelledby="worked-example-heading" data-worked-example>
-      <div className="learning-section-title"><h2 id="worked-example-heading">Worked comparison</h2></div>
+      <div className="learning-section-title"><h2 id="worked-example-heading">Worked Comparison</h2></div>
       <p><SyntheticBlock>A fictional task with example responses. Follow how the rubric and evidence support the comparison.</SyntheticBlock></p>
-      <h3>Task</h3><p>{example.task}</p><h3>Rubric</h3><p>{example.rubric}</p><h3>Supplied source evidence</h3><p>{example.source}</p>
+      <h3>Task</h3><p>{example.task}</p><h3>Rubric</h3><p>{example.rubric}</p><h3>Supplied Source Evidence</h3><p>{example.source}</p>
       <div className="lesson-response-grid">
-        <section aria-labelledby="example-response-a"><h3 id="example-response-a">Response A · simulated</h3><p>{example.responseA}</p></section>
-        <section aria-labelledby="example-response-b"><h3 id="example-response-b">Response B · simulated</h3><p>{example.responseB}</p></section>
+        <section aria-labelledby="example-response-a"><h3 id="example-response-a">Response A · Simulated</h3><p>{example.responseA}</p></section>
+        <section aria-labelledby="example-response-b"><h3 id="example-response-b">Response B · Simulated</h3><p>{example.responseB}</p></section>
       </div>
       <WorkedComparisonCheck key={`${lesson.level}-${lesson.competency}`} judgment={judgment} reasoning={example.reasoning} />
     </section>
     <section className="learning-section" aria-labelledby="takeaways-heading">
-      <h2 id="takeaways-heading">Key takeaways</h2>
+      <h2 id="takeaways-heading">Key Takeaways</h2>
       <ul>{lesson.takeaways.map((takeaway) => <li key={takeaway}>{takeaway}</li>)}</ul>
     </section>
     <details className="reference-panel lesson-background">
       <summary>Background</summary>
       {lesson.sections.map((section, sectionIndex) => <section className="learning-section" key={section.heading} aria-labelledby={`instruction-${sectionIndex}`}>
-        <h2 id={`instruction-${sectionIndex}`}>{section.heading}</h2>
+        <h2 id={`instruction-${sectionIndex}`}>{headingTitle(section.heading)}</h2>
         {/* Existing lesson records can still contain the original taxonomy note. */}
         {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph.replace(" or treat an internal G1–G6 identifier as an external standard", "")}</p>)}
       </section>)}
     </details>
     <section className="learning-section" aria-labelledby="self-check-heading">
-      <h2 id="self-check-heading">Optional quick self-check</h2>
+      <h2 id="self-check-heading">Optional Quick Self-Check</h2>
       <p>Think it through, then reveal the explanation whenever you’re ready.</p>
       <p>{lesson.selfCheck.question}</p>
       <details className="reference-panel"><summary>Reveal self-check explanation</summary><p>{lesson.selfCheck.answer}</p></details>
     </section>
 
     <section className="learning-section" aria-labelledby="completion-heading">
-      <h2 id="completion-heading">Your reading progress</h2>
+      <h2 id="completion-heading">Your Reading Progress</h2>
       <p>Marking a lesson complete tracks your reading progress. It doesn’t affect your exam score.</p>
       {completed && <p className="lesson-marked"><span aria-hidden="true">✓ </span>Completed</p>}
       <div className="lesson-action-bar">
@@ -94,7 +95,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
       {previous && <Link href={`/learn/${previous.competency}?level=${lesson.level}`} className="inline-link">Previous lesson: {previous.title}</Link>}
     </section>
     <section className="learning-section lesson-practice-card" aria-labelledby="related-practice-heading">
-      <div className="learning-section-title"><h2 id="related-practice-heading">Related Generalist practice</h2><DemoBadge /></div>
+      <div className="learning-section-title"><h2 id="related-practice-heading">Related Generalist Practice</h2><DemoBadge /></div>
       <p>Try {generalistPracticeCompetencies[primarySkill].toLowerCase()} in an exercise you can repeat at your own pace.</p>
       <Link href={`/practice?competency=${primarySkill}&level=${lesson.level}`} className="secondary-button button-link">Practice {skillLabel(primarySkill)}</Link>
       {otherSkills.length > 0 && <ul>{otherSkills.map((code) => <li key={code}><Link href={`/practice?competency=${code}&level=${lesson.level}`} className="inline-link">Practice {skillLabel(code)} · {generalistPracticeCompetencies[code]}</Link></li>)}</ul>}
@@ -113,8 +114,8 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
           </li>)}</ol>
           <Link href={catalog} className="inline-link">All {level.title} lessons</Link>
         </nav>
-        <nav className="learning-section" aria-label="View this lesson at any level">
-          <h2>View this lesson at any level</h2>
+        <nav className="learning-section" aria-labelledby="lesson-levels-heading">
+          <h2 id="lesson-levels-heading">View This Lesson at Any Level</h2>
           <p>Browsing keeps your selected level unchanged.</p>
           <ul>{learningLevels.map((item) => <li key={item.code}><Link href={`/learn/${lesson.competency}?level=${item.code}`}>{item.title}</Link></li>)}</ul>
         </nav>

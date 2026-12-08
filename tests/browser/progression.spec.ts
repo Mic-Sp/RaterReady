@@ -12,17 +12,17 @@ async function submitEvaluation(page: Page, exerciseRevision = false) {
   for (const group of await form.locator("fieldset:has(input[type=radio])").all()) {
     await group.locator("input[type=radio]").first().check();
   }
-  const evidence = await page.getByRole("region", { name: "Supplied verification evidence" }).locator("li p").first().innerText();
+  const evidence = await page.getByRole("region", { name: "Supplied Verification Evidence" }).locator("li p").first().innerText();
   const justification = page.getByLabel("Written justification", { exact: true });
   if (exerciseRevision) {
     const weak = "I think this response is better than the other response.";
     await justification.fill(weak);
     await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
     await expect(page.getByText("Needs revision", { exact: true })).toBeVisible();
-    await expect(page.getByRole("region", { name: "What’s next" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "What’s Next" })).toHaveCount(0);
     await expectSyntheticLayoutInThemes(page, page.getByRole("region", { name: "Results & Feedback" }), async () => {
       await expect(page.getByRole("button", { name: "Revise justification" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Justification coaching" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Justification Coaching" })).toBeVisible();
     });
     await page.reload();
     await page.getByRole("button", { name: "Revise justification" }).press("Enter");
@@ -57,7 +57,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
       await page.goto("/practice");
       await expect(page.getByLabel("Scenario difficulty")).toHaveValue(level.code);
       await expect(page.getByRole("article")).toHaveCount(6);
-      await expect(page.getByRole("region", { name: "Recommended next" })).toContainText("Your next unpracticed");
+      await expect(page.getByRole("region", { name: "Recommended Next" })).toContainText("Your next unpracticed");
       const recommended = await page.getByRole("link", { name: "Open recommended scenario" }).getAttribute("href");
       expect(recommended).toMatch(/^\/practice\/[^/]+$/);
       // Earlier reading is seeded in the local test DB. The final lesson exercises the real Server Action.
@@ -67,19 +67,19 @@ test("Generalist and Technical practice progress in competency order and only Ad
       await page.getByRole("button", { name: "Complete & continue", exact: true }).press("Enter");
       await expect(page).toHaveURL(recommended!);
       await page.goto("/dashboard");
-      const dashboardNext = page.getByRole("region", { name: "What’s next" });
+      const dashboardNext = page.getByRole("region", { name: "What’s Next" });
       const continuePractice = dashboardNext.getByRole("link", { name: "Continue practice", exact: true });
       await expect(continuePractice).toHaveAttribute("href", recommended!);
       await continuePractice.click();
       const visited = new Set<string>();
       for (let count = 0; count < 6; count++) {
-        await expect(page.getByRole("region", { name: "Your independent evaluation" })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Your Independent Evaluation" })).toBeVisible();
         const scenarioId = new URL(page.url()).pathname.split("/").pop()!;
         expect(visited.has(scenarioId)).toBe(false);
         visited.add(scenarioId);
         expect(await db.scenario.findUniqueOrThrow({ where: { id: scenarioId } })).toMatchObject({ difficulty: level.code, competencies: [`G${count + 1}`] });
         await submitEvaluation(page, index === 0 && count === 0);
-        const next = page.getByRole("region", { name: "What’s next" });
+        const next = page.getByRole("region", { name: "What’s Next" });
         await expect(next).toBeVisible();
         if (count < 5) {
           await expect(next.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
@@ -88,7 +88,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
       }
       const lastPractice = page.url();
       const upcoming = learningLevels[index + 1];
-      const resultNext = page.getByRole("region", { name: "What’s next" });
+      const resultNext = page.getByRole("region", { name: "What’s Next" });
       if (upcoming) {
         await expect(resultNext.getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
         if (index === 0) await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
@@ -96,12 +96,12 @@ test("Generalist and Technical practice progress in competency order and only Ad
         await expect(dashboardNext.getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
         await expect(dashboardNext.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
         await page.goto("/practice");
-        await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Recommended Next" }).getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
         // Access and eligibility at the direct exam route remain independent of guidance.
         await page.goto("/capstone");
         await expect(page.getByRole("heading", { name: "Generalist Qualification Exam", exact: true })).toBeVisible();
         await expect(page.getByText(`${(index + 1) * 6} of 18 scenarios practiced`, { exact: true })).toBeVisible();
-        await expect(page.getByRole("heading", { name: index === 0 ? "Complete the required practice" : "You're eligible to start", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: index === 0 ? "Complete the Required Practice" : "You're Eligible to Start", exact: true })).toBeVisible();
         await page.goto(lastPractice);
         await resultNext.getByRole("button", { name: `Continue to ${upcoming.title}` }).press("Enter");
         await expect(page).toHaveURL(`/learn?level=${upcoming.code}`);
@@ -110,7 +110,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
         await page.goto("/dashboard");
         await expect(dashboardNext.getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
         await page.goto("/practice");
-        await expect(page.getByRole("region", { name: "Recommended next" }).getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
+        await expect(page.getByRole("region", { name: "Recommended Next" }).getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
       }
     }
     expect(await db.moduleProgress.count({ where: { candidateId: learner.id } })).toBe(18);
@@ -124,7 +124,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
     const technicalNext = page.getByRole("link", { name: "Next unpracticed exercise" });
     for (let number = 1; number <= 6; number++) {
       await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText(`Technical Skill ${number} · Untimed`);
-      await expect(page.getByRole("region", { name: "Your independent evaluation" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Your Independent Evaluation" })).toBeVisible();
       await submitEvaluation(page);
       await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();
       if (number === 1) {

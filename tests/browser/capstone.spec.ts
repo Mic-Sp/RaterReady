@@ -23,17 +23,17 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     await db.candidateProfile.update({ where: { userId: id }, data: { onboardingCompletedAt: new Date(), timeMultiplier: 1 } });
     await signIn(page, "demo-elena");
     await page.getByRole("link", { name: "View exam readiness", exact: true }).click();
-    const examNote = page.getByRole("region", { name: "Before you start" }).locator(".exam-tools-note");
+    const examNote = page.getByRole("region", { name: "Before You Start" }).locator(".exam-tools-note");
     for (const label of ["Stay in this browser tab.", "Verify Claims (Live Web Check)", "Preview source", "Research scratchpad"]) {
       await expect(examNote).toContainText(label);
     }
     await expect(page.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85%.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Complete the required practice", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Complete the Required Practice", exact: true })).toBeVisible();
     await expect(page.getByText("0 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Practice Skill 1" })).toHaveAttribute("href", "/practice?competency=G1&level=FOUNDATIONS");
     await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
-    await expect(page.getByRole("heading", { name: "What happens after you submit" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What Happens After You Submit" })).toBeVisible();
     const forms = page.getByText("Unused scenario sets for Form A", { exact: true });
     await expect(forms).toBeHidden();
     const examDetails = page.locator("summary", { hasText: "Exam details" });
@@ -81,11 +81,11 @@ test("Intermediate diagnostic placement opens Form A with six accepted scenarios
     await page.getByLabel("Email address or account identifier").fill(candidate.email!);
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam readiness" });
+    const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
     await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await expect(dashboard).toContainText("6 of 12 required completions for Form A");
     await page.goto("/diagnostic");
-    await page.getByRole("button", { name: "Start optional skills check" }).click();
+    await page.getByRole("button", { name: "Start Optional Skills Check" }).click();
     for (const [index, choice] of [2, 1, 3, 0].entries()) {
       await page.getByRole("group", { name: new RegExp(`^Question ${index + 1} ·`) }).getByRole("radio").nth(choice).check();
     }
@@ -96,7 +96,7 @@ test("Intermediate diagnostic placement opens Form A with six accepted scenarios
     await expect(dashboard).toContainText("6 of 6 required completions for Form A");
     await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await dashboard.getByRole("link", { name: "View exam readiness" }).press("Enter");
-    await expect(page.getByRole("heading", { name: "You're eligible to start" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You're Eligible to Start" })).toBeVisible();
     await expect(page.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 320, height: 740 });
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
@@ -131,7 +131,7 @@ test("explicit acknowledgment starts one accommodated timer, survives reload/clo
     await db.candidateProfile.update({ where: { userId: id }, data: { onboardingCompletedAt: new Date(), timeMultiplier: 1.5 } });
     await page.setViewportSize({ width: 1280, height: 800 });
     await signIn(page, "demo-marcus"); await page.goto("/capstone");
-    await expect(page.getByRole("heading", { name: "You're eligible to start", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You're Eligible to Start", exact: true })).toBeVisible();
     await expect(page.getByText("12 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await expect(page.getByText("Your time limit: 90 minutes.", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Browse Generalist practice" })).toHaveAttribute("href", "/practice");
@@ -149,7 +149,7 @@ test("explicit acknowledgment starts one accommodated timer, survives reload/clo
     await expect(start).toBeFocused();
     await expect(start).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "Your exam deadline", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Exam Deadline", exact: true })).toBeVisible();
     const attempt = await db.assessmentAttempt.findFirstOrThrow({ where: { candidateId: id, mode: "CAPSTONE" } });
     expect(attempt.expiresAt!.getTime() - attempt.startedAt.getTime()).toBe(5400000);
     const reference = page.getByTestId("capstone-attempt-id");
@@ -191,13 +191,13 @@ test("a near-deadline historical fixture auto-locks through server refresh and d
     await db.submissionResponse.createMany({ data: blueprint.slots.map((slot) => ({ attemptId: attempt.id, scenarioId: slot.pool[0].scenarioId, position: slot.position })) });
     await db.scenarioExposure.createMany({ data: blueprint.slots.map((slot) => ({ candidateId: id!, familyId: slot.pool[0].scenario.familyId })) });
     await page.goto("/capstone");
-    await expect(page.getByRole("heading", { name: "Your exam deadline", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Your next attempt opens soon", exact: true })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole("heading", { name: "Your Exam Deadline", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Next Attempt Opens Soon", exact: true })).toBeVisible({ timeout: 30000 });
     await expect(page.getByText(/Your previous timer ended at/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Resume active attempt", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
     expect(await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({ status: "EXPIRED", passed: null, finalScore: null });
-    await page.reload(); await expect(page.getByRole("heading", { name: "Your next attempt opens soon", exact: true })).toBeVisible();
+    await page.reload(); await expect(page.getByRole("heading", { name: "Your Next Attempt Opens Soon", exact: true })).toBeVisible();
     await accessible(page);
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
 });

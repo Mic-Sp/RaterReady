@@ -19,11 +19,11 @@ const rate = (part: number, total: number) => total ? `${Math.round(part / total
 function CohortTelemetry({ data, demo }: { data: Cohort; demo: boolean }) {
   const id = demo ? "demo-telemetry" : "live-telemetry";
   return <section className="learning-section telemetry-cohort" aria-labelledby={id}>
-    <h2 id={id}>{demo ? "Synthetic Demo learners" : "Live Closed Alpha learners"}</h2>
+    <h2 id={id}>{demo ? "Synthetic Demo Learners" : "Live Closed Alpha Learners"}</h2>
     {demo && <DemoBadge />}
-    <h3>Account funnel</h3>
+    <h3>Account Funnel</h3>
     <dl className="telemetry-milestones">{milestones.map(([label, field]) => <div key={field}><dt>{label}</dt><dd>{data[field]}</dd></div>)}</dl>
-    <h3>Operational health</h3>
+    <h3>Operational Health</h3>
     <dl className="telemetry-milestones">
       <div><dt>Active learners, last 24 hours</dt><dd>{data.active24h}</dd></div>
       <div><dt>Active learners, last 7 days</dt><dd>{data.active7d}</dd></div>

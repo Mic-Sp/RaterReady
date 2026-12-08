@@ -14,7 +14,7 @@ async function checkPublicReflow(page: Page) {
 test("public landing explains the mission and gives keyboard access to registration and sign-in", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Learn to evaluate AI responses" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("heading", { name: "Learn to Evaluate AI Responses" })).toBeInViewport({ ratio: 1 });
   const register = page.getByRole("link", { name: "Create a free learner account" });
   await expect(register).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("banner").getByText("Closed Alpha", { exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ test("public landing explains the mission and gives keyboard access to registrat
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/login");
-  const mark = page.getByRole("link", { name: "RaterReady home" }).locator("svg");
+  const mark = page.getByRole("link", { name: "RaterReady RLHF Training Simulator", exact: true }).locator("svg");
   await expect(mark).toHaveCSS("color", "rgb(43, 42, 140)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(mark).toHaveCSS("color", "oklch(0.673 0.182 276.935)");
@@ -58,18 +58,18 @@ test("public landing explains the mission and gives keyboard access to registrat
 
 test("public broken links get the branded 404 while credential lookups keep the generic uncached state", async ({ page }) => {
   expect((await page.goto("/missing-private-sentinel"))?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Page Not Found" })).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("missing-private-sentinel");
   await checkPublicReflow(page);
   await page.getByRole("link", { name: "Return to RaterReady" }).click();
   await expect(page).toHaveURL("/");
   // A public subtree can also fall through to the App Router's custom not-found page.
   expect((await page.goto("/verify/broken/path"))?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Page Not Found" })).toBeVisible();
   const verification = await page.goto("/verify/00000000-0000-4000-8000-000000000000");
   expect(verification?.status()).toBe(404);
   expect(verification?.headers()["cache-control"]).toContain("no-store");
-  await expect(page.getByRole("heading", { name: "Credential unavailable" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Credential Unavailable" })).toBeVisible();
   const learning = page.getByRole("region", { name: "Learn with RaterReady" });
   await expect(learning).toContainText("Closed Alpha");
   await expect(learning.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");

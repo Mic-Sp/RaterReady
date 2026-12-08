@@ -65,21 +65,21 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       expect(await candidate.content()).not.toContain("app.dataannotation.tech");
       await signIn(page, "admin-michael");
       await expect(page.getByRole("heading", { level: 1 }).locator("svg.icon-badge[aria-hidden=true]")).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Pending review queue", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Pending Review Queue", exact: true })).toBeVisible();
       await expect(page.getByText(/Estimated synthetic fixture spend is \$0\.00/)).toBeHidden();
       await accessible(page);
       await page.goto("/admin/reviews");
       const pendingCase = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true }) });
       await expect(pendingCase.getByRole("heading")).toContainText("Form A");
       await page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Stage 1: Independent rubric evaluation", exact: true })
+      await expect(page.getByRole("heading", { name: "Stage 1: Independent Rubric Evaluation", exact: true })
         .locator("svg.icon-badge[aria-hidden=true]")).toBeVisible();
       await expect(page.locator(".independent-rubric-card")).toHaveCount(3);
       await expect(page.locator(".judge-comparison-card")).toHaveCount(0);
       await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Reviewer Console", exact: true })).toHaveAttribute("aria-current", "location");
       await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
       await page.goto(`${path}?stage=ADJUDICATION`);
-      await expect(page.getByRole("heading", { name: "Stage 1: Independent rubric evaluation", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Stage 1: Independent Rubric Evaluation", exact: true })).toBeVisible();
       const lockedHtml = await page.content();
       for (const job of jobs) {
         expect(lockedHtml).not.toContain(job.rationale!);
@@ -88,10 +88,10 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         expect(lockedHtml).not.toContain(job.modelVersion);
       }
       for (const field of ["rawVoteJson", "gradingReasons", "answerKeyJson", "allowedAlternativesJson", "finalScoresJson"]) expect(lockedHtml).not.toContain(field);
-      await expect(page.getByRole("heading", { name: /^Judge [12] · slot/ })).toHaveCount(0);
-      await expect(page.getByRole("heading", { name: /^Frozen written rubric/ })).toHaveCount(3);
-      await expect(page.getByRole("region", { name: "Reference material", exact: true })).toHaveCount(3);
-      await expect(page.getByRole("region", { name: "Candidate justification to review", exact: true })).toHaveCount(3);
+      await expect(page.getByRole("heading", { name: /^Judge [12] · Slot/ })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: /^Frozen Written Rubric/ })).toHaveCount(3);
+      await expect(page.getByRole("region", { name: "Reference Material", exact: true })).toHaveCount(3);
+      await expect(page.getByRole("region", { name: "Candidate Justification to Review", exact: true })).toHaveCount(3);
       await expectResponseDisclosures(page, 6, 1);
       if (passed) await expectSyntheticLayoutInThemes(page, page.locator(".workspace-card-header .synthetic-block"));
       await accessible(page);
@@ -108,12 +108,12 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       }
       const save = page.getByRole("button", { name: "Save independent scores and unlock AI votes", exact: true });
       await save.focus(); await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { name: "Stage 2: AI vote comparison & final disposition", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Stage 2: AI Vote Comparison & Final Disposition", exact: true })).toBeVisible();
       await expect(page.locator(".judge-comparison-card")).toHaveCount(3);
       expect(await page.locator(".judge-comparison-card").first().evaluate((card) => getComputedStyle(card).backgroundColor)).toBe("rgb(238, 242, 255)");
       await page.reload();
-      await expect(page.getByRole("heading", { name: /^Judge [12] · slot/ })).toHaveCount(6);
-      await expect(page.getByText("Owner preliminary scores", { exact: true })).toHaveCount(3);
+      await expect(page.getByRole("heading", { name: /^Judge [12] · Slot/ })).toHaveCount(6);
+      await expect(page.getByText("Owner Preliminary Scores", { exact: true })).toHaveCount(3);
       await expect(page.getByText("Judges agree on every criterion.", { exact: true })).toHaveCount(3);
       // The judge card owns the disclosure for its rationale.
       for (const job of jobs) await expect(page.getByText(`Rationale: ${job.rationale!.replace(/^DEMO - SYNTHETIC: /, "")}`, { exact: true }).first()).toBeVisible();
@@ -133,7 +133,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await accessible(page);
       await rationale.fill("DEMO - SYNTHETIC: The final owner criteria reflect independent rubric evaluation and specific evidence across all three written prompts.");
       await finalize.focus(); await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { name: "Finalized owner review", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Finalized Owner Review", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Finalize owner review", exact: true })).toHaveCount(0);
       const finalized = await db.assessmentAttempt.findUniqueOrThrow({ where: { id: fixture.attempt.id } });
       expect(finalized.status).toBe("FINALIZED"); expect(finalized.finalScore?.toNumber()).toBe(total); expect(finalized.passed).toBe(passed);
@@ -142,7 +142,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(page.getByRole("link", { name: `View finalized review ${fixture.attempt.id}`, exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true })).toHaveCount(0);
       await candidate.goto(`/capstone/${fixture.attempt.id}`);
-      await expect(candidate.getByRole("heading", { name: "Your finalized Generalist Qualification Exam result", exact: true })).toBeVisible();
+      await expect(candidate.getByRole("heading", { name: "Your Finalized Generalist Qualification Exam Result", exact: true })).toBeVisible();
       await expectNoFixtureSlugs(candidate);
       await expect(candidate.getByText(`${passed ? "Passed" : "Not yet passed"} · ${total.toFixed(2)} / 100`, { exact: true })).toBeVisible();
       await expect(candidate.getByText("5.00 / 5", { exact: true })).toBeVisible();
@@ -158,7 +158,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       expect(await candidate.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); await accessible(candidate);
       await candidate.evaluate(() => { document.documentElement.style.fontSize = ""; }); await candidate.setViewportSize({ width: 1280, height: 900 });
       await candidate.goto("/dashboard");
-      const dashboardReadiness = candidate.getByRole("region", { name: "Generalist Qualification Exam readiness" });
+      const dashboardReadiness = candidate.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
       await expect(dashboardReadiness).toContainText(passed ? "Form A" : "Form B (Retake)");
       await expect(dashboardReadiness).toContainText(`Form A · Latest score: ${total.toFixed(2)} / 100 · ${passed ? "Passed" : "Not yet passed"}.`);
       await expect(dashboardReadiness.getByRole("link", { name: "View score and feedback", exact: true })).toHaveAttribute("href", `/capstone/${fixture.attempt.id}`);
@@ -166,7 +166,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       if (passed) {
         const credential = await db.credential.findUniqueOrThrow({ where: { attemptId: fixture.attempt.id } });
         expect(credential.publicShareEnabled).toBe(false);
-        await expect(candidate.getByRole("heading", { name: "Your earned credentials", exact: true })).toBeVisible();
+        await expect(candidate.getByRole("heading", { name: "Your Earned Credentials", exact: true })).toBeVisible();
         await expectPageDemoBadge(candidate);
         await expect(candidate.getByText("Preliminary pilot credential · demonstration", { exact: true })).toBeVisible();
         const anonymous = await browser.newContext(); const verification = await anonymous.newPage();
@@ -174,7 +174,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
           const verifyPath = `/verify/${credential.publicSlug}`;
           const privateResponse = await verification.goto(verifyPath);
           expect(privateResponse?.status()).toBe(404); expect(privateResponse?.headers()["cache-control"]).toContain("no-store");
-          await expect(verification.getByRole("heading", { name: "Credential unavailable", exact: true })).toBeVisible();
+          await expect(verification.getByRole("heading", { name: "Credential Unavailable", exact: true })).toBeVisible();
           const unavailable = await verification.locator("main").innerHTML();
           for (const unknown of [randomUUID(), "not-a-credential-code"]) {
             expect((await verification.goto(`/verify/${unknown}`))?.status()).toBe(404);
@@ -204,13 +204,13 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
             await expect(verification.locator("html")).toHaveAttribute("data-theme", colorScheme);
             await accessible(verification);
           }
-          await expect(verification.getByRole("heading", { name: "Verification & provenance", exact: true })).toBeVisible();
+          await expect(verification.getByRole("heading", { name: "Verification & Provenance", exact: true })).toBeVisible();
           await expect(verification.getByText("PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
           await expect(verification.locator(".certificate-competencies li")).toHaveCount(6);
-          await expect(verification.getByRole("complementary", { name: "Credential scope" })).toContainText("DEMO - SYNTHETIC");
+          await expect(verification.getByRole("complementary", { name: "Credential Scope" })).toContainText("DEMO - SYNTHETIC");
           expect((await verification.locator(".verification-certificate").boundingBox())!.width).toBeGreaterThan(850);
-          const competencies = verification.getByRole("region", { name: "Verified competencies" });
-          const provenance = verification.getByRole("region", { name: "Verification & provenance" });
+          const competencies = verification.getByRole("region", { name: "Verified Competencies" });
+          const provenance = verification.getByRole("region", { name: "Verification & Provenance" });
           expect((await competencies.boundingBox())!.y).toBe((await provenance.boundingBox())!.y);
           await anonymous.grantPermissions(["clipboard-read", "clipboard-write"]);
           const copyCode = verification.getByRole("button", { name: "Copy code", exact: true });
@@ -253,7 +253,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
             await expect.poll(async () => (await db.credential.findUniqueOrThrow({ where: { id: credential.id } })).status).toBe(next);
             expect((await verification.reload())?.status()).toBe(next === "ACTIVE" ? 200 : 404);
             if (next === "REVOKED") expect((await verification.request.get(imageUrl)).status()).toBe(404);
-            if (next === "ACTIVE") await expect(verification.getByRole("heading", { name: "Verification & provenance", exact: true })).toBeVisible();
+            if (next === "ACTIVE") await expect(verification.getByRole("heading", { name: "Verification & Provenance", exact: true })).toBeVisible();
             else expect(await verification.locator("main").innerHTML()).toBe(unavailable);
           }
           await accessible(page);
@@ -268,7 +268,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         } finally { await anonymous.close(); }
       }
       await candidate.goto("/capstone");
-      await expect(candidate.getByRole("heading", { name: passed ? "You've passed the exam" : "Your next attempt opens soon", exact: true })).toBeVisible();
+      await expect(candidate.getByRole("heading", { name: passed ? "You've Passed the Exam" : "Your Next Attempt Opens Soon", exact: true })).toBeVisible();
       await accessible(candidate);
       if (!passed) {
         const practice = candidate.getByRole("link", { name: "Open Generalist practice" });
@@ -280,11 +280,11 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         await candidate.keyboard.press("Enter");
         await expect(candidate).toHaveURL(/\/practice(?:\?|$)/);
         await candidate.goto("/opportunities");
-        await expect(candidate.getByRole("heading", { name: "Unlock your opportunity queue", exact: true })).toBeVisible();
+        await expect(candidate.getByRole("heading", { name: "Unlock Your Opportunity Queue", exact: true })).toBeVisible();
         await expect(progress.locator('[aria-current="step"]')).toContainText("Qualification Exam");
         expect(await candidate.content()).not.toContain("app.dataannotation.tech"); await accessible(candidate);
         await candidate.goto("/opportunities/referral-demo");
-        await expect(candidate.getByRole("heading", { name: "Opportunity queue locked", exact: true })).toBeVisible();
+        await expect(candidate.getByRole("heading", { name: "Opportunity Queue Locked", exact: true })).toBeVisible();
         await candidate.goto(`/capstone/${fixture.attempt.id}`);
         await candidate.getByLabel("Grading concern", { exact: true }).selectOption("FACTUAL_VERIFICATION");
         await candidate.getByRole("textbox", { name: "Appeal reason and evidence note", exact: true }).fill("DEMO - SYNTHETIC: Please recheck how the supplied evidence affected the category score.");
@@ -295,7 +295,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         await expect(candidate.getByText(/three business days/)).toBeVisible(); await accessible(candidate);
         expect((await candidate.goto(`/admin/appeals/${open.publicReference}`))?.status()).toBe(403);
         await page.goto("/admin"); await page.getByRole("link", { name: `Inspect appeal ${open.publicReference}`, exact: true }).click();
-        await expect(page.getByRole("heading", { name: "Candidate appeal evidence", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Candidate Appeal Evidence", exact: true })).toBeVisible();
         const rationale = page.getByRole("textbox", { name: "Written appeal disposition rationale (required)", exact: true });
         await page.getByRole("button", { name: "Resolve appeal", exact: true }).click(); await expect(rationale).toBeFocused();
         await rationale.fill("   "); await page.getByRole("button", { name: "Resolve appeal", exact: true }).click();
@@ -331,11 +331,11 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         const issued = await db.credential.findUniqueOrThrow({ where: { attemptId: fixture.attempt.id } });
         expect(issued.publicShareEnabled).toBe(false);
         await candidate.goto("/dashboard");
-        const opportunityAccess = candidate.getByRole("region", { name: "Remote opportunity access" });
+        const opportunityAccess = candidate.getByRole("region", { name: "Remote Opportunity Access" });
         await expect(opportunityAccess.getByText("Your opportunity queue is open", { exact: true })).toBeVisible();
         await opportunityAccess.getByRole("link", { name: "Check curated opportunity queue", exact: true }).click();
-        await expect(candidate.getByRole("heading", { name: "Available curated listings", exact: true })).toBeVisible();
-        for (const text of ["Organization:", "Link type:", "Source attribution:", "Last verified:", "Eligibility notes:", "About these links", "Permission note:", "Referral disclosure:"])
+        await expect(candidate.getByRole("heading", { name: "Available Curated Listings", exact: true })).toBeVisible();
+        for (const text of ["Organization:", "Link type:", "Source attribution:", "Last verified:", "Eligibility notes:", "About These Links", "Permission note:", "Referral disclosure:"])
           expect((await candidate.getByRole("main").innerText()).includes(text)).toBe(true);
         expect(await candidate.content()).not.toMatch(/NO_FORMAL_PARTNERSHIP|example\.org/);
         await expect(candidate.getByRole("link", { name: "Open direct public application (external)", exact: true })).toHaveAttribute("href", "https://app.dataannotation.tech/users/sign_up");
@@ -353,7 +353,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         await lifecycle.getByRole("button", { name: "Save credential status", exact: true }).click();
         await expect.poll(async () => (await db.credential.findUniqueOrThrow({ where: { id: issued.id } })).status).toBe("SUSPENDED");
         await candidate.goto("/opportunities");
-        await expect(candidate.getByRole("heading", { name: "Unlock your opportunity queue", exact: true })).toBeVisible();
+        await expect(candidate.getByRole("heading", { name: "Unlock Your Opportunity Queue", exact: true })).toBeVisible();
         await expect(progress.locator('[aria-current="step"]')).toContainText("Queue Unlocked");
         await expect(candidate.getByText(/The queue opens when your credential is active/)).toBeVisible();
         await lifecycle.getByLabel("Credential lifecycle status", { exact: true }).selectOption("ACTIVE");
@@ -362,7 +362,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         await expect.poll(async () => (await db.credential.findUniqueOrThrow({ where: { id: issued.id } })).status).toBe("ACTIVE");
         const listing = await db.opportunityListing.findUniqueOrThrow({ where: { code: "demo-permitted-personal-referral" } });
         try {
-          const listingSummary = page.getByRole("region", { name: "Synthetic examples" }).locator("summary", { hasText: "Remote response-review contributor" });
+          const listingSummary = page.getByRole("region", { name: "Synthetic Examples" }).locator("summary", { hasText: "Remote response-review contributor" });
           await listingSummary.press("Enter");
           const curation = page.getByRole("form", { name: `Opportunity curation ${listing.code}`, exact: true });
           const saveListing = curation.getByRole("button", { name: "Save Remote response-review contributor — personal referral example", exact: true });
@@ -377,7 +377,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
           await listingSummary.press("Enter");
           await expect(curation.getByLabel("Listing availability", { exact: true })).toHaveValue("false");
           await expect(date).toHaveValue(listing.lastVerifiedAt.toISOString().slice(0, 10));
-          await candidate.reload(); await expect(candidate.getByRole("heading", { name: "Available curated listings", exact: true })).toBeVisible();
+          await candidate.reload(); await expect(candidate.getByRole("heading", { name: "Available Curated Listings", exact: true })).toBeVisible();
           await expect(candidate.getByRole("link", { name: "Preview synthetic personal referral", exact: true })).toHaveCount(0);
           await curation.getByLabel("Listing availability", { exact: true }).selectOption("true");
           await saveListing.click();

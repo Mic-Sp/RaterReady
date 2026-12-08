@@ -42,11 +42,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("Generalist Qualification Exam readiness page", () => {
+describe("Generalist Qualification Exam Readiness page", () => {
   it("explains email verification while keeping learning available and start disabled", async () => {
     mocks.readiness.mockResolvedValue({ ...ready, kind: "EMAIL_UNVERIFIED" });
     const { container } = await renderEntry();
-    expect(screen.getByRole("heading", { name: "Verify your email to start" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Verify Your Email to Start" })).toBeDefined();
     expect(screen.getByText(/you can keep learning and practicing/)).toBeDefined();
     expect(screen.getByRole("button", { name: "Send / resend verification link" })).toBeDefined();
     expect((screen.getByRole("button", { name: "Start Qualification Exam" }) as HTMLButtonElement).disabled).toBe(true);
@@ -65,12 +65,12 @@ describe("Generalist Qualification Exam readiness page", () => {
     const { container } = await renderEntry("PRIVATE_MESSAGE");
     expect(screen.getByText("60 minutes · 6 scenarios (3 with short written answers) · Pass at 85%.")).toBeDefined();
     expect(screen.getByText(/^Your time limit:/).textContent).toBe("Your time limit: 90 minutes.");
-    const readiness = within(screen.getByRole("region", { name: "Before you start" }));
+    const readiness = within(screen.getByRole("region", { name: "Before You Start" }));
     expect(container.querySelectorAll(".exam-checklist > li")).toHaveLength(3);
     expect(readiness.getByText("0 of 18 scenarios practiced")).toBeDefined();
     expect(readiness.getByText(/0 of 12 required/)).toBeDefined();
     expect(readiness.getByRole("link", { name: "Practice Skill 1" }).getAttribute("href")).toBe("/practice?competency=G1&level=FOUNDATIONS");
-    expect(readiness.getByRole("heading", { name: "Complete the required practice" })).toBeDefined();
+    expect(readiness.getByRole("heading", { name: "Complete the Required Practice" })).toBeDefined();
     expect((readiness.getByRole("button", { name: "Start Qualification Exam" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText("PRIVATE_MESSAGE")).toBeNull();
     expect(container.querySelector('[role="progressbar"], .threshold-track')).toBeNull();
@@ -102,7 +102,7 @@ describe("Generalist Qualification Exam readiness page", () => {
     const start = screen.getByRole<HTMLButtonElement>("button", { name: "Start Qualification Exam" });
     const consent = screen.getByRole<HTMLInputElement>("checkbox", { name: /I have read and will follow/ });
     const browserUser = userEvent.setup();
-    expect(screen.getByRole("heading", { name: "You're eligible to start" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "You're Eligible to Start" })).toBeDefined();
     expect(screen.getByText("12 of 18 scenarios practiced")).toBeDefined();
     expect(screen.getByRole("link", { name: "Browse Generalist practice" }).getAttribute("href")).toBe("/practice");
     expect(screen.getByText("Skill 5 · Safety & Policy Awareness").parentElement?.textContent).toContain("1 submission");

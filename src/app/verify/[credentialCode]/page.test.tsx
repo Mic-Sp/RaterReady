@@ -34,7 +34,7 @@ describe("public certificate presentation", () => {
       await expect(VerificationPage({ params: Promise.resolve({ credentialCode }) })).rejects.toThrow(/404/);
     }
     const html = renderToStaticMarkup(<CredentialNotFound />);
-    expect(html).toContain("Credential unavailable");
+    expect(html).toContain("Credential Unavailable");
     expect(html).not.toContain("certificate-metadata");
     expect(html).toContain('href="/register"');
   });

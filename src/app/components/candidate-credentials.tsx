@@ -64,9 +64,9 @@ function CredentialSharing({ record, compact }: { record: CandidateCredential; c
 /** Only server-authorized owned records reach this private preview. Every public code and disclosure is visible before consent. */
 export function CandidateCredentials({ records, compact = false }: { records: CandidateCredential[]; compact?: boolean }) {
   if (!records.length) return null;
-  return <section className="learning-section" aria-labelledby="earned-credentials-heading"><h2 id="earned-credentials-heading">Your earned credentials</h2>
+  return <section className="learning-section" aria-labelledby="earned-credentials-heading"><h2 id="earned-credentials-heading">Your Earned Credentials</h2>
     {records.map((record) => <section className="credential-card" key={record.credentialCode} aria-labelledby={`credential-${record.credentialCode}`}>
-      <h3 id={`credential-${record.credentialCode}`}>RaterReady Generalist credential</h3><CredentialDisclosures disclosedAbove isDemo={record.isDemo} includeCompetencies={!compact} />
+      <h3 id={`credential-${record.credentialCode}`}>RaterReady Generalist Credential</h3><CredentialDisclosures disclosedAbove isDemo={record.isDemo} includeCompetencies={!compact} />
       <p>Status: <SyntheticText>{compact ? (record.status === "ACTIVE" ? "Active" : "Currently unavailable") : record.status}</SyntheticText></p><p>Credential code: <SyntheticText>{record.credentialCode}</SyntheticText></p>
       <p>Issued: <time dateTime={record.issuedAt}><SyntheticText>{reviewTimestamp(record.issuedAt)}</SyntheticText></time></p>
       <p>Covered competencies: <SyntheticText>{record.competencies.map(skillLabel).join(" · ")}</SyntheticText></p><p>Blueprint version: {record.blueprintVersion ?? "Not recorded"} · Scoring policy version: {record.scoringPolicyVersion ?? "Not recorded"}</p>

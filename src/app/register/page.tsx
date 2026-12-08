@@ -6,14 +6,14 @@ import { roleLandingPath } from "../../lib/role-routing";
 import { publicRegistrationAllowed } from "../../server/auth/registration-policy";
 import { RegistrationForm } from "./registration-form";
 
-export const metadata: Metadata = { title: "Create a learner account | RaterReady" };
+export const metadata: Metadata = { title: "Create a Learner Account | RaterReady" };
 
 /** Public candidate registration; signed-in users return to their server-selected role destination. */
 export default async function RegistrationPage() {
   const user = await optionalPageIdentity();
   if (user) redirect(roleLandingPath(user.role));
   return <section className="page-card registration-page public-auth-page" aria-labelledby="registration-heading">
-    <h1 id="registration-heading">Create your learner account</h1>
+    <h1 id="registration-heading">Create Your Learner Account</h1>
     {publicRegistrationAllowed() ? <>
       <p className="page-intro">Start learning and practicing for free. You can get started before verifying your email.</p>
       <RegistrationForm />

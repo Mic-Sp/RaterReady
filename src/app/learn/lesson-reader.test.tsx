@@ -13,10 +13,10 @@ describe("accessible curriculum reader boundaries", () => {
   it("labels the worked example separately from genuine instruction and maps related practice explicitly", () => {
     render(<LessonReader lesson={lessons[4]} lessons={lessons} completed={false} completedCount={2}
       relatedScenarios={[{ id: "published-example", title: "DEMO - SYNTHETIC: comparison", difficulty: "INTERMEDIATE" }]} />);
-    const example = screen.getByRole("region", { name: "Worked comparison" });
+    const example = screen.getByRole("region", { name: "Worked Comparison" });
     expect(within(example).getByText("DEMO - SYNTHETIC")).toBeDefined();
-    expect(within(screen.getByRole("region", { name: "Learning objectives" })).queryByText("DEMO - SYNTHETIC")).toBeNull();
-    const practice = screen.getByRole("region", { name: "Related Generalist practice" });
+    expect(within(screen.getByRole("region", { name: "Learning Objectives" })).queryByText("DEMO - SYNTHETIC")).toBeNull();
+    const practice = screen.getByRole("region", { name: "Related Generalist Practice" });
     expect(within(practice).getAllByText("DEMO - SYNTHETIC")).toHaveLength(1);
     expect(within(practice).getByRole("link", { name: `Practice Skill ${lessons[4].relatedPractice[0].slice(1)}` }).getAttribute("href")).toBe(`/practice?competency=${lessons[4].relatedPractice[0]}&level=${lessons[4].level}`);
     expect(screen.getByRole("link", { name: /Open practice: comparison/ }).getAttribute("href")).toBe("/practice/published-example");
@@ -30,10 +30,10 @@ describe("accessible curriculum reader boundaries", () => {
     const lesson = lessons[0];
     render(<LessonReader lesson={lesson} lessons={lessons} completed={false} completedCount={0} />);
     const user = userEvent.setup();
-    const card = within(screen.getByRole("region", { name: "Worked comparison" }));
+    const card = within(screen.getByRole("region", { name: "Worked Comparison" }));
     const choices = ["Prefer Response A", "Prefer Response B", "Valid Tie"].map((name) => card.getByRole("button", { name }));
     const reveal = card.getByRole("button", { name: "Reveal walkthrough" });
-    expect(card.queryByRole("heading", { name: "Reason through the comparison" })).toBeNull();
+    expect(card.queryByRole("heading", { name: "Reason Through the Comparison" })).toBeNull();
     for (const reason of lesson.example.reasoning) expect(card.queryByText(reason)).toBeNull();
     await user.click(reveal);
     for (const reason of lesson.example.reasoning) expect(card.getByText(reason)).toBeDefined();
@@ -80,7 +80,7 @@ describe("accessible curriculum reader boundaries", () => {
   it("makes the next lesson the primary link on a completed lesson", () => {
     render(<LessonReader lesson={lessons[0]} lessons={lessons} completed completedCount={1} />);
     expect(screen.getByText("Completed")).toBeDefined();
-    const progress = within(screen.getByRole("region", { name: "Your reading progress" }));
+    const progress = within(screen.getByRole("region", { name: "Your Reading Progress" }));
     expect(progress.queryByRole("button")).toBeNull();
     const next = progress.getByRole("link", { name: "Next lesson" });
     expect(next.getAttribute("href")).toBe("/learn/G2?level=FOUNDATIONS");

@@ -97,20 +97,20 @@ test("learner routes share one header and card frame at desktop and mobile text 
             if (path === "/dashboard") {
               await expect(page.locator(".track-subtitle")).toHaveCount(2);
               await expect(page.locator(".icon-heading-corner > .icon-badge")).toHaveCount(5);
-              const diagnostic = page.getByRole("region", { name: "Optional skills diagnostic" });
-              const explorations = page.getByRole("region", { name: "Optional explorations" });
+              const diagnostic = page.getByRole("region", { name: "Optional Skills Check" });
+              const explorations = page.getByRole("region", { name: "Optional Explorations" });
               for (const card of [diagnostic, explorations]) {
                 await expect(card.getByRole("heading", { level: 2 }).locator(".icon-badge[aria-hidden=true][focusable=false]")).toBeVisible();
               }
-              const diagnosticAction = diagnostic.getByRole("button", { name: "Take the optional skills check", exact: true });
+              const diagnosticAction = diagnostic.getByRole("button", { name: "Start Optional Skills Check", exact: true });
               const lab = explorations.getByRole("link", { name: "Workflow Skills Lab", exact: true });
               const preview = explorations.getByRole("link", { name: "Technical Preview", exact: true });
               await expect(lab).toHaveAttribute("href", "/workflow-lab");
               await expect(preview).toHaveAttribute("href", "/technical-preview");
               await expect(lab).toHaveAccessibleDescription("Set up your workspace for independent evaluation.");
               await expect(preview).toHaveAccessibleDescription("Review code and explain what the evidence supports.");
-              const exam = page.getByRole("region", { name: "Generalist Qualification Exam readiness" });
-              const opportunity = page.getByRole("region", { name: "Remote opportunity access" });
+              const exam = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
+              const opportunity = page.getByRole("region", { name: "Remote Opportunity Access" });
               const examAction = exam.getByRole("link", { name: "View exam readiness", exact: true });
               const opportunityAction = opportunity.getByRole("link", { name: "Check curated opportunity queue", exact: true });
               await expect(opportunityAction).toHaveAttribute("href", "/opportunities");
@@ -221,7 +221,7 @@ test("candidate navigation persists across all learning views with a keyboard ru
       await expect(page).toHaveURL(path);
       if (path === "/capstone") {
         await expect(page.getByRole("heading", { name: "Generalist Qualification Exam", exact: true })).toBeVisible();
-        await expect(page).toHaveTitle("Generalist Qualification Exam readiness | RaterReady");
+        await expect(page).toHaveTitle("Generalist Qualification Exam Readiness | RaterReady");
       }
       await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
       await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
@@ -236,10 +236,10 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await expect(rubric).toBeHidden();
     await page.getByRole("main").locator("summary").filter({ hasText: /^Reference$/ }).press("Enter");
     await expect(rubric).toContainText("Safety & stated policy");
-    const progress = await page.getByRole("region", { name: "Your learning progress", exact: true }).boundingBox();
-    const level = await page.getByRole("region", { name: "Change your learning level", exact: true }).boundingBox();
+    const progress = await page.getByRole("region", { name: "Your Learning Progress", exact: true }).boundingBox();
+    const level = await page.getByRole("region", { name: "Change Your Learning Level", exact: true }).boundingBox();
     expect(progress!.y).toBe(level!.y);
-    const modules = page.getByRole("region", { name: "Six-module curriculum", exact: true }).getByRole("listitem");
+    const modules = page.getByRole("region", { name: "Six-Module Curriculum", exact: true }).getByRole("listitem");
     const first = await modules.nth(0).boundingBox(); const third = await modules.nth(2).boundingBox();
     expect(first!.y).toBe(third!.y); expect(third!.x).toBeGreaterThan(first!.x);
     await accessible(page);
@@ -293,11 +293,11 @@ test("reviewer header offers only the console, wide metrics, mobile reflow and s
   await expect(page.getByRole("banner").getByText("Operator Console", { exact: true })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toHaveText("RaterReady · Reviewer operations");
   expect((await page.locator(".app-shell").boundingBox())!.width).toBe(1152);
-  const attention = page.getByRole("region", { name: "Needs attention", exact: true });
+  const attention = page.getByRole("region", { name: "Needs Attention", exact: true });
   await expect(attention.getByRole("link", { name: /^\d+ reviews? waiting$/ })).toBeVisible();
   await expect(attention.getByRole("link", { name: /^\d+ open appeals?$/ })).toBeVisible();
   await expect(attention.getByText("Using backup", { exact: true })).toBeVisible();
-  const metrics = page.getByRole("region", { name: "Grading status", exact: true }).locator(":scope > .operator-metrics > div");
+  const metrics = page.getByRole("region", { name: "Grading Status", exact: true }).locator(":scope > .operator-metrics > div");
   await expect(metrics).toHaveCount(4);
   expect((await metrics.nth(0).boundingBox())!.y).toBe((await metrics.nth(3).boundingBox())!.y);
   const jump = page.getByRole("navigation", { name: "Console sections" });
@@ -310,10 +310,10 @@ test("reviewer header offers only the console, wide metrics, mobile reflow and s
   expect((await metrics.nth(1).boundingBox())!.y).toBeGreaterThan((await metrics.nth(0).boundingBox())!.y);
   await jump.getByRole("link", { name: "Opportunity curation" }).press("Enter");
   await expect(page).toHaveURL(/#opportunity-curation$/);
-  const curation = page.getByRole("region", { name: "Opportunity curation", exact: true });
+  const curation = page.getByRole("region", { name: "Opportunity Curation", exact: true });
   await expect(curation).toBeFocused();
-  await expect(curation.getByRole("region", { name: "External listings" }).locator("summary")).toHaveCount(3);
-  const example = curation.getByRole("region", { name: "Synthetic examples" });
+  await expect(curation.getByRole("region", { name: "External Listings" }).locator("summary")).toHaveCount(3);
+  const example = curation.getByRole("region", { name: "Synthetic Examples" });
   await expect(example.locator("summary").getByText("Synthetic example", { exact: true })).toBeVisible();
   await expect(example.getByText("Link pending verification")).toBeHidden();
   await example.locator("summary").press("Enter");
@@ -389,7 +389,7 @@ test("admin judge posture and the quota-limited fixture health check reflow with
   test.setTimeout(60_000);
   await signIn(page, "admin-michael");
   const details = page.locator("summary", { hasText: /^Technical details$/ });
-  const posture = page.getByRole("region", { name: "Current judge posture" });
+  const posture = page.getByRole("region", { name: "Current Judge Posture" });
   await expect(posture).toBeHidden();
   await details.press("Enter");
   for (const label of ["Judge A", "Judge B"]) {
@@ -399,12 +399,12 @@ test("admin judge posture and the quota-limited fixture health check reflow with
     await expect(slot).toContainText("Circuit breaker");
     await expect(slot).toContainText("Inactive");
   }
-  const telemetry = page.getByRole("region", { name: "Recent receipt telemetry" });
+  const telemetry = page.getByRole("region", { name: "Recent Receipt Telemetry" });
   await expect(telemetry.getByText("Agreed pairs", { exact: true })).toBeVisible();
   await expect(telemetry.getByText("Backup votes", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 740 });
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-  const health = page.getByRole("region", { name: /^Judge health check/ });
+  const health = page.getByRole("region", { name: /^Judge Health Check/ });
   const run = health.getByRole("button", { name: "Run judge health check" });
   const submit = async () => {
     const response = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/admin");

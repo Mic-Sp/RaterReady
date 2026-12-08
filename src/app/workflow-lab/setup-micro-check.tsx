@@ -139,7 +139,7 @@ export function SetupMicroCheck({ step, os, completed, onComplete }: {
 
   return (
     <section className="workflow-micro-check" aria-labelledby="workflow-check-heading">
-      <h4 id="workflow-check-heading">Setup check{completed && <span className="workflow-done">✓ Complete</span>}</h4>
+      <h4 id="workflow-check-heading">Setup Check{completed && <span className="workflow-done">✓ Complete</span>}</h4>
       <p className="workflow-check-guidance">{step === 2
         ? "Unscored self-practice. Compare with the model whenever you’re ready."
         : "Unscored self-practice. Choose any option to see a tip and continue."}</p>

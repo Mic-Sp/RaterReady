@@ -24,7 +24,7 @@ async function suggest(page: Page, indices: readonly number[]) {
   }
   await page.getByRole("button", { name: "Show my starting suggestion", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "A starting point for you", exact: true })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "A Starting Point for You", exact: true })).toBeFocused();
 }
 
 /** Automated WCAG contrast/semantics complement explicit keyboard, focus and reflow checks. */
@@ -50,7 +50,7 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     await expect(page.getByRole("heading", { name: "Welcome to RaterReady!", exact: true })).toBeVisible();
     await expect(page.getByText("There are no wrong answers here.", { exact: false })).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(9);
-    await expect(page.getByRole("button", { name: "Go to the Optional Skills Check", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Start Optional Skills Check", exact: true })).toBeEnabled();
     await accessible(page);
     await page.getByRole("link", { name: "Skip the check-in and choose any level", exact: true }).click();
     await expect(page).toHaveURL("/onboarding#direct-path-heading");
@@ -64,10 +64,10 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     await page.goto("/welcome");
     // Practice access does not require the welcome check-in or a starting-level choice.
     await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Practice", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Generalist practice scenarios", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Generalist Practice Scenarios", exact: true })).toBeVisible();
     await page.goto("/welcome");
     await suggest(page, [0, 0, 0]);
-    const result = page.getByRole("region", { name: "A starting point for you", exact: true });
+    const result = page.getByRole("region", { name: "A Starting Point for You", exact: true });
     await expect(result.getByRole("heading", { name: "Foundations", exact: true })).toBeVisible();
     await expect(result).toContainText("Switch anytime; completed lessons stay saved");
     await expect(result.getByRole("complementary", { name: "Optional computer practice" })).toContainText("It is never required");
@@ -123,9 +123,9 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await page.getByRole("link", { name: "Try the welcome check-in", exact: true }).click();
     await page.getByRole("link", { name: "Choose a level directly", exact: true }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "Choose any learning level", exact: true })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Choose Any Learning Level", exact: true })).toBeFocused();
     await suggest(page, [2, 2, 2]);
-    const result = page.getByRole("region", { name: "A starting point for you", exact: true });
+    const result = page.getByRole("region", { name: "A Starting Point for You", exact: true });
     await expect(result.getByRole("heading", { name: "Advanced Calibration", exact: true })).toBeVisible();
     await expect(result.getByRole("complementary", { name: "Optional computer practice" })).toHaveCount(0);
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).selectedLevel).toBe("FOUNDATIONS");
@@ -144,7 +144,7 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await accessible(page);
     // Starting the separate diagnostic is optional; it must not turn check-in answers into diagnostic selections or assessment scores.
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id } });
-    await page.getByRole("button", { name: "Go to the Optional Skills Check", exact: true }).click();
+    await page.getByRole("button", { name: "Start Optional Skills Check", exact: true }).click();
     await expect(page).toHaveURL("/diagnostic");
     const diagnostic = await db.diagnosticSession.findUniqueOrThrow({ where: { candidateId: user.id } });
     expect(diagnostic.status).toBe("IN_PROGRESS");
@@ -158,14 +158,14 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await expect(page.getByRole("region", { name: "Optional Skills Check" })).toContainText("Completed");
     await page.getByRole("button", { name: "Choose Intermediate Practice", exact: true }).click();
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
-    const placement = page.getByRole("region", { name: "Change your learning level" });
+    const placement = page.getByRole("region", { name: "Change Your Learning Level" });
     await expect(placement.getByLabel("Learning level", { exact: true })).toHaveValue("INTERMEDIATE");
     await expect(placement).toContainText("Diagnostic suggestion · Foundations");
     await expect(placement.getByRole("link")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Optional skills diagnostic" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Optional Skills Check" })).toHaveCount(0);
     expect(await db.moduleProgress.findMany({ where: { candidateId: user.id } })).toEqual(progress);
 
-    const explorations = page.getByRole("region", { name: "Optional explorations" });
+    const explorations = page.getByRole("region", { name: "Optional Explorations" });
     const grid = page.locator(".dashboard-grid");
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 900 });

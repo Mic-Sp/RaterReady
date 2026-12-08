@@ -67,7 +67,7 @@ function setupHabits(os: OperatingSystem): SetupHabit[] {
   return [
     {
       shortTitle: "Windows",
-      title: "Arrange your comparison windows",
+      title: "Arrange Your Comparison Windows",
       why: "A readable layout makes it easier to compare both responses against the same rubric.",
       tips: [
         ["Keep the task and rubric in reach.", "Use your system’s snap controls or resize two windows by hand."],
@@ -79,7 +79,7 @@ function setupHabits(os: OperatingSystem): SetupHabit[] {
     },
     {
       shortTitle: "Tabs and zoom",
-      title: "Set up tabs and zoom",
+      title: "Set Up Tabs and Zoom",
       why: "A predictable tab order and readable text make it easier to return to the task.",
       tips: [
         ["Keep related tabs together.", "Put the task tab first, followed by the tabs you’ll need. Close unrelated tabs."],
@@ -91,7 +91,7 @@ function setupHabits(os: OperatingSystem): SetupHabit[] {
     },
     {
       shortTitle: "Scratchpad",
-      title: "Prepare a scratchpad",
+      title: "Prepare a Scratchpad",
       why: "A simple note template gives each observation a place as you read.",
       tips: [
         ["Start with four labels.", "Add Claim, Source, Uncertainty and Judgment. Keep copied text separate from your observations."],
@@ -102,7 +102,7 @@ function setupHabits(os: OperatingSystem): SetupHabit[] {
     },
     {
       shortTitle: "Time split",
-      title: "Plan your time split",
+      title: "Plan Your Time Split",
       why: "A flexible plan leaves room to check a claim and reread your explanation.",
       tips: [
         ["Sketch the order before starting.", "Make room for reading the task and rubric, comparing responses, verifying claims and reviewing your explanation."],
@@ -113,7 +113,7 @@ function setupHabits(os: OperatingSystem): SetupHabit[] {
     },
     {
       shortTitle: "Verification",
-      title: "Set up claim verification",
+      title: "Set Up Claim Verification",
       why: "With the task, source and notes open, you can look up a claim without losing your place.",
       tips: [
         ["Open two dedicated tabs.", "Keep the task and rubric in one tab and the primary source in the next."],
@@ -228,7 +228,7 @@ export function WorkspaceSetup({ userId, savedProgress: savedMilestone }: { user
 
   return (
     <section aria-labelledby="workflow-setup-heading">
-      <h2 id="workflow-setup-heading">Set up your workspace</h2>
+      <h2 id="workflow-setup-heading">Set Up Your Workspace</h2>
       <div className="workflow-progress">
         <div>
           <p><strong>{completed.length} of {stepCount} complete</strong></p>
@@ -242,7 +242,7 @@ export function WorkspaceSetup({ userId, savedProgress: savedMilestone }: { user
       {saveError && <p role="alert">Your setup checks are still here. Try again to save completion to your profile.</p>}
       {finished && (
         <section className="workflow-finish-panel" aria-labelledby="workflow-finish-heading">
-          <h3 id="workflow-finish-heading" ref={finishHeading} tabIndex={-1}>Walkthrough complete</h3>
+          <h3 id="workflow-finish-heading" ref={finishHeading} tabIndex={-1}>Walkthrough Complete</h3>
           <p>All five setup checks are complete. Try the same setup in a Generalist practice task.</p>
           {/* Older browser saves are shared across accounts. Let the signed-in learner claim completion explicitly. */}
           {milestone !== "COMPLETED" && <button type="button" className="secondary-button" disabled={saving} onClick={finish}>Save completion to your profile</button>}

@@ -4,16 +4,16 @@ import { expectWorkspaceCards, expectPageDemoBadge, expectSyntheticBadges, expec
 /** Check the full-credit results layout and accessible progress values on either practice track. */
 export async function expectPracticeResultsLayout(page: Page) {
   const results = page.getByRole("region", { name: "Results & Feedback", exact: true });
-  const scores = results.getByRole("region", { name: "Score breakdown" });
+  const scores = results.getByRole("region", { name: "Score Breakdown" });
   await expect(scores.getByText("Full credit", { exact: true })).toHaveCount(3);
-  for (const [name, maximum] of [["Evaluation judgment", "40"], ["Rubric application", "30"], ["Factual verification", "25"]]) {
+  for (const [name, maximum] of [["Evaluation Judgment", "40"], ["Rubric Application", "30"], ["Factual Verification", "25"]]) {
     const meter = scores.getByRole("progressbar", { name, exact: true });
     await expect(meter).toHaveAttribute("max", maximum);
     await expect(meter).toHaveAttribute("value", maximum);
   }
-  await expect(results.getByRole("region", { name: "Expert explanation" })).toBeVisible();
+  await expect(results.getByRole("region", { name: "Expert Explanation" })).toBeVisible();
   await expectPageDemoBadge(page);
-  await expect(results.getByRole("region", { name: "Criterion alignment" }).getByRole("listitem")).toHaveCount(3);
+  await expect(results.getByRole("region", { name: "Criterion Alignment" }).getByRole("listitem")).toHaveCount(3);
   await expectSyntheticLayoutInThemes(page, results, async (mobile) => {
     const groups = [scores.getByRole("listitem"), results.locator(".practice-judgment-grid > div"), results.locator(".practice-review-grid > section")];
     for (const group of groups) {
@@ -39,16 +39,16 @@ export async function expectSourceFirst(page: Page, evidence: string) {
   await expectWorkspaceCards(page);
   await expectSyntheticBadges(page);
   await expectPageDemoBadge(page);
-  const titles = ["Task prompt", "Reference material", evidence, "AI responses to evaluate", "Response A", "Response B"];
+  const titles = ["Task Prompt", "Reference Material", evidence, "AI Responses to Evaluate", "Response A", "Response B"];
   const headings = await page.locator("main h2").allTextContents();
   const indexes = titles.map((title) => headings.indexOf(title));
   expect(indexes.every((position, index) => position >= 0 && (index === 0 || position > indexes[index - 1]))).toBe(true);
   const region = (name: string) => page.getByRole("region", { name, exact: true });
-  await expect(region("Reference material").locator(".workspace-rubric-reference")).toHaveCount(0);
-  const reference = (await region("Reference material").boundingBox())!;
+  await expect(region("Reference Material").locator(".workspace-rubric-reference")).toHaveCount(0);
+  const reference = (await region("Reference Material").boundingBox())!;
   const evidenceCard = (await region(evidence).boundingBox())!;
-  const responses = (await region("AI responses to evaluate").boundingBox())!;
-  const task = (await region("Task prompt").boundingBox())!;
+  const responses = (await region("AI Responses to Evaluate").boundingBox())!;
+  const task = (await region("Task Prompt").boundingBox())!;
   expect(reference.y - task.y - task.height).toBeGreaterThan(0);
   expect(responses.y - reference.y - reference.height).toBeGreaterThan(0);
   for (const section of [reference, evidenceCard, responses]) {

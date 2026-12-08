@@ -17,20 +17,20 @@ import { ServerStatusRefresh } from "./server-status-refresh";
 import { resumeCapstoneAction } from "./actions";
 import { verifyClaimsLabel } from "../../lib/assessment-presentation";
 
-export const metadata: Metadata = { title: "Generalist Qualification Exam readiness | RaterReady" };
+export const metadata: Metadata = { title: "Generalist Qualification Exam Readiness | RaterReady" };
 
 const eligibility = {
-  READY: { title: "You're eligible to start" },
-  ACTIVE: { title: "Your exam is in progress" },
-  MISSING_PRACTICE: { title: "Complete the required practice", detail: "Submit your practice and resolve any feedback marked “Needs revision” for it to count." },
-  REMEDIATION: { title: "Practice once more to unlock Form B" },
-  RETAKE_COMPLETE: { title: "You’ve used your Form B retake", detail: "You can keep practicing all six areas." },
-  COOLDOWN: { title: "Your next attempt opens soon" },
-  AWAITING_REVIEW: { title: "Your exam is being reviewed", detail: "You can see your result here after human review." },
-  ALREADY_PASSED: { title: "You've passed the exam" },
-  CAPACITY: { title: "You've used all the available exam forms", detail: "Check back when new scenarios are available." },
-  UNAVAILABLE: { title: "The exam is temporarily unavailable", detail: "Please check back later." },
-  EMAIL_UNVERIFIED: { title: "Verify your email to start" },
+  READY: { title: "You're Eligible to Start" },
+  ACTIVE: { title: "Your Exam Is in Progress" },
+  MISSING_PRACTICE: { title: "Complete the Required Practice", detail: "Submit your practice and resolve any feedback marked “Needs revision” for it to count." },
+  REMEDIATION: { title: "Practice Once More to Unlock Form B" },
+  RETAKE_COMPLETE: { title: "You’ve Used Your Form B Retake", detail: "You can keep practicing all six areas." },
+  COOLDOWN: { title: "Your Next Attempt Opens Soon" },
+  AWAITING_REVIEW: { title: "Your Exam Is Being Reviewed", detail: "You can see your result here after human review." },
+  ALREADY_PASSED: { title: "You've Passed the Exam" },
+  CAPACITY: { title: "You've Used All the Available Exam Forms", detail: "Check back when new scenarios are available." },
+  UNAVAILABLE: { title: "The Exam Is Temporarily Unavailable", detail: "Please check back later." },
+  EMAIL_UNVERIFIED: { title: "Verify Your Email to Start" },
 } satisfies Record<CapstoneReadiness["kind"], { title: string; detail?: string }>;
 
 const notices: Record<string, string> = {
@@ -55,7 +55,7 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
   return <details className="reference-panel exam-details">
     <summary>Exam details</summary>
     {blueprint && <>
-      <h2>Scoring and retakes</h2>
+      <h2>Scoring and Retakes</h2>
       <p className="exam-threshold">Passing threshold: {blueprint.scoringPolicy.passingThreshold}%</p>
       <p>Evaluation judgment draws on Skills 2, 4 and 5. Rubric application draws on Skills 1 and 5. Factual verification draws on Skill 3, and written justifications on Skill 6.</p>
       {!attempt && <dl className="blueprint-grid">
@@ -67,7 +67,7 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
       <p><strong>Wait time between attempts</strong> · Form B is available once after a reviewed Form A score below 85%.</p>
       <p>Complete one Generalist practice submission after your Form A review and allow {blueprint.retakeCooldownHours} hours from finalization. You can practice during the wait. A submission marked “Needs revision” counts once you revise it and submit successfully.</p>
     </>}
-    <h2>Practice by area</h2>
+    <h2>Practice by Area</h2>
     <p>Lessons, the diagnostic, Workflow Skills Lab and Technical Preview don’t count toward exam practice coverage.</p>
     <ul>
       {(Object.keys(generalistPracticeCompetencies) as (keyof typeof generalistPracticeCompetencies)[]).map((code) => {
@@ -75,7 +75,7 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
         return <li key={code}><Link className="inline-link" href={`/practice?competency=${code}`}>{skillLabel(code)} · {generalistPracticeCompetencies[code]}</Link> · {count} {count === 1 ? "submission" : "submissions"}</li>;
       })}
     </ul>
-    <h2>Exam setup</h2>
+    <h2>Exam Setup</h2>
     <dl className="timing-grid">
       <div><dt>Last checked</dt><dd><time dateTime={view.serverNow}>{timestamp(view.serverNow)}</time></dd></div>
       <div><dt>Unused scenario sets for {examFormLabels[view.form]}</dt><dd>{view.remainingForms}</dd></div>
@@ -118,7 +118,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}</p>}
 
     <section className="exam-readiness" aria-labelledby="exam-readiness-heading">
-      <h2 id="exam-readiness-heading">Before you start</h2>
+      <h2 id="exam-readiness-heading">Before You Start</h2>
       <p className="exam-tools-note"><strong>Stay in this browser tab.</strong> Use <strong>{verifyClaimsLabel}</strong> to find primary sources, <strong>Preview source</strong> to read available excerpts here, and the temporary <strong>Research scratchpad</strong> for notes instead of switching tabs, windows or apps.</p>
       <CapstoneStartForm key={policyKey} blueprint={blueprint && { id: blueprint.id, version: blueprint.version, rules: blueprint.rules, independentWorkPolicyVersion: blueprint.independentWorkPolicyVersion, scoringPolicyVersion: blueprint.scoringPolicy.version }} ready={ready} active={Boolean(attempt)}>
         <li className="exam-check-row">
@@ -153,18 +153,18 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
     </section>
 
     {view.kind === "EMAIL_UNVERIFIED" && <section className="learning-section readiness-summary-card" aria-label="Generalist Qualification Exam email verification">
-      <h2>Confirm your email address</h2>
+      <h2>Confirm Your Email Address</h2>
       <p>While you verify your email, you can keep learning and practicing at your own pace.</p>
       <VerificationRequestForm /><Link href="/verify-email" className="inline-link">Manage email verification</Link>
     </section>}
     {attempt && <section className="exam-resume" aria-labelledby="active-attempt-heading">
-      <h2 id="active-attempt-heading">Your exam deadline</h2>
+      <h2 id="active-attempt-heading">Your Exam Deadline</h2>
       <p><time dateTime={attempt.expiresAt}>{timestamp(attempt.expiresAt)}</time>. Your timer keeps running while you’re away.</p>
       <form action={resumeCapstoneAction}><button className="primary-button" type="submit">Resume active attempt</button></form>
     </section>}
 
     <section className="exam-after-submit" aria-labelledby="after-submit-heading">
-      <h2 id="after-submit-heading">What happens after you submit</h2>
+      <h2 id="after-submit-heading">What Happens After You Submit</h2>
       <p>A person reviews every submission before your result appears, so review times vary during the pilot. A passing result earns your pilot credential and opens the Opportunities queue.</p>
     </section>
     <ExamDetails view={view} />

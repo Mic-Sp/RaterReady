@@ -31,9 +31,9 @@ export function OpportunityCuration({ listings }: { listings: Listing[] }) {
   const external = listings.filter((listing) => listing.linkType !== "PERSONAL_REFERRAL");
   const examples = listings.filter((listing) => listing.linkType === "PERSONAL_REFERRAL");
   return <section id="opportunity-curation" className="learning-section" aria-labelledby="admin-opportunities-heading" tabIndex={-1}>
-    <h2 id="admin-opportunities-heading">Opportunity curation</h2>
+    <h2 id="admin-opportunities-heading">Opportunity Curation</h2>
     <p className="opportunity-about">RaterReady curates these links independently and has no formal partnerships with these companies. {opportunityIndependenceLimits}</p>
-    {([{ title: "External listings", rows: external, synthetic: false }, { title: "Synthetic examples", rows: examples, synthetic: true }]).map(({ title, rows, synthetic }) => (
+    {([{ title: "External Listings", rows: external, synthetic: false }, { title: "Synthetic Examples", rows: examples, synthetic: true }]).map(({ title, rows, synthetic }) => (
       <section key={title} className="curation-group" aria-label={title}>
         <h3>{title}</h3>
         {rows.length ? <ul className="curation-list" role="list">{rows.map((listing) => <CurationListing key={listing.code} listing={listing} synthetic={synthetic} />)}</ul>

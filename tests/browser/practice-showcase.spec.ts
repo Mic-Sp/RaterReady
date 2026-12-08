@@ -23,7 +23,7 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
     await page.goto("/practice?level=ALL");
-    const showcase = page.getByRole("region", { name: "Verify non-consecutive presidential terms (Grover Cleveland)" });
+    const showcase = page.getByRole("region", { name: "Verify Non-Consecutive Presidential Terms (Grover Cleveland)", exact: true });
     const launch = showcase.getByRole("link", { name: "Launch showcase", exact: true });
     await expect(showcase.getByText("Showcase Demo", { exact: true })).toBeVisible();
     await expect(showcase.getByText("Skill 3 · Foundations", { exact: true })).toBeVisible();
@@ -52,7 +52,7 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
 
     await test.step("Complete the showcase from launch through feedback", async () => {
       await page.keyboard.press("Enter");
-      const evidence = page.getByRole("region", { name: "Supplied verification evidence" });
+      const evidence = page.getByRole("region", { name: "Supplied Verification Evidence" });
       await expect(evidence).toContainText("Benjamin Harrison was the 23rd president");
       await expect(evidence.getByRole("link", { name: /Grover Cleveland’s White House record/ }))
         .toHaveAttribute("href", "https://www.whitehouse.gov/presidents/grover-cleveland/");
@@ -67,7 +67,7 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
       );
       await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).press("Enter");
       const results = page.getByRole("region", { name: "Results & Feedback" });
-      for (const [criterion, points] of [["Evaluation judgment", "40"], ["Rubric application", "30"], ["Factual verification", "25"]]) {
+      for (const [criterion, points] of [["Evaluation Judgment", "40"], ["Rubric Application", "30"], ["Factual Verification", "25"]]) {
         await expect(results.getByRole("progressbar", { name: criterion, exact: true })).toHaveAttribute("value", points);
       }
       await expect(results.getByRole("listitem").filter({ hasText: /· Recognized$/ })).toHaveCount(4);

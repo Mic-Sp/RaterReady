@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { AccountErasureForm } from "../../components/account-erasure-form";
 import { deleteLearnerAccount, updateLearnerAccess } from "./actions";
 import type { AccountAccessResult } from "../../../server/admin/account-access";
@@ -8,6 +8,7 @@ import type { AccountAccessResult } from "../../../server/admin/account-access";
 const initial: AccountAccessResult = { message: "", success: false };
 
 function ResetPreview({ preview }: { preview: NonNullable<AccountAccessResult["preview"]> }) {
+  const headingId = useId();
   const [visible, setVisible] = useState(true);
   const [feedback, setFeedback] = useState("");
   const url = useRef<HTMLInputElement>(null);
@@ -21,8 +22,8 @@ function ResetPreview({ preview }: { preview: NonNullable<AccountAccessResult["p
     }
   };
   if (!visible) return <p role="status">Reset link hidden. Generate a new one if needed.</p>;
-  return <section className="auth-link-preview" aria-label="One-time password reset link">
-    <h4>One-time password reset link</h4>
+  return <section className="auth-link-preview" aria-labelledby={headingId}>
+    <h4 id={headingId}>One-Time Password Reset Link</h4>
     <p>Share it privately with this learner. No email was sent. Expires <time dateTime={preview.expiresAt}>{new Date(preview.expiresAt).toUTCString()}</time>.</p>
     <label><span className="sr-only">Password reset URL</span><input type="text" ref={url} readOnly value={preview.url} autoComplete="off" spellCheck={false} /></label>
     <div className="control-panel-actions">

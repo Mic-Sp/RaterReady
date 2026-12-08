@@ -7,7 +7,7 @@ import { PracticeEvaluationError } from "../../../server/domain/practice-scoring
 import { getActiveLevelContinuation } from "../../../server/learning/progression";
 import { PracticeWorkspace } from "../workspace";
 
-export const metadata: Metadata = { title: "A/B practice workspace | RaterReady" };
+export const metadata: Metadata = { title: "A/B Practice Workspace | RaterReady" };
 
 /** Candidate-only page: load a safe DTO and this learner's draft, never raw scenario rows or keys. */
 export default async function PracticeWorkspacePage({ params }: { params: Promise<{ scenarioId: string }> }) {

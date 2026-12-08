@@ -1,3 +1,4 @@
+import { headingTitle } from "../../../lib/heading-title";
 import Link from "next/link";
 import { FeedbackCategory, FeedbackStatus } from "@prisma/client";
 import { z } from "zod";
@@ -37,7 +38,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pro
     {id && <Link href="/admin/feedback" className="inline-link">View all feedback</Link>}
     {!items.length && <p>No feedback matches this view.</p>}
     {items.map(item => <section key={item.id} className="directory-card" aria-labelledby={item.id}>
-      <h2 id={item.id}>{feedbackCategories[item.category]} · {feedbackStatuses[item.status]}</h2>
+      <h2 id={item.id}>{headingTitle(feedbackCategories[item.category])} · {headingTitle(feedbackStatuses[item.status])}</h2>
       <p>{reviewTimestamp(item.createdAt.toISOString())} · {item.path}{item.browser && ` · ${item.browser}`}</p>
       <p className="feedback-note">{item.message}</p>
       <form action={updateFeedbackStatus} className="feedback-actions">

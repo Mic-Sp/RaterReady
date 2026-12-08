@@ -13,7 +13,7 @@ it("focuses recovery and retries without rendering or reporting exception detail
   const retry = vi.fn();
   const error = Object.assign(new Error("PRIVATE_DATABASE_REQUEST_DETAIL"), { digest: "PRIVATE_DIGEST" });
   const { container } = render(<RouteError error={error} retry={retry} />);
-  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Something went wrong" }));
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Something Went Wrong" }));
   expect(container.textContent).not.toMatch(/PRIVATE_DATABASE_REQUEST_DETAIL|PRIVATE_DIGEST/);
   const user = userEvent.setup();
   await user.tab();
@@ -28,6 +28,6 @@ it("provides a standalone root recovery document and a public-safe missing page"
   expect(root).toContain("<main");
   expect(root).not.toContain("PRIVATE_TOKEN");
   const missing = renderToStaticMarkup(<NotFoundPage />);
-  expect(missing).toContain("Page not found");
+  expect(missing).toContain("Page Not Found");
   expect(missing).toContain('href="/"');
 });

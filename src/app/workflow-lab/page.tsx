@@ -24,11 +24,11 @@ export default async function WorkflowLabPage() {
         </p>
       </header>
       <aside className="demo-notice workflow-rules" aria-labelledby="workflow-rules-heading">
-        <h2 id="workflow-rules-heading">Follow the assessment’s own rules</h2>
+        <h2 id="workflow-rules-heading">Follow the Assessment’s Own Rules</h2>
         <p>A third-party assessment or employer may restrict browsing, notes, windows or tools. RaterReady does not authorize tools on someone else’s assessment.</p>
       </aside>
       <aside className="exam-tools-note" aria-labelledby="workflow-exam-tools-heading">
-        <h2 id="workflow-exam-tools-heading">Production setup and the timed exam</h2>
+        <h2 id="workflow-exam-tools-heading">Production Setup and the Timed Exam</h2>
         <p>In production evaluation, multiple tabs, split-screen windows and an external notes app can help you keep your place when the platform permits them. RaterReady’s timed Qualification Exam keeps research and notes in one tab. Search for primary sources in <strong>{verifyClaimsLabel}</strong>, read available excerpts with <strong>Preview source</strong>, and take notes in the built-in <strong>Research scratchpad</strong>. Scratchpad notes stay in page memory and clear on reload.</p>
       </aside>
       <ResearchDrawer />

@@ -92,8 +92,8 @@ describe("qualification terminology and synthetic presentation", () => {
 
   it("provides distinct named task, evidence and response cards without changing reading order", () => {
     const { container } = render(<article>
-      <WorkspaceSection headingId="task" title="Task prompt" kind="task"><p>Context</p></WorkspaceSection>
-      <WorkspaceSection headingId="evidence" title="Supplied evidence" kind="evidence"><p>Source</p></WorkspaceSection>
+      <WorkspaceSection headingId="task" title="Task Prompt" kind="task"><p>Context</p></WorkspaceSection>
+      <WorkspaceSection headingId="evidence" title="Supplied Evidence" kind="evidence"><p>Source</p></WorkspaceSection>
       <ResponseComparison responseA="DEMO - SYNTHETIC: A" responseB="DEMO - SYNTHETIC: B" />
     </article>);
     expect([...container.querySelectorAll("[data-workspace-section]")].map((card) => card.getAttribute("data-workspace-section"))).toEqual(["task", "evidence", "response-a", "response-b"]);

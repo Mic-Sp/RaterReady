@@ -6,9 +6,9 @@ import { StatusBadge } from "../components/status-badge";
 import type { PracticeFormState } from "./form-state";
 
 const scorePillars = [
-  { key: "evaluationJudgment", title: "Evaluation judgment", icon: "compare" },
-  { key: "rubricApplication", title: "Rubric application", icon: "rubric" },
-  { key: "factualVerification", title: "Factual verification", icon: "evidence" },
+  { key: "evaluationJudgment", title: "Evaluation Judgment", icon: "compare" },
+  { key: "rubricApplication", title: "Rubric Application", icon: "rubric" },
+  { key: "factualVerification", title: "Factual Verification", icon: "evidence" },
 ] as const;
 
 /** Render acknowledged practice feedback using only the public result and pinned rubric labels. */
@@ -27,7 +27,7 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
   };
   return <div className="practice-result-details">
     <section aria-labelledby="practice-scores-heading">
-      <h3 id="practice-scores-heading">Score breakdown</h3>
+      <h3 id="practice-scores-heading">Score Breakdown</h3>
       <ul className="practice-score-grid" role="list">
         {scorePillars.map(({ key, title, icon }) => {
           const { earned, maximum } = result.breakdown[key];
@@ -48,7 +48,7 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
     </section>
 
     <section aria-labelledby="practice-comparison-heading">
-      <h3 id="practice-comparison-heading">Judgment comparison</h3>
+      <h3 id="practice-comparison-heading">Judgment Comparison</h3>
       <dl className="practice-judgment-grid">
         <div className="practice-result-panel">
           <dt>Your selection</dt>
@@ -66,10 +66,10 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
 
     <div className="practice-review-grid">
       <section className="practice-result-panel practice-expert-explanation" aria-labelledby="practice-expert-heading">
-        <IconHeading id="practice-expert-heading" as="h3" icon="review">Expert explanation</IconHeading>
+        <IconHeading id="practice-expert-heading" as="h3" icon="review">Expert Explanation</IconHeading>
         <p><SyntheticText rebrand disclosedAbove>{feedback.expertExplanation}</SyntheticText></p>
         {feedback.approvedAlternativeUsed && <div className="success-note">
-          <h4>Approved alternative accepted</h4>
+          <h4>Approved Alternative Accepted</h4>
           <p><SyntheticText rebrand disclosedAbove>{feedback.alternativeExplanation}</SyntheticText></p>
         </div>}
         <p className="practice-result-note">{feedback.verificationAligned
@@ -78,7 +78,7 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
       </section>
 
       <section className="practice-result-panel" aria-labelledby="practice-criterion-heading">
-        <IconHeading id="practice-criterion-heading" as="h3" icon="rubric">Criterion alignment</IconHeading>
+        <IconHeading id="practice-criterion-heading" as="h3" icon="rubric">Criterion Alignment</IconHeading>
         <ul className="practice-criterion-list" role="list">
           {feedback.rubricCriteria.map(({ id, aligned }) => <li key={id}>
             <IconBadge icon={aligned ? "complete" : "review"} tone={aligned ? "emerald" : "amber"} />
@@ -94,9 +94,9 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
     </div>
 
     <section className="practice-result-panel" aria-labelledby="practice-justification-heading">
-      <h3 id="practice-justification-heading">Your submitted justification</h3>
+      <h3 id="practice-justification-heading">Your Submitted Justification</h3>
       <blockquote className="candidate-justification"><SyntheticText disclosedAbove>{writtenJustification}</SyntheticText></blockquote>
-      <h4>Justification coaching</h4>
+      <h4>Justification Coaching</h4>
       <StatusBadge tone={rationale.needsRevision ? "neutral" : "success"}>{rationale.needsRevision ? "Needs revision" : "Skill check complete"}</StatusBadge>
       <ul>{rationale.signals.map(signal => <li key={signal.label}><strong>{signal.label}</strong> · {signal.met ? "Recognized" : prompts[signal.label]}</li>)}</ul>
       <p className="practice-result-note wrap-anywhere"><SyntheticText disclosedAbove>{rationale.narrative}</SyntheticText></p>

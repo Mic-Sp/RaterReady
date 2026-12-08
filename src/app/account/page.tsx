@@ -13,7 +13,7 @@ import { GoogleControl } from "../login/google-control";
 import { deleteMyAccount } from "./actions";
 import { DisplayNameForm, OtherSessionsForm, PasswordSettingsForm } from "./settings-forms";
 
-export const metadata: Metadata = { title: "Your account settings | RaterReady" };
+export const metadata: Metadata = { title: "Your Account Settings | RaterReady" };
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 const placementLabels = { FOUNDATIONS: "Foundations", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced" };
@@ -38,11 +38,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const placement = readiness?.practice.placement;
 
   return <article className="page-card learning-page account-settings" aria-labelledby="account-heading">
-    <h1 id="account-heading">Your account</h1>
+    <h1 id="account-heading">Your Account</h1>
     {editable && notice === "google-link-failed" && <p role="alert" className="form-error">Google could not be connected. Use the verified Google email matching your RaterReady account.</p>}
     {editable && notice === "google-linked" && hasGoogle && <p role="status" className="success-note">Google sign-in is connected.</p>}
     <section className="account-settings-card" aria-labelledby="account-profile-heading">
-      <h2 id="account-profile-heading">Profile and overview</h2>
+      <h2 id="account-profile-heading">Profile and Overview</h2>
       <dl className="account-settings-details">
         <div><dt>Display name</dt><dd><SyntheticText>{user.name}</SyntheticText></dd></div>
         <div><dt>Email address</dt><dd>{account.email ?? "No email on file"}</dd></div>
@@ -57,7 +57,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       {editable ? <DisplayNameForm name={user.name} /> : <p>The operator manages this shared demo account.</p>}
     </section>
     <section className="account-settings-card" aria-labelledby="account-security-heading">
-      <h2 id="account-security-heading">Security and sign-in methods</h2>
+      <h2 id="account-security-heading">Security and Sign-In Methods</h2>
       {editable && notice === "password-saved" && <p role="status" className="success-note">Password saved. Other sessions were signed out.</p>}
       {editable && notice === "sessions-revoked" && <p role="status" className="success-note">Other sessions were signed out.</p>}
       <dl className="account-settings-details">
@@ -69,7 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       {editable && <OtherSessionsForm />}
     </section>
     {readiness && <section className="account-settings-card" aria-labelledby="account-training-heading">
-      <h2 id="account-training-heading">Training and credentials</h2>
+      <h2 id="account-training-heading">Training and Credentials</h2>
       <p><strong>{readiness.practice.practiced} of {readiness.practice.total} scenarios practiced</strong></p>
       {credentials.length > 0 ? <ul className="account-credentials">
         {credentials.map(credential => <li key={credential.credentialCode}>
@@ -80,7 +80,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <Link className="inline-link" href="/capstone">View exam readiness</Link>
     </section>}
     {editable && <section className="account-settings-card account-danger-zone" aria-labelledby="account-danger-heading">
-      <h2 id="account-danger-heading">Danger zone</h2>
+      <h2 id="account-danger-heading">Danger Zone</h2>
       <AccountErasureForm action={deleteMyAccount} />
     </section>}
   </article>;

@@ -31,7 +31,7 @@ it.each([
   expect(html).toContain(`aria-current="step"><span aria-hidden="true">○</span><strong>${label}</strong>`);
   expect(html).toContain(`href="/capstone">${action}</a>`);
   expect(html.match(/>Sample preview</g)).toHaveLength(2);
-  expect(html).toContain("About these links");
+  expect(html).toContain("About These Links");
   expect(html).toContain("sharing your credential publicly is always your choice");
   expect(html).not.toMatch(/PRIVATE_LISTING|locked-listing\.invalid|NO_FORMAL_PARTNERSHIP/);
 });
@@ -46,7 +46,7 @@ it("renders authorized external links without exposing stored placeholders or in
     }],
   });
   const html = renderToStaticMarkup(await OpportunityQueuePage());
-  expect(html).toContain("Available curated listings");
+  expect(html).toContain("Available Curated Listings");
   expect(html).toContain('href="https://public-applications.example.commercial/role"');
   expect(html).toContain("Availability varies");
   expect(html).not.toMatch(/example\.org|NO_FORMAL_PARTNERSHIP|Sample preview/);

@@ -18,7 +18,7 @@ export function WorkedComparisonCheck({ judgment, reasoning }: { judgment: Worke
   const options = judgment === "BOTH_UNACCEPTABLE" || judgment === "NEEDS_CLARIFICATION"
     ? [...standardOptions, judgment] : standardOptions;
   const chosen = selection !== null && selection !== "walkthrough";
-  const breakdown = <><h3>Reason through the comparison</h3>{reasoning.map((reason) => <p key={reason}>{reason}</p>)}</>;
+  const breakdown = <><h3>Reason Through the Comparison</h3>{reasoning.map((reason) => <p key={reason}>{reason}</p>)}</>;
 
   return <>
     <div className="comparison-check" role="group" aria-labelledby="comparison-check-prompt">

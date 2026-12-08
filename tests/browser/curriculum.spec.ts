@@ -1,3 +1,4 @@
+import { headingTitle } from "../../src/lib/heading-title";
 import { expect, test, type Page } from "./test";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
@@ -51,7 +52,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: id } });
     for (const level of learningLevels) {
       await page.goto(`/learn?level=${level.code}`);
-      await expect(page.getByRole("heading", { name: `${level.title} lessons`, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: `${level.title} Lessons`, exact: true })).toBeVisible();
       await expectNoFixtureSlugs(page);
       await expect(page.getByRole("navigation", { name: "Curriculum levels" }).getByRole("link", { name: level.title })).toHaveAttribute("aria-current", "page");
       await expect(page.getByText("Start here", { exact: true })).toBeVisible();
@@ -60,15 +61,15 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
       const lessons = curriculumLessons.filter((item) => item.level === level.code);
       for (let index = 0; index < lessons.length; index++) {
         const { content } = lessons[index];
-        await expect(page.getByRole("heading", { name: content.title, exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: headingTitle(content.title), exact: true })).toBeVisible();
         await expectNoFixtureSlugs(page);
-        await expect(page.getByRole("region", { name: "Learning objectives" })).toContainText(content.objectives[0]);
-        const example = page.getByRole("region", { name: "Worked comparison" });
+        await expect(page.getByRole("region", { name: "Learning Objectives" })).toContainText(content.objectives[0]);
+        const example = page.getByRole("region", { name: "Worked Comparison" });
         await expect(example.locator(".synthetic-label-row [data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");
         if (index === 0 && level.code === "FOUNDATIONS") await expectSyntheticLayoutInThemes(page, example.locator(".synthetic-block"));
         await expect(example).toContainText(content.example.responseA);
         await expect(example).toContainText(content.example.responseB);
-        await expect(example.getByRole("heading", { name: "Reason through the comparison" })).toBeHidden();
+        await expect(example.getByRole("heading", { name: "Reason Through the Comparison" })).toBeHidden();
         await expect(example.locator('button[aria-pressed="false"]')).toHaveCount(3);
         const verdict = content.example.judgment;
         await example.getByRole("button", { name: verdict === "TIE" ? "Valid Tie" : `Prefer Response ${verdict}`, exact: true }).click();
@@ -104,7 +105,7 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
     expect(await db.assessmentAttempt.count({ where: { candidateId: id } })).toBe(attempts);
     await page.getByRole("link", { name: /^Open practice:/ }).first().click();
     await expect(page).toHaveURL(/\/practice\/[^/?]+$/);
-    await expect(page.getByRole("region", { name: "Task prompt", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Task Prompt", exact: true })).toBeVisible();
   } finally { await db.$disconnect(); }
 });
 
@@ -127,7 +128,7 @@ test("completes each level in sequence, then preserves reading across reloads an
     const credentials = await db.credential.count({ where: { attempt: { candidateId: id } } });
     const practice = await db.practiceProgress.findMany({ where: { candidateId: id }, orderBy: [{ competency: "asc" }, { level: "asc" }] });
     const progress = page.getByRole("progressbar", { name: "Lessons completed at this level" });
-    const next = page.getByRole("region", { name: "What’s next" });
+    const next = page.getByRole("region", { name: "What’s Next" });
     for (const level of learningLevels) {
       if (level.code === "ADVANCED") {
         // Finish a browsed level while keeping Intermediate Practice selected.
@@ -140,8 +141,8 @@ test("completes each level in sequence, then preserves reading across reloads an
         await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
         await expect(page.locator("main .primary-button")).toHaveCount(1);
         await expectPageDemoBadge(page);
-        const curriculum = page.getByRole("region", { name: "Six-module curriculum" });
-        expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist practice progress" }).boundingBox())!.y);
+        const curriculum = page.getByRole("region", { name: "Six-Module Curriculum" });
+        expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist Practice Progress" }).boundingBox())!.y);
         await start.click();
       }
       const summary = page.locator("summary", { hasText: "Reveal self-check explanation" });
@@ -155,7 +156,7 @@ test("completes each level in sequence, then preserves reading across reloads an
       for (const [index, lesson] of lessons.slice(1).entries()) {
         if (index === 1) {
           await page.getByRole("button", { name: "Prefer Response A" }).click();
-          await expect(page.getByRole("heading", { name: "Reason through the comparison" })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "Reason Through the Comparison" })).toBeVisible();
         }
         await complete.focus();
         await page.keyboard.press("Enter");
@@ -208,7 +209,7 @@ test("completes each level in sequence, then preserves reading across reloads an
       await expect(page).toHaveURL(`/learn/G2?level=${level.code}`);
       await page.goto(`/learn/G6?level=${level.code}`);
       await expect(page.locator(".lesson-marked")).toHaveText("✓ Completed");
-      const dashboard = page.getByRole("region", { name: "Your reading progress" }).getByRole("link", { name: "Return to dashboard", exact: true });
+      const dashboard = page.getByRole("region", { name: "Your Reading Progress" }).getByRole("link", { name: "Return to dashboard", exact: true });
       await dashboard.press("Enter");
       await expect(page).toHaveURL("/dashboard");
     }
@@ -347,10 +348,10 @@ test("worked comparison supports keyboard revisions and readable feedback in bot
         await page.goto("/learn/G3?level=FOUNDATIONS");
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, textSize);
-        const card = page.getByRole("region", { name: "Worked comparison" });
+        const card = page.getByRole("region", { name: "Worked Comparison" });
         const button = (name: string) => card.getByRole("button", { name, exact: true });
         const feedback = card.locator('[aria-live="polite"]');
-        const heading = card.getByRole("heading", { name: "Reason through the comparison" });
+        const heading = card.getByRole("heading", { name: "Reason Through the Comparison" });
         await expect(heading).toBeHidden();
         await button("Prefer Response A").focus();
         for (const [name, key] of [["Prefer Response A", "Space"], ["Prefer Response B", "Enter"], ["Valid Tie", "Space"], ["Reveal walkthrough", "Enter"]]) {
@@ -388,8 +389,8 @@ test("provides the full worked comparison when JavaScript is disabled", async ({
     try {
       const reader = await context.newPage();
       await reader.goto(new URL("/learn/G1?level=FOUNDATIONS", page.url()).href);
-      const example = reader.getByRole("region", { name: "Worked comparison" });
-      await expect(example.getByRole("heading", { name: "Reason through the comparison" })).toBeVisible();
+      const example = reader.getByRole("region", { name: "Worked Comparison" });
+      await expect(example.getByRole("heading", { name: "Reason Through the Comparison" })).toBeVisible();
       await expect(example.getByRole("button", { name: "Reveal walkthrough" })).toBeHidden();
       // Playwright's text selector skips noscript subtrees, even when their contents render.
       const paragraphs = example.locator("noscript > p");

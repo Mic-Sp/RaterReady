@@ -82,7 +82,7 @@ test("practice and preview sticky references remain keyboard operable without ob
       await expect(bar).toHaveCSS("position", "sticky");
       const toggle = bar.getByText("Quick reference", { exact: true });
       const learningReference = bar.locator("#workspace-learning-reference");
-      const evidence = page.getByRole("region", { name: "Supplied verification evidence", exact: true });
+      const evidence = page.getByRole("region", { name: "Supplied Verification Evidence", exact: true });
       const evidenceHeight = (await evidence.boundingBox())!.height;
       await expect(evidence.locator("#workspace-learning-reference")).toHaveCount(0);
       await toggle.press("Enter");

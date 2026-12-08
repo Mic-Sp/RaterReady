@@ -1,5 +1,6 @@
 "use client";
 
+import { headingTitle } from "../../lib/heading-title";
 import { skillLabel } from "../../lib/skill-labels";
 import type { LearningLevel } from "@prisma/client";
 import { useSearchParams } from "next/navigation";
@@ -34,7 +35,7 @@ export function TechnicalCatalog({ catalog }: { catalog: readonly {
       ? `${matches.length} matching ${matches.length === 1 ? "exercise" : "exercises"}`
       : "No Technical Preview exercises match this selection."}</p>
     <ul className="practice-catalog learning-card-grid" role="list">{matches.map(({ scenario, competency }) => <li key={scenario.id}>
-      <LearningCard headingId={`technical-scenario-${scenario.id}`} title={catalogHeading(scenario.title)} href={`/technical-preview/${scenario.id}`}
+      <LearningCard headingId={`technical-scenario-${scenario.id}`} title={headingTitle(catalogHeading(scenario.title))} href={`/technical-preview/${scenario.id}`}
         metadata={<CompetencyTag codes={[competency.code]}>{skillLabel(competency.code)} · {learningLevels.find((level) => level.code === scenario.difficulty)!.title}</CompetencyTag>}
         summary={<p>{competency.summary}</p>} />
     </li>)}</ul>

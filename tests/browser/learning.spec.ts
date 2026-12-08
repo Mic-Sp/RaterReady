@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectPageDemoBadge, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { generalistPracticeCompetencies } from "../../src/lib/generalist-competencies";
 import { clearCapstones, setCoverage } from "./capstone-fixture";
 import { diagnosticTasks } from "../../src/lib/learning-content";
@@ -54,7 +54,7 @@ test("direct advanced entry, optional reference and progress-preserving level sw
     await clearCapstones(db, candidateId);
     await setCoverage(db, candidateId, false);
     await signIn(page, "demo-marcus");
-    await expect(page.getByRole("button", { name: "Take the optional skills check", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start Optional Skills Check", exact: true })).toBeVisible();
     for (const level of ["Foundations", "Intermediate Practice", "Advanced Calibration"]) {
       await expect(page.getByRole("button", { name: `Choose ${level}`, exact: true })).toBeEnabled();
     }
@@ -64,16 +64,16 @@ test("direct advanced entry, optional reference and progress-preserving level sw
     await checkAccessibility(page);
     await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
     await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
-    await page.getByRole("region", { name: "Six-module curriculum" }).getByRole("link", { name: "Read lesson 1", exact: true }).click();
+    await page.getByRole("region", { name: "Six-Module Curriculum" }).getByRole("link", { name: "Read lesson 1", exact: true }).click();
     await page.getByRole("button", { name: "Complete & continue", exact: true }).click();
     await expect(page).toHaveURL("/learn/G2?level=ADVANCED");
     await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
     await expect(page.getByText("Advanced Calibration · 1 of 6 lessons marked complete", { exact: false })).toBeVisible();
-    await expect(page.getByRole("region", { name: "What’s next" }).getByRole("link", { name: "Resume Lesson 2", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "What’s Next" }).getByRole("link", { name: "Resume Lesson 2", exact: true })).toBeVisible();
     await page.getByLabel("Learning level", { exact: true }).selectOption("FOUNDATIONS");
     await page.getByRole("button", { name: "Save learning level", exact: true }).click();
     await expect(page.getByText("Foundations · 0 of 6 lessons marked complete", { exact: false })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Six-module curriculum" }).getByText("Reading not yet complete", { exact: true })).toHaveCount(6);
+    await expect(page.getByRole("region", { name: "Six-Module Curriculum" }).getByText("Reading not yet complete", { exact: true })).toHaveCount(6);
     await page.getByLabel("Learning level", { exact: true }).selectOption("ADVANCED");
     await page.getByRole("button", { name: "Save learning level", exact: true }).click();
     // Wait for the Server Action's persisted result before deliberately reloading the page.
@@ -81,7 +81,7 @@ test("direct advanced entry, optional reference and progress-preserving level sw
     await page.reload();
     await expect(page.getByText("Advanced Calibration · 1 of 6 lessons marked complete", { exact: false })).toBeVisible();
     expect(await db.moduleProgress.count({ where: { candidateId } })).toBe(1);
-    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam readiness", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Readiness", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "View exam readiness", exact: true })).toBeVisible();
     await checkAccessibility(page);
     await page.screenshot({ path: test.info().outputPath("learning-dashboard.png"), fullPage: true });
@@ -103,19 +103,20 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.getByRole("button", { name: "Skip the diagnostic", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("Skills check skipped");
     await page.getByRole("button", { name: "Choose Intermediate Practice", exact: true }).click();
-    await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
+    await page.getByRole("button", { name: "Start Optional Skills Check", exact: true }).click();
     await expect(page.getByText("Untimed and non-certifying.", { exact: false })).toBeVisible();
+    await expectPageDemoBadge(page);
     const groups = page.locator(".diagnostic-form").getByRole("group");
     await expect(groups).toHaveCount(6);
     for (const { competency, prompt, options } of diagnosticTasks) {
       const group = groups.filter({ has: page.locator(`#${competency}-prompt`) });
-      await expect(group.locator(".synthetic-label-row")).toHaveText("DEMO - SYNTHETIC");
-      await expect(group.locator(".synthetic-body")).toHaveText(prompt.replace(/^DEMO - SYNTHETIC: /, ""));
+      await expect(group.locator("[data-synthetic-badge]")).toHaveCount(0);
+      await expect(group.locator(`#${competency}-prompt`)).toHaveText(prompt.replace(/^DEMO - SYNTHETIC: /, ""));
       await expect(group.getByRole("radio")).toHaveCount(4);
       for (const option of options) await expect(group.getByRole("radio", { name: option, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("timer")).toHaveCount(0);
-    await expectSyntheticLayoutInThemes(page, page.locator("#G1-prompt .synthetic-block"));
+    await expectSyntheticLayoutInThemes(page, page.locator("#G1-prompt"));
     const taskScopeChoices = page.getByRole("group", { name: /^Question 1/ }).getByRole("radio");
     await taskScopeChoices.first().focus();
     await page.keyboard.press("ArrowUp");
@@ -126,14 +127,18 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await expect(page.getByRole("main").getByRole("status")).toContainText("Your selections are saved");
     await page.reload();
     await expect(taskScopeChoices.nth(3)).toBeChecked();
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Resume Optional Skills Check", exact: true }).click();
+    await expect(taskScopeChoices.nth(3)).toBeChecked();
     await checkDiagnosticReflow(page);
     await page.getByRole("button", { name: "Skip the diagnostic", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("Skills check skipped");
-    await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
+    await page.getByRole("button", { name: "Start Optional Skills Check", exact: true }).click();
     // The diagnostic's G4 sample maps to G3 Factual Verification practice.
     await page.getByRole("group", { name: /^Question 4/ }).getByRole("radio").first().check();
     await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Your advisory learning snapshot", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your Advisory Learning Snapshot", exact: true })).toBeVisible();
+    await expectPageDemoBadge(page);
     const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
     await expect(summary).toContainText("Foundations");
     await expect(summary).toContainText("switch anytime");
@@ -177,7 +182,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.getByRole("link", { name: "Practice Skill 3", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/practice?competency=G3");
-    await expect(page.getByRole("heading", { name: "Generalist practice scenarios", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Generalist Practice Scenarios", exact: true })).toBeVisible();
     await expect(page.getByLabel("Competency", { exact: true })).toHaveValue("G3");
     await page.goto("/diagnostic");
     await expect(page.getByRole("region", { name: "Suggested Starting Level", exact: true })).toContainText("Foundations");
@@ -203,7 +208,7 @@ for (const [correctCount, expectedLevel] of [
     try {
       const candidateId = await resetLearner(db, "demo-elena");
       await signIn(page, "demo-elena");
-      await page.getByRole("button", { name: "Take the optional skills check", exact: true }).click();
+      await page.getByRole("button", { name: "Start Optional Skills Check", exact: true }).click();
       for (const [index, correctChoice] of [2, 1, 3, 0, 2, 1].entries()) {
         const choice = index < correctCount ? correctChoice : (correctChoice + 1) % 4;
         await page.getByRole("group", { name: new RegExp(`^Question ${index + 1} ·`) }).getByRole("radio").nth(choice).check();
@@ -231,18 +236,18 @@ for (const [correctCount, expectedLevel] of [
         expect(await db.diagnosticSession.findUnique({ where: { candidateId } })).toEqual(profile.diagnostic);
 
         await page.goto("/diagnostic?notice=updated");
-        await expect(page.getByRole("heading", { name: "Optional skills check complete" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Optional Skills Check Complete" })).toBeVisible();
         await expect(page.locator("main form")).toHaveCount(0);
         await page.getByRole("link", { name: "Choose your starting level", exact: true }).click();
-        const options = page.getByRole("region", { name: "Optional skills diagnostic" });
+        const options = page.getByRole("region", { name: "Optional Skills Check" });
         await expect(options).toContainText("Completed");
         await expect(options.getByRole("button")).toHaveCount(0);
         await page.getByRole("button", { name: `Choose ${expectedLevel}`, exact: true }).click();
-        const placement = page.getByRole("region", { name: "Change your learning level" });
+        const placement = page.getByRole("region", { name: "Change Your Learning Level" });
         await expect(placement).toContainText(`Diagnostic suggestion · ${expectedLevel}`);
         await expect(placement.getByRole("link")).toHaveCount(0);
-        await expect(page.getByRole("region", { name: "Optional skills diagnostic" })).toHaveCount(0);
-        await expect(page.getByRole("region", { name: "What’s next" }).getByRole("link")).toHaveAttribute("href", /\/learn/);
+        await expect(page.getByRole("region", { name: "Optional Skills Check" })).toHaveCount(0);
+        await expect(page.getByRole("region", { name: "What’s Next" }).getByRole("link")).toHaveAttribute("href", /\/learn/);
         await page.goto("/welcome");
         await expect(page).toHaveURL("/dashboard");
       }
@@ -270,7 +275,7 @@ test("restarts an older question bank draft and preserves completed historical f
     await signIn(page, "demo-elena");
     await page.goto("/diagnostic");
     await expect(page.getByText("Start the updated check to answer the new questions.", { exact: false })).toBeVisible();
-    await page.getByRole("button", { name: "Start optional skills check", exact: true }).click();
+    await page.getByRole("button", { name: "Start Optional Skills Check", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("a fresh set of selections");
     await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
 

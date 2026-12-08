@@ -11,7 +11,7 @@ import { getCapstoneReadiness } from "../../server/capstone/service";
 import { listCandidateCredentials } from "../../server/credentials/service";
 import { getCandidateOpportunities } from "../../server/opportunities/service";
 
-export const metadata: Metadata = { title: "Candidate dashboard | RaterReady" };
+export const metadata: Metadata = { title: "Candidate Dashboard | RaterReady" };
 
 /** Candidate-only Server Component; authorize before rendering identity or any dashboard content. */
 export default async function CandidateDashboardPage({ searchParams }: { searchParams: Promise<{ notice?: string; lessonLevel?: string }> }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { headingTitle } from "../../../lib/heading-title";
 import { AssessmentDraftStatus } from "../../components/assessment-draft";
 import { skillLabel, writtenSkillPrompt } from "../../../lib/skill-labels";
 import { CompetencyTag } from "../../components/icon-badge";
@@ -110,7 +111,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
   if (locked) return <article className="page-card learning-page capstone-result" aria-labelledby="locked-heading">
     <p className="eyebrow"><DemoBadge /> · Qualification Exam Mode — Coaching Disabled</p>
     <p>{examFormLabels[session.current.form]}</p>
-    <h1 id="locked-heading" ref={resultHeading} tabIndex={-1}><SyntheticText>{session.current.status === "FINALIZED" ? "Your finalized Generalist Qualification Exam result" : session.current.status === "EXPIRED" ? "Generalist Qualification Exam expired — responses locked" : session.current.submittedAt ? "Generalist Qualification Exam submitted — responses locked" : "Generalist Qualification Exam closed — responses locked"}</SyntheticText></h1>
+    <h1 id="locked-heading" ref={resultHeading} tabIndex={-1}><SyntheticText>{session.current.status === "FINALIZED" ? "Your Finalized Generalist Qualification Exam Result" : session.current.status === "EXPIRED" ? "Generalist Qualification Exam Expired — Responses Locked" : session.current.submittedAt ? "Generalist Qualification Exam Submitted — Responses Locked" : "Generalist Qualification Exam Closed — Responses Locked"}</SyntheticText></h1>
     <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
     {session.current.status === "EXPIRED" ? <p>The server deadline passed. Responses saved before expiry are preserved; late saves and submissions are rejected.</p> : session.current.submittedAt ? <>
       <p role="status"><SyntheticText>{session.current.status === "FINALIZED" ? "Final submission is locked. Owner review has been finalized." : "Final submission is locked. Written grading and owner review are pending."}</SyntheticText></p>
@@ -127,7 +128,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
     {session.current.status === "FINALIZED" && session.current.result && <FinalizedResult result={session.current.result} />}
     <p>Question content, expected answers and expert explanations remain unavailable on this status screen.</p>
     {session.current.status !== "FINALIZED" && (session.current.submittedAt || session.current.writtenGrading !== "NOT_STARTED") && <section aria-labelledby="written-grading-heading">
-      <h2 id="written-grading-heading">Written grading status</h2>
+      <h2 id="written-grading-heading">Written Grading Status</h2>
       {/* This polite status exposes workflow phase only; raw votes and review causes stay behind the owner rubric-first boundary. */}
       <p aria-live="polite" aria-atomic="true"><SyntheticText>{session.current.writtenGrading === "QUEUED" ? "Written grading jobs are queued. Owner review is required before any final result."
         : session.current.writtenGrading === "EVALUATING" ? "Written grading checks are being evaluated. Owner review is required before any final result."
@@ -167,11 +168,11 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
       <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setSlotNavigation({ index, reveal: true })}>Slot {item.position}: {skillLabel(item.competency)} · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
     </li>)}</ol></nav><progress max={6} value={completed} aria-label="Generalist Qualification Exam slots with all required fields completed" />
     {slot && draft && <section aria-labelledby={`slot-${slot.position}-heading`} className="exam-slot">
-      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · {skillLabel(slot.competency)}</h2><h3><SyntheticText rebrand disclosedAbove>{slot.title}</SyntheticText></h3>
+      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · {skillLabel(slot.competency)}</h2><h3><SyntheticText rebrand disclosedAbove>{headingTitle(slot.title)}</SyntheticText></h3>
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
-      <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task prompt" kind="task"><p><SyntheticText rebrand disclosedAbove>{slot.prompt}</SyntheticText></p></WorkspaceSection>
+      <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task Prompt" kind="task"><p><SyntheticText rebrand disclosedAbove>{slot.prompt}</SyntheticText></p></WorkspaceSection>
       <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={
-        <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied verification evidence" kind="evidence">
+        <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied Verification Evidence" kind="evidence">
           <VerificationEvidence sources={slot.evidence} />
           <ResearchDrawer disclosedAbove attemptId={session.current.id} />
         </WorkspaceSection>
@@ -208,11 +209,11 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
     <details className="reference-panel scratchpad"><summary>Temporary research scratchpad · not saved</summary><p id="capstone-notes-notice">Ordinary notes are permitted. These notes stay in page memory, are excluded from autosave and final submission, and clear on reload. Use only synthetic task information. Follow the Independent-Work Policy; no external generative AI assistance.</p>
       <label htmlFor="capstone-notes">Research scratchpad</label><textarea id="capstone-notes" rows={5} maxLength={12000} value={notes} aria-describedby="capstone-notes-notice" onChange={(event) => setNotes(event.target.value)} />
       <button type="button" className="text-button" onClick={() => setNotes("")}>Clear research notes</button></details>
-    <section className="learning-section" aria-labelledby="submission-heading"><h2 id="submission-heading">Final submission</h2><p>All six structured evaluations and the three designated justifications are required. Final submission freezes the saved responses permanently.</p>
+    <section className="learning-section" aria-labelledby="submission-heading"><h2 id="submission-heading">Final Submission</h2><p>All six structured evaluations and the three designated justifications are required. Final submission freezes the saved responses permanently.</p>
       {!confirming ? <><button type="button" className="primary-button" disabled={disabled || session.blocked !== null} aria-describedby="exam-review-caption" onClick={() => { void prepareSubmission(); }}><SyntheticText>{preparing ? "Saving before review…" : "Review final submission"}</SyntheticText></button>
         <p id="exam-review-caption" className="field-hint control-caption">Check that all required responses are present before confirming.</p>
       </> : <section className="readiness-card" aria-labelledby="confirmation-heading">
-        <h3 id="confirmation-heading" ref={confirmationHeading} tabIndex={-1}>Confirm final submission</h3><p>All six slots are saved. You cannot edit or resubmit different responses after confirming.</p>
+        <h3 id="confirmation-heading" ref={confirmationHeading} tabIndex={-1}>Confirm Final Submission</h3><p>All six slots are saved. You cannot edit or resubmit different responses after confirming.</p>
         <label className="radio-choice"><input type="checkbox" checked={confirmed} disabled={submitting} onChange={(event) => setConfirmed(event.target.checked)} /><span>I confirm this is my final submission and understand that my responses will be locked.</span></label>
         <button className="primary-button" type="button" disabled={!confirmed || submitting || remaining === 0 || session.blocked !== null || session.clockError} aria-describedby="exam-submit-caption" onClick={() => { void finalSubmit(); }}>Submit Qualification Exam</button>
         <p id="exam-submit-caption" className="field-hint control-caption">Lock all six responses for owner review.</p>

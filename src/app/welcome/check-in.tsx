@@ -27,7 +27,7 @@ export function WelcomeCheckIn({ userId, savedProgress }: { userId: string; save
       <a href="#welcome-levels-heading" className="inline-link">Choose a level directly</a>
     </nav>
     <section className="learning-section" aria-labelledby="welcome-questions-heading">
-      <h2 id="welcome-questions-heading">A little about your starting point</h2>
+      <h2 id="welcome-questions-heading">A Little About Your Starting Point</h2>
       <p>Answer any of these three questions, or leave them open. There are no wrong answers and no time limit.</p>
       {/* No answer-submission form: even without JavaScript these local selections cannot become a GET query or a server mutation. */}
       <div className="diagnostic-form welcome-check-in">
@@ -43,9 +43,9 @@ export function WelcomeCheckIn({ userId, savedProgress }: { userId: string; save
       </div>
     </section>
     {recommendation && <section className="welcome-recommendation learning-section" aria-labelledby="welcome-result-heading">
-      <h2 id="welcome-result-heading" ref={resultHeading} tabIndex={-1}>A starting point for you</h2>
+      <h2 id="welcome-result-heading" ref={resultHeading} tabIndex={-1}>A Starting Point for You</h2>
       <p role="status">Your starting suggestion is ready. Your learning level changes only when you choose one.</p>
-      <h3>{level?.title ?? "Choose any starting level"}</h3>
+      <h3>{level?.title ?? "Choose Any Starting Level"}</h3>
       <p>{recommendation.explanation}</p>
       {recommendation.answeredCount > 0 && recommendation.answeredCount < 3 && <p>You left some questions open. This is a gentle starting suggestion, not a judgment of your ability.</p>}
       <p>You can accept this suggestion or choose any other level below. Switch anytime; completed lessons stay saved.</p>
@@ -57,7 +57,7 @@ export function WelcomeCheckIn({ userId, savedProgress }: { userId: string; save
       <Link href={skipHref} className="inline-link">Skip this suggestion and choose any level</Link>
     </section>}
     <section className="learning-section" aria-labelledby="welcome-levels-heading">
-      <h2 id="welcome-levels-heading" tabIndex={-1}>Choose any learning level</h2>
+      <h2 id="welcome-levels-heading" tabIndex={-1}>Choose Any Learning Level</h2>
       <p>Every level is open, with or without this check-in. A suggestion is your choice to make.</p>
       <LevelChoices action={completeWelcomeCheckIn} suggested={recommendation?.suggestedLevel} fields={recommendationField} />
     </section>

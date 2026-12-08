@@ -31,7 +31,7 @@ test("public auth pages send baseline browser security headers", async ({ reques
 
 test("public sign-in semantics, keyboard controls, mobile reflow and WCAG checks", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome back." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome Back." })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("sign-in.png"), fullPage: true });
   await expect(page.getByRole("banner")).toContainText("Closed Alpha");
   await expect(page.getByRole("link", { name: "New here? Create a free learner account", exact: true })).toHaveAttribute("href", "/register");
@@ -86,9 +86,9 @@ test("the secondary registration link follows sign-in and reflows at 320px and 2
 });
 
 for (const [accountCode, destination, name, heading] of [
-  ["demo-marcus", "/dashboard", "Marcus Vance", "Your candidate dashboard"],
-  ["demo-elena", "/dashboard", "Elena Rostova", "Your candidate dashboard"],
-  ["admin-michael", "/admin", "Michael Anthony Sprague", "Admin reviewer console"],
+  ["demo-marcus", "/dashboard", "Marcus Vance", "Your Candidate Dashboard"],
+  ["demo-elena", "/dashboard", "Elena Rostova", "Your Candidate Dashboard"],
+  ["admin-michael", "/admin", "Michael Anthony Sprague", "Admin Reviewer Console"],
 ] as const) {
   test(`${accountCode} signs in, routes by role, and signs out`, async ({ page }) => {
     await signIn(page, accountCode);

@@ -1,5 +1,6 @@
 "use client";
 
+import { headingTitle } from "../../lib/heading-title";
 import { z } from "zod";
 import { capstoneDraftResponseSchema } from "../../lib/capstone-responses";
 import { AssessmentDraftStatus, useAssessmentSession, useQuizDraftPersistence } from "../components/assessment-draft";
@@ -64,7 +65,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
   const technical = scenario.track === "TECHNICAL_PREVIEW";
   const scenarioTitle = catalogHeading(scenario.title);
   const skillHeadings = scenario.competencies.map(({ code, title }) => technical ? skillLabel(code) : `${skillLabel(code)}: ${title}`);
-  const heading = `${skillHeadings.join(" / ")} — ${scenarioTitle}`;
+  const heading = `${skillHeadings.join(" / ")} — ${headingTitle(scenarioTitle)}`;
   const competencyCodes = scenario.competencies.map(({ code }) => code);
   const catalogPath = technical ? "/technical-preview" : "/practice";
   const controls = scenario.rubric.practice!;
@@ -164,9 +165,9 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
         {technical ? <TechnicalReference id="workspace-learning-reference" competencies={scenario.competencies} />
           : <EvaluationReference includeRubricGuide id="workspace-learning-reference" />}</>} />
     {/* Source-first DOM order applies at every breakpoint: task, evidence, outputs, then evaluation controls. */}
-    <WorkspaceSection headingId="task-heading" title="Task prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand disclosedAbove>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
+    <WorkspaceSection headingId="task-heading" title="Task Prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand disclosedAbove>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <EvaluationMaterials id="practice-materials" reference={
-      <WorkspaceSection headingId="evidence-heading" title="Supplied verification evidence" kind="evidence">
+      <WorkspaceSection headingId="evidence-heading" title="Supplied Verification Evidence" kind="evidence">
         <VerificationEvidence sources={scenario.evidence} />
         <ResearchDrawer disclosedAbove />
       </WorkspaceSection>
@@ -182,7 +183,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
       </div>
     <AssessmentDraftStatus status={local.status} loginHref={auth.loginHref} />
     {stale && <p role="status">The server draft changed while this tab was closed. Review your restored answers. <button type="button" className="secondary-button" onClick={() => { setConflictingRevision(null); edit(values, state.revision); }}>Continue with these answers</button> <button type="button" className="text-button" onClick={() => { setConflictingRevision(null); edit(state.values, state.revision); }}>Use server draft</button></p>}
-    {!showResults && <section className="learning-section" aria-labelledby="evaluation-heading"><h2 id="evaluation-heading">Your independent evaluation</h2>
+    {!showResults && <section className="learning-section" aria-labelledby="evaluation-heading"><h2 id="evaluation-heading">Your Independent Evaluation</h2>
       <form action={action} noValidate className="practice-evaluation-form" aria-busy={pending} onSubmit={(event) => {
         event.preventDefault();
         if (pending || stale) return;
@@ -241,14 +242,14 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
         : <ul>{scenario.competencies.map((item) => <li key={item.code}><Link className="inline-link" href={`/learn/${practiceLessonSlots[item.code]}`}>Review {skillLabel(item.code)}: {item.title}</Link></li>)}</ul>}
       </>}
       {!result?.feedback.rationale.needsRevision && !technical && next && <section className="learning-section" aria-labelledby="practice-next-heading">
-        <h3 id="practice-next-heading">What’s next</h3>
+        <h3 id="practice-next-heading">What’s Next</h3>
         {next.kind === "advance" && <p>You completed this level’s lessons and practice. Continue at the next level when you’re ready.</p>}
         {next.kind === "exam" && <p>You completed Advanced lessons and practice. Check your readiness for the timed exam.</p>}
         {practiceLevel && <p>Continue with your next unpracticed scenario in {practiceLevel}.</p>}
         <LevelContinuationAction continuation={next} practiceLabel="Next practice scenario" />
       </section>}
       {!result?.feedback.rationale.needsRevision && technical && state.nextTechnicalId && <section className="learning-section" aria-labelledby="technical-next-heading">
-        <h3 id="technical-next-heading">What’s next</h3>
+        <h3 id="technical-next-heading">What’s Next</h3>
         <Link href={`/technical-preview/${state.nextTechnicalId}`} className="primary-button button-link">Next unpracticed exercise</Link>
       </section>}
       {/* Reset uses the acknowledged revision; a stale/failed reset retains this locked result and its feedback. */}

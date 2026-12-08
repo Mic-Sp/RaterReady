@@ -37,13 +37,13 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await db.practiceDraft.deleteMany({ where: { candidateId, scenarioId: practice.id } });
 
     await signInCapstone(page, "demo-marcus");
-    const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam readiness" });
+    const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
     await expect(dashboard).toContainText("Form B (Retake)");
     await expect(dashboard).toContainText("Form A · Latest score: 84.00 / 100");
     await expectSyntheticLayoutInThemes(page, dashboard);
     await page.getByRole("link", { name: "View exam readiness", exact: true }).press("Enter");
     const start = page.getByRole("button", { name: "Start Qualification Exam", exact: true });
-    await expect(page.getByRole("heading", { name: "Practice once more to unlock Form B" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Practice Once More to Unlock Form B" })).toBeVisible();
     await expect(start).toBeDisabled();
 
     await page.goto(`/practice/${practice.id}`);
@@ -103,7 +103,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     const submit = page.getByRole("button", { name: "Submit Qualification Exam", exact: true });
     await expect(submit).toBeEnabled();
     await submit.press("Enter");
-    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam submitted — responses locked" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Submitted — Responses Locked" })).toBeVisible();
 
     const reviewer = await reviewerContext.newPage();
     await reviewer.goto("/login");
@@ -116,8 +116,8 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await expectSyntheticLayoutInThemes(reviewer, review);
     await review.press("Enter");
     await expect(reviewer.getByText(/Owner adjudication · Form B \(Retake\)/)).toBeVisible();
-    await expect(reviewer.getByRole("heading", { name: "Stage 1: Independent rubric evaluation" })).toBeVisible();
-    await expect(reviewer.getByRole("heading", { name: /^Judge [12] · slot/ })).toHaveCount(0);
+    await expect(reviewer.getByRole("heading", { name: "Stage 1: Independent Rubric Evaluation" })).toBeVisible();
+    await expect(reviewer.getByRole("heading", { name: /^Judge [12] · Slot/ })).toHaveCount(0);
   } finally {
     await reviewerContext.close();
     if (candidateId) {

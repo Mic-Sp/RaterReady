@@ -131,7 +131,7 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     await expect(card).not.toHaveCSS("box-shadow", rest.shadow);
     await checkAccessibility(page, `/practice (${theme})`);
     await page.goto("/dashboard");
-    const curriculum = page.getByRole("region", { name: "Six-module curriculum" });
+    const curriculum = page.getByRole("region", { name: "Six-Module Curriculum" });
     await expect(curriculum).toHaveCSS("background-color", shellFill);
     await expect(curriculum.getByRole("article").first()).toHaveCSS("background-color", cardFill);
   }
@@ -149,7 +149,7 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
   await page.goto("/learn");
   await page.setViewportSize({ width: 320, height: 740 });
   await feedback.click();
-  await expect(page.getByRole("dialog", { name: "Send feedback" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Send Feedback" })).toBeVisible();
   await checkAccessibility(page, "Feedback dialog at 320px");
   await page.keyboard.press("Escape");
   await expect(feedback).toBeFocused();

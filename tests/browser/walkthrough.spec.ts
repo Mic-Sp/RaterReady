@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expect, test, type Page } from "./test";
 
-const stages = ["Learn the evaluation method", "Practice with feedback", "85%+ Qualification Exam", "Owner-reviewed credential and opportunities"];
+const stages = ["Learn the Evaluation Method", "Practice with Feedback", "85%+ Qualification Exam", "Owner-Reviewed Credential and Opportunities"];
 
 /** Compare the trigger against the existing header layout at the current width and text size. */
 async function checkHeaderHeight(page: Page) {
@@ -27,7 +27,7 @@ test("public visitors can open, skip through and replay the workflow without nav
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
   const trigger = page.getByRole("button", { name: "How it works", exact: true });
-  const dialog = page.getByRole("dialog", { name: "How RaterReady works" });
+  const dialog = page.getByRole("dialog", { name: "How RaterReady Works" });
   await expect(trigger.getByText("How it works")).toBeVisible();
   const height = await checkHeaderHeight(page);
   await expect(dialog).toBeHidden();
@@ -67,7 +67,7 @@ test("walkthrough contains keyboard focus and preserves the learner’s workspac
     const draft = "DEMO - SYNTHETIC: My evaluation is still in progress.";
     await notes.fill(draft);
     const trigger = page.getByRole("button", { name: "How it works", exact: true });
-    const dialog = page.getByRole("dialog", { name: "How RaterReady works" });
+    const dialog = page.getByRole("dialog", { name: "How RaterReady Works" });
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

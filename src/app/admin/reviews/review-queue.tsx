@@ -11,7 +11,7 @@ export function ReviewQueue({ rows, pending, total }: {
 }) {
   const headingId = pending ? "pending-heading" : "history-heading";
   return <section id={pending ? "pending-queue" : "review-history"} className="learning-section" aria-labelledby={headingId} tabIndex={-1}>
-    <h2 id={headingId}>{pending ? "Pending review queue" : "Finalized review history"}</h2>
+    <h2 id={headingId}>{pending ? "Pending Review Queue" : "Finalized Review History"}</h2>
     {rows.length > 0 && <p>Showing {rows.length} of {total} {pending ? "pending" : "finalized"} reviews.</p>}
     {pending && <p>Save your independent rubric scores to see more about why a submission needs review.</p>}
     {rows.length === 0 ? <p>{pending ? "No submitted Generalist Qualification Exam attempts are awaiting owner review." : "No reviews have been finalized yet."}</p> :

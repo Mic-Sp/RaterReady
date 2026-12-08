@@ -90,7 +90,7 @@ export function PasswordSettingsForm({ hasPassword }: { hasPassword: boolean }) 
 export function OtherSessionsForm() {
   const [state, submit, pending] = useActionState(signOutOtherSessions, initial, "/account");
   return <form action={submit} aria-labelledby="other-sessions-heading" aria-busy={pending}>
-    <h3 id="other-sessions-heading">Session security</h3>
+    <h3 id="other-sessions-heading">Session Security</h3>
     <p>Sign out other browsers and devices. This browser stays signed in.</p>
     <button className="secondary-button" type="submit" disabled={pending}>Sign out of other sessions</button>
     <SettingsMessage state={state} />

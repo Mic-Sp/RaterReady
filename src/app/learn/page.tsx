@@ -1,3 +1,4 @@
+import { headingTitle } from "../../lib/heading-title";
 import { IconHeading } from "../components/icon-badge";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -13,7 +14,7 @@ import { FoundationsNudge } from "../components/foundations-nudge";
 import { WorkflowLabNotice } from "../components/workflow-lab-promotion";
 import { getFoundationsRecommendation } from "../../server/learning/foundations-nudge";
 
-export const metadata: Metadata = { title: "Browse curriculum | RaterReady" };
+export const metadata: Metadata = { title: "Browse Curriculum | RaterReady" };
 
 /** Guarded curriculum catalog; browsing any level leaves selected placement and all completions untouched. */
 export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
@@ -29,13 +30,13 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
     ? await getFoundationsRecommendation(prisma, user.id).catch(() => undefined)
     : undefined;
   return <section className="page-card learning-page learn-catalog" aria-labelledby="curriculum-title">
-    <p className="eyebrow">RaterReady curriculum</p><IconHeading id="curriculum-title" icon="book">{title} lessons</IconHeading>
+    <p className="eyebrow">RaterReady curriculum</p><IconHeading id="curriculum-title" icon="book">{title} Lessons</IconHeading>
     <p className="page-intro">Read in order or open any lesson. Browsing another level keeps your selected level unchanged.</p>
     <WorkflowLabNotice userId={user.id} recommended={profile.workflowLabRecommended} savedProgress={profile.workflowLabProgress} placement="learn" />
     <nav aria-label="Curriculum levels"><ul className="curriculum-levels" role="list">{learningLevels.map((item) => <li key={item.code}><Link href={`/learn?level=${item.code}`} aria-current={level.data === item.code ? "page" : undefined}>{item.title}</Link></li>)}</ul></nav>
     {recommendation && <FoundationsNudge userId={user.id} recommendation={recommendation} />}
     <ol className="curriculum-list learning-card-grid" role="list">{lessons.map((lesson, index) => <li key={lesson.competency}>
-      <LearningCard headingId={`lesson-${lesson.competency}`} title={lesson.title} href={`/learn/${lesson.competency}?level=${level.data}`} action={`Read lesson ${index + 1}`}
+      <LearningCard headingId={`lesson-${lesson.competency}`} title={headingTitle(lesson.title)} href={`/learn/${lesson.competency}?level=${level.data}`} action={`Read lesson ${index + 1}`}
         metadata={<><span>Lesson {index + 1}</span><ReadingStatus complete={completed.has(lesson.competency)} />
           {index === 0 && completed.size === 0 && <span className="competency-tag">Start here</span>}</>}
         summary={<p>{lesson.summary}</p>} />

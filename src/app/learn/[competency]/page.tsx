@@ -9,7 +9,7 @@ import { LearningActivity } from "../../components/learning-activity";
 import { FoundationsNudge } from "../../components/foundations-nudge";
 import { getFoundationsRecommendation } from "../../../server/learning/foundations-nudge";
 
-export const metadata: Metadata = { title: "Generalist curriculum lesson | RaterReady" };
+export const metadata: Metadata = { title: "Generalist Curriculum Lesson | RaterReady" };
 
 /** Candidate-only instruction, freely viewable at any level; no Scenario keys or assessment state are loaded. */
 export default async function LessonPage({ params, searchParams }: { params: Promise<{ competency: string }>; searchParams: Promise<{ level?: string }> }) {

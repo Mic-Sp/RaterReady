@@ -14,10 +14,10 @@ export function CandidateAppeals({ attemptId, appeals }: { attemptId: string; ap
   const error = useRef<HTMLDivElement>(null);
   useEffect(() => { if (state.error) error.current?.focus(); }, [state]);
   const open = appeals.find((a) => a.status === "OPEN");
-  return <section className="learning-section" aria-labelledby="grading-appeal-heading"><h2 id="grading-appeal-heading">Grading appeals</h2>
+  return <section className="learning-section" aria-labelledby="grading-appeal-heading"><h2 id="grading-appeal-heading">Grading Appeals</h2>
     <p><SyntheticText>{appealTurnaroundNotice}</SyntheticText></p><p>Explain the grading concern using rubric or evidence details. Do not include sensitive personal history. Your result remains finalized during review.</p>
     {appeals.map((appeal) => <section className="credential-card" aria-labelledby={`appeal-${appeal.reference}`} key={appeal.reference}>
-      <h3 id={`appeal-${appeal.reference}`}>Appeal reference: <SyntheticText>{appeal.reference}</SyntheticText></h3><p>Status: <SyntheticText>{appeal.status === "OPEN" ? "Open — awaiting owner review" : "Resolved"}</SyntheticText></p>
+      <h3 id={`appeal-${appeal.reference}`}>Appeal Reference: <SyntheticText>{appeal.reference}</SyntheticText></h3><p>Status: <SyntheticText>{appeal.status === "OPEN" ? "Open — awaiting owner review" : "Resolved"}</SyntheticText></p>
       <p>Grading concern: <SyntheticText>{appealReasonLabels[appeal.reason as keyof typeof appealReasonLabels]}</SyntheticText></p><p>Evidence note: <SyntheticText disclosedAbove>{appeal.evidenceNote}</SyntheticText></p>
       <p>Submitted: <time dateTime={appeal.submittedAt}><SyntheticText>{reviewTimestamp(appeal.submittedAt)}</SyntheticText></time></p>
       {appeal.status === "RESOLVED" && <><p>Disposition: <SyntheticText>{appeal.disposition === "UPHELD" ? "Grade upheld" : "Score adjusted"}</SyntheticText></p>
