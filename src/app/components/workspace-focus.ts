@@ -14,7 +14,8 @@ export function preserveChoicePointerFocus(event: MouseEvent<HTMLElement>) {
 /** Reveal page focus with one correction that accounts for both sticky surfaces. */
 export function revealPageFocus(target: HTMLElement) {
   const main = target.closest("#main-content");
-  if (!main || target.closest("dialog[open]")) return;
+  // The fixed practice notice has its own viewport offset.
+  if (!main || target.closest("dialog[open], .foundations-nudge-floating")) return;
   const header = document.querySelector('.site-header[data-sticky="true"]');
   let top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
   const toolbar = main.querySelector<HTMLElement>(".workspace-status-bar");

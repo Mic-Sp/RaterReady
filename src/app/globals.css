@@ -935,7 +935,42 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .lesson-action-bar form, .lesson-action-bar .button-link { margin: 0; }
 .lesson-action-bar form { max-width: 100%; }
 .lesson-action-bar .button-link, .lesson-practice-card .button-link { width: fit-content; max-width: 100%; }
-.foundations-nudge { margin-block: 1rem; }
+.foundations-nudge {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .75rem;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--accent);
+  border-inline-start-width: .25rem;
+  border-radius: var(--radius-card);
+  background: var(--surface-indigo);
+  color: var(--ink);
+}
+.foundations-nudge > .icon-badge { inline-size: 1.75rem; block-size: 1.75rem; }
+.foundations-nudge-floating {
+  --foundations-nudge-top: calc(max(var(--site-visible-header-bottom, 0px), env(safe-area-inset-top)) + 1rem);
+  position: fixed;
+  inset-block-start: var(--foundations-nudge-top);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 50;
+  inline-size: min(32rem, calc(100% - 2rem));
+  /* Reserve room for the feedback control even when the notice wraps or needs scrolling. */
+  max-block-size: calc(100dvh - var(--foundations-nudge-top) - max(5rem, env(safe-area-inset-bottom) + 4rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  box-shadow: var(--shadow-md);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .foundations-nudge-floating { animation: foundations-nudge-enter 240ms ease-out both; }
+  @keyframes foundations-nudge-enter {
+    from { opacity: 0; transform: translateY(-1rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
 .lesson-practice-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-muted); }
 .lesson-practice-card ul { margin-top: .65rem; }
 .lesson-footer nav a { text-decoration: underline; text-underline-offset: .2rem; }

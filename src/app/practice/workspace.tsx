@@ -123,7 +123,8 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
         }
         setSavedValues(result.values);
       }
-      setState(result);
+      // Keep the notice open while the learner revises or starts another attempt on this page.
+      setState({ ...result, foundationsRecommendation: result.foundationsRecommendation ?? state.foundationsRecommendation });
     } catch (error) {
       await auth.recover(error);
       setState({ ...state, sequence: state.sequence + 1, error: "The server could not confirm your request. Your entries are still here." });
@@ -226,9 +227,12 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
       </form>
       <PracticeScratchpad />
     </section>}
-    {showResults && <section className="learning-section feedback-card" aria-labelledby="practice-feedback-heading">
-      <h2 id="practice-feedback-heading" ref={feedbackHeading} tabIndex={-1}>Results &amp; Feedback</h2>
-      {state.foundationsRecommendation && <FoundationsNudge userId={userId} recommendation={state.foundationsRecommendation} />}
+    {(showResults || state.foundationsRecommendation) && <section className={showResults ? "learning-section feedback-card" : undefined}
+      aria-labelledby={showResults ? "practice-feedback-heading" : undefined}>
+      {showResults && <h2 id="practice-feedback-heading" ref={feedbackHeading} tabIndex={-1}>Results &amp; Feedback</h2>}
+      {state.foundationsRecommendation && <FoundationsNudge userId={userId} recommendation={state.foundationsRecommendation}
+        floating onDismiss={() => focusEvaluationFeedback(feedbackHeading.current ?? document.getElementById("written-justification"))} />}
+      {showResults && <>
       <p>{result?.feedback.rationale.needsRevision ? "Your justification needs revision. Reopen your draft to finish this skill check." : "Your submitted evaluation is locked. Start a new attempt for a clean set of inputs and unlimited practice."}</p>
       {result && <>
       <PracticeResultDetails result={result} criteria={controls.criteria} writtenJustification={state.values.writtenJustification} />
@@ -260,6 +264,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
         </>}
         <button type="submit" name="intent" value="reset" className="secondary-button" disabled={pending}><SyntheticText>{pending ? "Preparing new attempt…" : "Start new attempt"}</SyntheticText></button>
       </form>
+      </>}
     </section>}
     <Link href={catalogPath} className="inline-link"><SyntheticText>{technical ? "Browse Technical Preview exercises" : "Browse practice scenarios"}</SyntheticText></Link><Link href="/dashboard" className="inline-link">Return to dashboard</Link>
   </article>;

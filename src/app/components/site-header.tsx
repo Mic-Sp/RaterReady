@@ -10,16 +10,29 @@ export function SiteHeader({ children }: { children: ReactNode }) {
   useEffect(() => {
     const element = header.current!;
     const root = document.documentElement;
+    let visibleBottom = -1;
+    const setVisibleBottom = (bottom: number) => {
+      const next = Math.max(0, Math.ceil(bottom));
+      if (next === visibleBottom) return;
+      visibleBottom = next;
+      root.style.setProperty("--site-visible-header-bottom", `${next}px`);
+    };
     const measure = () => {
-      const height = Math.ceil(element.getBoundingClientRect().height);
+      const bounds = element.getBoundingClientRect();
+      const height = Math.ceil(bounds.height);
       const sticky = height <= window.innerHeight * .4;
       element.dataset.sticky = String(sticky);
       root.style.setProperty("--site-sticky-height", sticky ? `${height}px` : "0px");
+      setVisibleBottom(sticky ? height : bounds.bottom);
+    };
+    const measureScrollingHeader = () => {
+      if (element.dataset.sticky === "false") setVisibleBottom(element.getBoundingClientRect().bottom);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     measure();
     window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measureScrollingHeader, { passive: true });
 
     let keyboardFocus = false;
     const fromKeyboard = () => { keyboardFocus = true; };
@@ -39,12 +52,14 @@ export function SiteHeader({ children }: { children: ReactNode }) {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measureScrollingHeader);
       document.removeEventListener("keydown", fromKeyboard, true);
       document.removeEventListener("pointerdown", clearKeyboardFocus, true);
       window.removeEventListener("blur", clearKeyboardFocus);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       document.removeEventListener("focusin", revealFocus);
       root.style.removeProperty("--site-sticky-height");
+      root.style.removeProperty("--site-visible-header-bottom");
     };
   }, []);
 
