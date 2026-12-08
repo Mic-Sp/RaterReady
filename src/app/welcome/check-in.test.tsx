@@ -5,15 +5,17 @@ import { WelcomeCheckIn } from "./check-in";
 import WelcomePage from "./page";
 import OnboardingPage from "../onboarding/page";
 
-const mocks = vi.hoisted(() => ({ guard: vi.fn(), snapshot: vi.fn(), chooseLevel: vi.fn(), beginSkillsCheck: vi.fn(), skipSkillsCheck: vi.fn() }));
+const mocks = vi.hoisted(() => ({ guard: vi.fn(), snapshot: vi.fn(), redirect: vi.fn(), chooseLevel: vi.fn(), completeWelcomeCheckIn: vi.fn(), beginSkillsCheck: vi.fn(), skipSkillsCheck: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../server/auth/page-access", () => ({ requirePageRole: mocks.guard }));
 vi.mock("../../lib/prisma", () => ({ prisma: "TEST_DB" }));
 vi.mock("../../server/learning/service", () => ({ getLearningSnapshot: mocks.snapshot }));
 vi.mock("../learning/actions", () => mocks);
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 beforeEach(() => {
   vi.resetAllMocks(); mocks.guard.mockResolvedValue({ id: "guarded-learner" });
   mocks.snapshot.mockResolvedValue({ onboardingCompletedAt: null, selectedLevel: "FOUNDATIONS", diagnosticStatus: "NOT_STARTED" });
+  mocks.redirect.mockImplementation((path: string) => { throw new Error(`REDIRECT:${path}`); });
 });
 afterEach(cleanup);
 
@@ -49,23 +51,30 @@ describe("welcome check-in boundaries and semantics", () => {
     expect(new FormData(form).get("level")).toBe(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"][index]);
     expect([...new FormData(form).keys()]).toEqual(["level"]);
     expect(screen.getAllByRole("button", { name: /^Choose (Foundations|Intermediate Practice|Advanced Calibration)$/ })).toHaveLength(3);
-    expect(mocks.chooseLevel).not.toHaveBeenCalled();
+    expect(mocks.completeWelcomeCheckIn).not.toHaveBeenCalled();
     expect(mocks.beginSkillsCheck).not.toHaveBeenCalled();
   });
 
-  it("allows blank/partial check-ins, hides stale advice on editing and never changes a previously selected level", () => {
-    render(<WelcomeCheckIn selected="ADVANCED" />);
+  it("allows blank or partial check-ins and clears stale advice on editing", () => {
+    render(<WelcomeCheckIn />);
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     expect(screen.getByText("Choose any starting level")).toBeDefined();
     expect(screen.queryByRole("button", { name: /^Start with/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Skip the check-in and return to dashboard" }).getAttribute("href")).toBe("/dashboard");
+    expect(screen.getByRole("link", { name: "Skip the check-in and choose any level" }).getAttribute("href")).toBe("/onboarding#direct-path-heading");
     fireEvent.click(screen.getAllByRole("radio")[0]);
     expect(screen.queryByRole("region", { name: "A starting point for you" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     expect(screen.getByText("You left some questions open.", { exact: false })).toBeDefined();
     expect(screen.getByRole("link", { name: "Try the Workflow Skills Lab" }).getAttribute("href")).toBe("/workflow-lab");
-    expect(within(screen.getByRole("region", { name: "Advanced Calibration" })).getByText("Current level")).toBeDefined();
-    expect(mocks.chooseLevel).not.toHaveBeenCalled();
+    expect(mocks.completeWelcomeCheckIn).not.toHaveBeenCalled();
+  });
+
+  it("redirects an onboarded learner to the dashboard and hides the welcome entry on onboarding", async () => {
+    mocks.snapshot.mockResolvedValue({ onboardingCompletedAt: new Date(), selectedLevel: "INTERMEDIATE" });
+    await expect(WelcomePage()).rejects.toThrow("REDIRECT:/dashboard");
+    render(await OnboardingPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("link", { name: "Try the welcome check-in" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Take the optional skills check" })).toBeDefined();
   });
 
   it("keeps welcome entry, direct choices and the separate skills diagnostic available on onboarding", async () => {

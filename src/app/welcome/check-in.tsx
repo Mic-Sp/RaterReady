@@ -2,25 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { LearningLevel } from "@prisma/client";
 import { recommendWelcomeStartingLevel, welcomeQuestions, type WelcomeAnswers } from "../../lib/welcome-check-in";
 import { learningLevels } from "../../lib/learning-content";
 import { LevelChoices } from "../components/level-choices";
-import { chooseLevel } from "../learning/actions";
+import { completeWelcomeCheckIn } from "../learning/actions";
 
 /** Optional local self-report: named fieldsets, a focused result heading and unchanged DOM order support keyboard/mobile use. Only an explicit level choice invokes persistence. */
-export function WelcomeCheckIn({ selected }: { selected?: LearningLevel }) {
+export function WelcomeCheckIn() {
   const [answers, setAnswers] = useState<WelcomeAnswers>({});
   const [recommendation, setRecommendation] = useState<ReturnType<typeof recommendWelcomeStartingLevel> | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (recommendation) resultHeading.current?.focus(); }, [recommendation]);
   const level = learningLevels.find((item) => item.code === recommendation?.suggestedLevel);
-  const skipHref = selected ? "/dashboard" : "/onboarding#direct-path-heading";
+  const skipHref = "/onboarding#direct-path-heading";
 
   return <>
     {/* Skipping and choosing directly never submit answers or change a previously chosen level. */}
     <nav className="welcome-actions" aria-label="Choose your starting route">
-      <Link href={skipHref} className="inline-link">Skip the check-in{selected ? " and return to dashboard" : " and choose any level"}</Link>
+      <Link href={skipHref} className="inline-link">Skip the check-in and choose any level</Link>
       <a href="#welcome-levels-heading" className="inline-link">Choose a level directly</a>
     </nav>
     <section className="learning-section" aria-labelledby="welcome-questions-heading">
@@ -50,15 +49,15 @@ export function WelcomeCheckIn({ selected }: { selected?: LearningLevel }) {
         <p>Want a little practice with windows, tabs or shortcuts? The optional Workflow Skills Lab lets you try them at your own pace. It is never required.</p>
         <Link href="/workflow-lab" className="inline-link">Try the Workflow Skills Lab</Link>
       </aside>}
-      {level && <form action={chooseLevel}><input type="hidden" name="level" value={level.code} />
+      {level && <form action={completeWelcomeCheckIn}><input type="hidden" name="level" value={level.code} />
         <button type="submit" className="primary-button">Start with {level.title}</button>
       </form>}
-      <Link href={skipHref} className="inline-link">Skip this suggestion{selected ? " and return to dashboard" : " and choose any level"}</Link>
+      <Link href={skipHref} className="inline-link">Skip this suggestion and choose any level</Link>
     </section>}
     <section className="learning-section" aria-labelledby="welcome-levels-heading">
       <h2 id="welcome-levels-heading" tabIndex={-1}>Choose any learning level</h2>
       <p>Every level is open, with or without this check-in. A suggestion is your choice to make.</p>
-      <LevelChoices selected={selected} suggested={recommendation?.suggestedLevel} />
+      <LevelChoices action={completeWelcomeCheckIn} suggested={recommendation?.suggestedLevel} />
     </section>
   </>;
 }

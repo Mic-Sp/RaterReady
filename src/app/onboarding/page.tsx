@@ -20,15 +20,15 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   return <section className="page-card learning-page" aria-labelledby="welcome-heading">
     <p className="eyebrow">Generalist learning · your starting point</p>
     <h1 id="welcome-heading">Welcome to RaterReady!</h1>
-    <p className="page-intro">New to AI? You belong here. It’s okay if these ideas are unfamiliar. {completed ? "Choose a gentle check-in or pick any level directly." : "Choose a gentle check-in, try the Optional Skills Check or pick any level directly."} You can switch anytime; completed lessons stay saved.</p>
+    <p className="page-intro">New to AI? You belong here. Choose any learning level below. You can switch anytime and keep your completed lessons.</p>
     {notice === "diagnostic-skipped" && <p role="status" className="success-note">Skills check skipped. Choose any learning level below.</p>}
     {notice === "invalid-level" && <p role="status" className="form-error">Choose one of the three learning levels below.</p>}
-    <section className="learning-section welcome-entry" aria-labelledby="welcome-check-in-heading">
+    {!profile.onboardingCompletedAt && <section className="learning-section welcome-entry" aria-labelledby="welcome-check-in-heading">
       <h2 id="welcome-check-in-heading">Welcome &amp; starting-level check-in</h2>
       <p>Three optional questions about what feels familiar: AI tools, comparing answers and everyday computer tasks. There are no wrong answers, no time limit and no required starting level.</p>
       <Link href="/welcome" className="primary-button button-link">Try the welcome check-in</Link>
-      <p className="field-hint">Untimed and non-certifying. Skip it whenever you like, or revisit it here or from your dashboard.</p>
-    </section>
+      <p className="field-hint">Untimed and non-certifying. You can skip it and choose any starting level.</p>
+    </section>}
     <section className="learning-section" aria-labelledby="optional-check-heading">
       <h2 id="optional-check-heading">Optional skills diagnostic</h2>
       {completed ? <CompletedSkillsCheck suggestedLevel={completed.suggestedLevel} /> : <>

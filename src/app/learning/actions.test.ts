@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { chooseLevel, beginSkillsCheck, skipSkillsCheck, markLessonComplete } from "./actions";
+import { chooseLevel, completeWelcomeCheckIn, beginSkillsCheck, skipSkillsCheck, markLessonComplete } from "./actions";
 import { submitDiagnostic } from "../diagnostic/actions";
 
 const mocks = vi.hoisted(() => ({ requireCandidate: vi.fn(), getLevelContinuation: vi.fn(), selectLearningLevel: vi.fn(), startDiagnostic: vi.fn(), skipDiagnostic: vi.fn(), completeLesson: vi.fn(), getCurriculumLessons: vi.fn(), saveDiagnostic: vi.fn(), redirect: vi.fn(), revalidatePath: vi.fn() }));
@@ -24,14 +24,22 @@ describe("candidate learning Server Action boundaries", () => {
     form.set("candidateId", "another-user");
     form.set("suggestedLevel", "FOUNDATIONS");
     await expect(chooseLevel(form)).rejects.toThrow("REDIRECT:/dashboard");
-    expect(mocks.selectLearningLevel).toHaveBeenCalledWith("TEST_DB", "authenticated-candidate", "ADVANCED");
+    expect(mocks.selectLearningLevel).toHaveBeenCalledWith("TEST_DB", "authenticated-candidate", "ADVANCED", { firstChoiceOnly: false });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/welcome");
   });
 
   it("rejects an invalid level from a welcome choice before writing a profile", async () => {
     const form = new FormData(); form.set("level", "EXPERT");
-    await expect(chooseLevel(form)).rejects.toThrow("REDIRECT:/onboarding?notice=invalid-level");
+    await expect(completeWelcomeCheckIn(form)).rejects.toThrow("REDIRECT:/onboarding?notice=invalid-level");
     expect(mocks.selectLearningLevel).not.toHaveBeenCalled();
+  });
+
+  it("redirects a stale welcome form to the dashboard without reopening placement", async () => {
+    const form = new FormData(); form.set("level", "ADVANCED");
+    mocks.selectLearningLevel.mockResolvedValueOnce(null);
+    await expect(completeWelcomeCheckIn(form)).rejects.toThrow("REDIRECT:/dashboard");
+    expect(mocks.selectLearningLevel).toHaveBeenCalledWith("TEST_DB", "authenticated-candidate", "ADVANCED", { firstChoiceOnly: true });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("allows skipping before answering anything without requesting an explanation", async () => {
@@ -50,7 +58,7 @@ describe("candidate learning Server Action boundaries", () => {
 
   it("enforces candidate authorization before every mutation", async () => {
     mocks.requireCandidate.mockRejectedValue(new Error("Forbidden"));
-    for (const action of [() => chooseLevel(new FormData()), beginSkillsCheck, skipSkillsCheck, () => markLessonComplete(new FormData()), () => submitDiagnostic(new FormData())]) {
+    for (const action of [() => chooseLevel(new FormData()), () => completeWelcomeCheckIn(new FormData()), beginSkillsCheck, skipSkillsCheck, () => markLessonComplete(new FormData()), () => submitDiagnostic(new FormData())]) {
       await expect(action()).rejects.toThrow("Forbidden");
     }
     expect(mocks.selectLearningLevel).not.toHaveBeenCalled();

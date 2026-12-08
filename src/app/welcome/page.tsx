@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
 import { getLearningSnapshot } from "../../server/learning/service";
@@ -11,16 +12,17 @@ import { CompletedSkillsCheck } from "../diagnostic/completed-skills-check";
 
 export const metadata: Metadata = { title: "Welcome & starting-level check-in | RaterReady" };
 
-/** Candidate-only welcome/revisit route. A GET never records answers, changes placement or requires prior onboarding. */
+/** Offer the optional check-in until the learner saves their first level. */
 export default async function WelcomePage() {
   const user = await requirePageRole("CANDIDATE");
   const profile = await getLearningSnapshot(prisma, user.id);
+  if (profile.onboardingCompletedAt) redirect("/dashboard");
   return <section className="page-card learning-page welcome-page" aria-labelledby="welcome-heading">
     <p className="eyebrow">{user.isSyntheticFixture ? <DemoBadge /> : <span className="role-badge">Closed Alpha</span>} · Your starting point</p>
     <h1 id="welcome-heading">Welcome to RaterReady!</h1>
     <p className="page-intro">It’s completely okay if some of these terms are new to you. There are no wrong answers here. We’re getting a quick sense of your starting point so we can suggest a comfortable place to begin.</p>
-    <p>This is a friendly check-in about what feels familiar, not a test. You can skip it at any point, choose any level and revisit whenever you like.</p>
-    <WelcomeCheckIn selected={profile.onboardingCompletedAt ? profile.selectedLevel : undefined} />
+    <p>This friendly check-in asks what feels familiar. You can skip it at any point and choose any level.</p>
+    <WelcomeCheckIn />
     <section className="learning-section" aria-labelledby="welcome-skills-heading">
       <h2 id="welcome-skills-heading">Optional Skills Check</h2>
       {profile.diagnostic?.status === "COMPLETED" ? <CompletedSkillsCheck suggestedLevel={profile.diagnostic.suggestedLevel} /> : <>

@@ -238,14 +238,13 @@ for (const [correctCount, expectedLevel] of [
         await expect(options).toContainText("Completed");
         await expect(options.getByRole("button")).toHaveCount(0);
         await page.getByRole("button", { name: `Choose ${expectedLevel}`, exact: true }).click();
-        const dashboard = page.getByRole("region", { name: "Optional skills diagnostic" });
-        await expect(dashboard).toContainText(`Suggested starting level is ${expectedLevel}`);
-        await expect(dashboard.getByRole("button")).toHaveCount(0);
+        const placement = page.getByRole("region", { name: "Change your learning level" });
+        await expect(placement).toContainText(`Diagnostic suggestion · ${expectedLevel}`);
+        await expect(placement.getByRole("link")).toHaveCount(0);
+        await expect(page.getByRole("region", { name: "Optional skills diagnostic" })).toHaveCount(0);
         await expect(page.getByRole("region", { name: "What’s next" }).getByRole("link")).toHaveAttribute("href", /\/learn/);
-        await page.getByRole("link", { name: "Revisit the welcome check-in" }).click();
-        const welcome = page.getByRole("region", { name: "Optional Skills Check" });
-        await expect(welcome).toContainText("Completed");
-        await expect(welcome.getByRole("button")).toHaveCount(0);
+        await page.goto("/welcome");
+        await expect(page).toHaveURL("/dashboard");
       }
 
       if (correctCount === 6) {

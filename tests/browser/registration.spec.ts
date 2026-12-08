@@ -103,10 +103,10 @@ test("eight-character password registration, versioned consent and unverified le
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL("/login");
-    // A matching password can establish a session without sending another email.
+    // A matching password resumes the onboarded learner at the dashboard.
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
-    await expect(page).toHaveURL("/welcome");
+    await expect(page).toHaveURL("/dashboard");
     expect(await db.auditEvent.count({ where: { targetId: user.id, action: "AUTH_EMAIL_DISPATCHED" } })).toBe(1);
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).onboardingCompletedAt).not.toBeNull();
   } finally { await disableFixture(db, email); await db.$disconnect(); }

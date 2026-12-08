@@ -926,6 +926,25 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(afterSkip.diagnostic).toEqual(finished.diagnostic);
   });
 
+  it("accepts only one concurrent welcome choice and preserves onboarding on later level changes", async () => {
+    const candidate = await prisma.user.create({ data: {
+      accountCode: `welcome-completion-${randomUUID()}`, name: "DEMO - SYNTHETIC welcome learner", role: "CANDIDATE",
+      isSyntheticFixture: true, demoLabel: "DEMO - SYNTHETIC", candidateProfile: { create: {} },
+    } });
+    capstoneCandidateIds.push(candidate.id);
+    const choices = await Promise.all(["FOUNDATIONS", "INTERMEDIATE"].map(level =>
+      selectLearningLevel(prisma, candidate.id, level, { firstChoiceOnly: true })));
+    const accepted = choices.filter(result => result !== null);
+    expect(accepted).toHaveLength(1);
+    const saved = accepted[0];
+    expect(saved.onboardingCompletedAt).toBeInstanceOf(Date);
+    expect(await selectLearningLevel(prisma, candidate.id, "ADVANCED", { firstChoiceOnly: true })).toBeNull();
+    expect(await prisma.candidateProfile.findUniqueOrThrow({ where: { userId: candidate.id } })).toEqual(saved);
+    expect(await selectLearningLevel(prisma, candidate.id, "ADVANCED")).toMatchObject({
+      selectedLevel: "ADVANCED", onboardingCompletedAt: saved.onboardingCompletedAt,
+    });
+  });
+
   it("persists welcome acceptance and overrides without touching diagnostic, progress or certification state", async () => {
     const before = await getLearningSnapshot(prisma, candidateId);
     const attempts = await prisma.assessmentAttempt.count({ where: { candidateId } });

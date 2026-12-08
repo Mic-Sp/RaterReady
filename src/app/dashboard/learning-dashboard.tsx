@@ -24,7 +24,7 @@ import { trackSubtitles } from "../components/track-subtitles";
 import { LearningCard } from "../components/learning-card";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
 import { chooseLevel, beginSkillsCheck } from "../learning/actions";
-import { CompletedSkillsCheck } from "../diagnostic/completed-skills-check";
+import { diagnosticSuggestedLevelSchema } from "../../server/domain/diagnostic";
 import { getDashboardNextStep, journey } from "./next-step";
 
 const notices: Record<string, string> = {
@@ -55,6 +55,10 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   const unread = profile.curriculum[unreadIndex];
   const readingComplete = profile.curriculum.length > 0 && !unread;
   const level = learningLevels.find((item) => item.code === profile.selectedLevel)!;
+  const diagnostic = profile.diagnostic;
+  const diagnosticComplete = diagnostic?.status === "COMPLETED";
+  const suggestion = diagnosticComplete ? diagnosticSuggestedLevelSchema.parse(diagnostic.suggestedLevel) : null;
+  const suggestedLevel = learningLevels.find((item) => item.code === suggestion);
   const levelPractice = profile.practiceProgress.filter((item) => item.level === profile.selectedLevel);
   const practiceAreas = new Set(levelPractice.map((item) => item.competency));
   const remainingPractice = competencies.find((item) => !practiceAreas.has(item.code))?.code;
@@ -131,14 +135,12 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
       </section>
       <section className="learning-section" aria-labelledby="level-heading">
         <h2 id="level-heading">Change your learning level</h2>
-        <p>Switch freely. Completed lessons stay saved at their original level.</p>
+        {suggestedLevel && <p className="field-hint">Diagnostic suggestion · {suggestedLevel.title}</p>}
         <form action={chooseLevel} className="form-field">
           <label htmlFor="learning-level">Learning level</label>
           <select id="learning-level" name="level" defaultValue={profile.selectedLevel}>{learningLevels.map((item) => <option key={item.code} value={item.code}>{item.title}</option>)}</select>
           <button className="secondary-button" type="submit">Save learning level</button>
         </form>
-        <Link href="/onboarding" className="inline-link">Revisit starting options</Link>
-        <Link href="/welcome" className="inline-link">Revisit the welcome check-in</Link>
       </section>
       <section className="learning-section readiness-card dashboard-action-card" aria-labelledby="readiness-heading">
         <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam readiness</IconHeading>
@@ -160,14 +162,12 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <div className="dashboard-card-action"><Link href="/opportunities" className="secondary-button button-link">Check curated opportunity queue</Link></div>
       </section>
       {credentials.length > 0 && <div className="dashboard-wide"><CandidateCredentials records={credentials} compact /></div>}
-      <section className={profile.diagnostic?.status === "COMPLETED" ? "learning-section" : "learning-section dashboard-action-card"} aria-labelledby="diagnostic-status-heading">
+      {!diagnosticComplete && <section className="learning-section dashboard-action-card" aria-labelledby="diagnostic-status-heading">
         <IconHeading as="h2" id="diagnostic-status-heading" corner icon="rubric" tone="indigo">Optional skills diagnostic</IconHeading>
-        {profile.diagnostic?.status === "COMPLETED" ? <CompletedSkillsCheck suggestedLevel={profile.diagnostic.suggestedLevel} /> : <>
-          <p>{profile.diagnostic?.status === "IN_PROGRESS" ? "In progress" : profile.diagnostic?.status === "SKIPPED" ? "Skipped" : "Not started"}. Use this untimed check to find a learning level that feels right.</p>
-          <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{profile.diagnostic?.status === "IN_PROGRESS" ? "Resume optional skills check" : "Take the optional skills check"}</button></form>
-        </>}
-      </section>
-      <section className="learning-section" aria-labelledby="optional-heading">
+        <p>{diagnostic?.status === "IN_PROGRESS" ? "In progress" : diagnostic?.status === "SKIPPED" ? "Skipped" : "Not started"}. Use this untimed check to find a learning level that feels right.</p>
+        <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{diagnostic?.status === "IN_PROGRESS" ? "Resume optional skills check" : "Take the optional skills check"}</button></form>
+      </section>}
+      <section className={diagnosticComplete ? "learning-section dashboard-wide" : "learning-section"} aria-labelledby="optional-heading">
         <IconHeading as="h2" id="optional-heading" corner icon="practice" tone="slate">Optional explorations</IconHeading>
         <ul className="dashboard-exploration-list" role="list">
           {optionalExplorations.map(({ id, href, title, description }) => <li key={id} className="dashboard-exploration-row">

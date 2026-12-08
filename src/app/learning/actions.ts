@@ -9,10 +9,21 @@ import { completeLesson, getCurriculumLessons, learningLevelSchema, selectLearni
 
 /** Candidate-only explicit placement/override. A client can select a level, never another learner. */
 export async function chooseLevel(formData: FormData): Promise<void> {
+  await saveLevelChoice(formData, false);
+}
+
+/** Complete the optional welcome flow with an explicit first level. Stale forms cannot alter later placement. */
+export async function completeWelcomeCheckIn(formData: FormData): Promise<void> {
+  await saveLevelChoice(formData, true);
+}
+
+/** Guard the account and validate a level before writing placement or refreshing learner pages. */
+async function saveLevelChoice(formData: FormData, firstChoiceOnly: boolean) {
   const user = await requireCandidate();
   const level = learningLevelSchema.safeParse(formData.get("level"));
   if (!level.success) redirect("/onboarding?notice=invalid-level");
-  await selectLearningLevel(prisma, user.id, level.data);
+  const saved = await selectLearningLevel(prisma, user.id, level.data, { firstChoiceOnly });
+  if (firstChoiceOnly && !saved) redirect("/dashboard");
   revalidatePath("/dashboard");
   revalidatePath("/onboarding");
   revalidatePath("/welcome");

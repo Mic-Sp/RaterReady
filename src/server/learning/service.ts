@@ -22,8 +22,8 @@ export async function getCurriculumLessons(db: PrismaClient, input: unknown) {
   return rows.map(({ competency, contentJson }) => ({ level, competency, ...curriculumContentSchema.parse(contentJson) }));
 }
 
-/** Persist an explicit choice only; never delete/update ModuleProgress or force diagnostic placement. */
-export async function selectLearningLevel(db: PrismaClient, candidateId: string, input: unknown) {
+/** Save an explicit level choice and atomically close onboarding. Welcome submissions can only make the first choice. */
+export async function selectLearningLevel(db: PrismaClient, candidateId: string, input: unknown, options?: { firstChoiceOnly?: boolean }) {
   const selectedLevel = learningLevelSchema.parse(input);
   return db.$transaction(async (tx) => {
     const profile = await tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, select: { onboardingCompletedAt: true } });
@@ -44,6 +44,7 @@ export async function selectLearningLevel(db: PrismaClient, candidateId: string,
       });
       if (firstChoice.count) return tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
     }
+    if (options?.firstChoiceOnly) return null;
     return tx.candidateProfile.update({ where: { userId: candidateId }, data: { selectedLevel } });
   });
 }
