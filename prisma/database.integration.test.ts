@@ -35,6 +35,7 @@ import { hashPassword, verifyPassword } from "../src/server/auth/passwords";
 import { authenticateCredentials, findActiveSessionUser } from "../src/server/auth/accounts";
 import { authorizeSession } from "../src/server/auth/guards";
 import { completeLesson, getLearningSnapshot, saveDiagnostic, selectLearningLevel, skipDiagnostic, startDiagnostic } from "../src/server/learning/service";
+import { getFoundationsRecommendation } from "../src/server/learning/foundations-nudge";
 import { diagnosticScorecardItems } from "../src/lib/diagnostic-scorecard";
 import { recommendWelcomeStartingLevel } from "../src/lib/welcome-check-in";
 import { consumeAuthToken, hashAuthToken, issueAuthToken } from "../src/server/auth/tokens";
@@ -1138,6 +1139,30 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await prisma.practiceProgress.findMany({ where: { candidateId }, orderBy: { competency: "asc" } })).toEqual(progress);
     // Release this test's empty draft fixture so later independent track tests can start at revision zero.
     await prisma.practiceDraft.delete({ where: { candidateId_scenarioId: { candidateId, scenarioId: scenario.id } } });
+  });
+
+  it("uses legacy attempt revisions and preserves a stored practice failure count after a status change", async () => {
+    const candidate = await prisma.user.create({ data: {
+      accountCode: `revision-history-${randomUUID()}`, name: "DEMO - SYNTHETIC revision history learner", role: "CANDIDATE",
+      isSyntheticFixture: true, demoLabel: "DEMO - SYNTHETIC", candidateProfile: { create: {} },
+    } });
+    capstoneCandidateIds.push(candidate.id);
+    const scenario = await prisma.scenario.findFirstOrThrow({
+      where: { bank: "PRACTICE", track: "GENERALIST", difficulty: "INTERMEDIATE" },
+    });
+    const submittedAt = new Date();
+    const receipt = await prisma.assessmentAttempt.create({ data: {
+      candidateId: candidate.id, mode: "PRACTICE", track: "GENERALIST", level: "INTERMEDIATE", status: "NEEDS_REVISION",
+      startedAt: submittedAt, submittedAt, revision: 1, responses: { create: { scenarioId: scenario.id, position: 1 } },
+    } });
+    const where = { id: receipt.id };
+    expect(await getFoundationsRecommendation(prisma, candidate.id)).toBeUndefined();
+    await prisma.assessmentAttempt.update({ where, data: { revision: 2 } });
+    expect(await getFoundationsRecommendation(prisma, candidate.id)).toBe("review");
+    await prisma.assessmentAttempt.update({ where, data: { practiceFailureCount: 1 } });
+    expect(await getFoundationsRecommendation(prisma, candidate.id)).toBe("review");
+    await prisma.assessmentAttempt.update({ where, data: { practiceFailureCount: 2, status: "SUBMITTED" } });
+    expect(await getFoundationsRecommendation(prisma, candidate.id)).toBe("review");
   });
 
   it("allows only one concurrent revision update and rolls back a failed evaluation", async () => {

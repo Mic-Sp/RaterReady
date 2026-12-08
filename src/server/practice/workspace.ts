@@ -3,6 +3,7 @@ import { Prisma, type LearningLevel, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { practiceShowcaseFamily } from "../../lib/practice-showcase";
 import { compareGeneralistScenarios } from "../../lib/learning-progression";
+import { getFoundationsRecommendation } from "../learning/foundations-nudge";
 import { evaluationJustificationLimit } from "../../lib/evaluation-input";
 import { loadPracticeScenario, persistPracticeEvaluation, type PracticeTrack } from "./service";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
@@ -100,7 +101,10 @@ export async function loadPracticeWorkspace(db: PrismaClient, candidateId: strin
     // Keep the decision awarded at submission. Historical submissions predate the revision gate.
     result.feedback.rationale.needsRevision = needsRevision ?? false;
   }
-  return { scenario, draft: ownDraft, result };
+  const foundationsRecommendation = result && scenario.difficulty === "INTERMEDIATE"
+    ? await getFoundationsRecommendation(db, candidateId).catch(() => undefined)
+    : undefined;
+  return { scenario, draft: ownDraft, result, ...(foundationsRecommendation && { foundationsRecommendation }) };
 }
 
 /** Validate public control membership before writing; no answer keys are read during draft saves. */

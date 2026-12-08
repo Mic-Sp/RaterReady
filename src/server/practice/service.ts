@@ -86,8 +86,10 @@ export async function persistPracticeEvaluation(tx: Prisma.TransactionClient, ca
     // A practice scoring attempt is created at submission. Use one trusted instant for
     // both timestamps so database clock/precision differences cannot invert their order.
     const submittedAt = await capstoneDatabaseNow(tx);
+    const needsRevision = evaluation.feedback.rationale.needsRevision;
     const attempt = await tx.assessmentAttempt.create({ data: {
-      candidateId, mode: "PRACTICE", track: scenario.track, level: scenario.difficulty, status: evaluation.feedback.rationale.needsRevision ? "NEEDS_REVISION" : "SUBMITTED", startedAt: submittedAt, submittedAt, deterministicScore: evaluation.deterministicScore,
+      candidateId, mode: "PRACTICE", track: scenario.track, level: scenario.difficulty, status: needsRevision ? "NEEDS_REVISION" : "SUBMITTED",
+      practiceFailureCount: needsRevision ? 1 : 0, startedAt: submittedAt, submittedAt, deterministicScore: evaluation.deterministicScore,
       responses: { create: { scenarioId: scenario.id, position: 1,
         selectionsJson: { judgment: submission.judgment, rubricSelections: submission.rubricSelections, verifiedSourceIds: submission.verifiedSourceIds },
         writtenJustification: submission.writtenJustification ?? null } },

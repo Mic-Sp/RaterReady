@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { capstoneDraftResponseSchema } from "../../lib/capstone-responses";
 import { AssessmentDraftStatus, useAssessmentSession, useQuizDraftPersistence } from "../components/assessment-draft";
+import { FoundationsNudge } from "../components/foundations-nudge";
 import { skillLabel } from "../../lib/skill-labels";
 import { LevelContinuationAction } from "../components/level-continuation";
 import { CompetencyTag, IconHeading, competencyIcon } from "../components/icon-badge";
@@ -58,7 +59,7 @@ function openLearningReference() {
  * Accessible A/B workspace: identical DOM reading order at every width, named response
  * regions, grouped native controls, and a polite state region. Only the safe DTO enters this client.
  */
-export function PracticeWorkspace({ userId, scenario, draft, result: savedResult, continuation, nextTechnicalId }:
+export function PracticeWorkspace({ userId, scenario, draft, result: savedResult, continuation, nextTechnicalId, foundationsRecommendation }:
   WorkspaceData & { userId: string } & Pick<PracticeFormState, "continuation" | "nextTechnicalId">) {
   const technical = scenario.track === "TECHNICAL_PREVIEW";
   const scenarioTitle = catalogHeading(scenario.title);
@@ -71,7 +72,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
     sequence: 0, revision: draft?.revision ?? 0, savedAt: draft?.savedAt ?? null, submittedAt: draft?.submittedAt ?? null,
     message: draft?.submittedAt ? "Your submitted practice results are loaded. Start a new attempt when you are ready." : draft ? "Your server-saved draft is loaded." : "No saved draft yet.",
     values: { judgment: draft?.judgment, rubricSelections: draft?.rubricSelections ?? {}, verifiedSourceIds: draft?.verifiedSourceIds ?? [], writtenJustification: draft?.writtenJustification ?? "" },
-    result: savedResult, continuation, nextTechnicalId,
+    result: savedResult, continuation, nextTechnicalId, foundationsRecommendation,
   };
   const [state, setState] = useState(initial);
   const [pending, setPending] = useState(false);
@@ -227,6 +228,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
     </section>}
     {showResults && <section className="learning-section feedback-card" aria-labelledby="practice-feedback-heading">
       <h2 id="practice-feedback-heading" ref={feedbackHeading} tabIndex={-1}>Results &amp; Feedback</h2>
+      {state.foundationsRecommendation && <FoundationsNudge userId={userId} recommendation={state.foundationsRecommendation} />}
       <p>{result?.feedback.rationale.needsRevision ? "Your justification needs revision. Reopen your draft to finish this skill check." : "Your submitted evaluation is locked. Start a new attempt for a clean set of inputs and unlimited practice."}</p>
       {result && <>
       <PracticeResultDetails result={result} criteria={controls.criteria} writtenJustification={state.values.writtenJustification} />

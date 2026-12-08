@@ -6,6 +6,7 @@ import { requireCandidate } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
 import { evaluationInputIssue, type EvaluationInputIssue } from "../../lib/evaluation-input";
 import { getActiveLevelContinuation, getNextTechnicalExercise } from "../../server/learning/progression";
+import { getFoundationsRecommendation } from "../../server/learning/foundations-nudge";
 import { loadPracticeScenario, type PracticeTrack } from "../../server/practice/service";
 import { practiceDraftSchema, PracticeDraftConflict, saveOrSubmitPractice } from "../../server/practice/workspace";
 import { PracticeEvaluationError } from "../../server/domain/practice-scoring";
@@ -68,7 +69,11 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     if (inputIssue) return { ...previous, sequence, values, result: undefined, fieldErrors, inputIssue, error: "Complete the highlighted evaluation fields, or save a partial draft." };
     // Reset is a CAS-protected empty draft save. It clears the submitted marker, never completed progress or past attempts.
     const saved = await saveOrSubmitPractice(prisma, user.id, data.data, intent === "submit", track);
-    // The submission has committed. A recommendation lookup failure must never report the save as failed.
+    // Read the committed failure history for this action response so Results can show the nudge immediately.
+    const intermediate = scenario.difficulty === "INTERMEDIATE";
+    const foundations = saved.result && intermediate
+      ? getFoundationsRecommendation(prisma, user.id).catch(() => undefined)
+      : undefined;
     if (saved.result) {
       const findings = saved.result.feedback.rationale;
       findings.narrative = await phrasePracticeCoaching(findings, writtenJustification, user.isSyntheticFixture);
@@ -80,9 +85,11 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     const nextTechnicalId = eligibleForNext && track === "TECHNICAL_PREVIEW"
       ? await getNextTechnicalExercise(prisma, user.id).catch(() => undefined)
       : undefined;
+    const foundationsRecommendation = await foundations;
+    if (saved.result?.feedback.rationale.needsRevision && intermediate) revalidatePath("/learn", "layout");
     if (eligibleForNext && track === "GENERALIST") revalidatePath("/capstone");
     revalidatePath("/dashboard"); revalidatePath(track === "GENERALIST" ? "/practice" : "/technical-preview");
-    return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent, continuation, nextTechnicalId,
+    return { sequence, revision: saved.revision, savedAt: saved.savedAt, submittedAt: saved.submittedAt, values, intent, continuation, nextTechnicalId, foundationsRecommendation,
       message: intent === "reset" ? "New practice attempt ready. All evaluation inputs are clear; completed practice remains saved."
         : intent === "revise" ? "Your draft is ready. Revise your justification and submit again."
         : intent === "save" ? "Draft saved on the server. No evaluation was submitted." : "Practice submitted. Your feedback is ready.",

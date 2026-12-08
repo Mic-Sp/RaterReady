@@ -9,6 +9,8 @@ import { getCurriculumLessons, getLearningSnapshot, learningLevelSchema } from "
 import { LearningCard } from "../components/learning-card";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
+import { FoundationsNudge } from "../components/foundations-nudge";
+import { getFoundationsRecommendation } from "../../server/learning/foundations-nudge";
 
 export const metadata: Metadata = { title: "Browse curriculum | RaterReady" };
 
@@ -16,15 +18,20 @@ export const metadata: Metadata = { title: "Browse curriculum | RaterReady" };
 export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
   const user = await requirePageRole("CANDIDATE");
   const profile = await getLearningSnapshot(prisma, user.id);
-  const level = learningLevelSchema.safeParse((await searchParams).level ?? profile.selectedLevel);
+  const { level: requestedLevel } = await searchParams;
+  const level = learningLevelSchema.safeParse(requestedLevel ?? profile.selectedLevel);
   if (!level.success) notFound();
   const lessons = level.data === profile.selectedLevel ? profile.curriculum : await getCurriculumLessons(prisma, level.data);
   const title = learningLevels.find((item) => item.code === level.data)!.title;
   const completed = new Set(profile.moduleProgress.filter((entry) => entry.level === level.data).map((entry) => entry.competency));
+  const recommendation = !requestedLevel || level.data === "INTERMEDIATE"
+    ? await getFoundationsRecommendation(prisma, user.id).catch(() => undefined)
+    : undefined;
   return <section className="page-card learning-page learn-catalog" aria-labelledby="curriculum-title">
     <p className="eyebrow">RaterReady curriculum</p><IconHeading id="curriculum-title" icon="book">{title} lessons</IconHeading>
     <p className="page-intro">Read in order or open any lesson. Browsing another level keeps your selected level unchanged.</p>
     <nav aria-label="Curriculum levels"><ul className="curriculum-levels" role="list">{learningLevels.map((item) => <li key={item.code}><Link href={`/learn?level=${item.code}`} aria-current={level.data === item.code ? "page" : undefined}>{item.title}</Link></li>)}</ul></nav>
+    {recommendation && <FoundationsNudge userId={user.id} recommendation={recommendation} />}
     <ol className="curriculum-list learning-card-grid" role="list">{lessons.map((lesson, index) => <li key={lesson.competency}>
       <LearningCard headingId={`lesson-${lesson.competency}`} title={lesson.title} href={`/learn/${lesson.competency}?level=${level.data}`} action={`Read lesson ${index + 1}`}
         metadata={<><span>Lesson {index + 1}</span><ReadingStatus complete={completed.has(lesson.competency)} />

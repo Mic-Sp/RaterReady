@@ -2,6 +2,7 @@ import type { LevelContinuation } from "../../lib/learning-progression";
 import type { EvaluationInputIssue } from "../../lib/evaluation-input";
 import type { PracticeDraftInput } from "../../server/practice/workspace";
 import type { evaluatePracticeScenario } from "../../server/domain/practice-scoring";
+import type { FoundationsRecommendation } from "../../server/learning/foundations-nudge";
 
 /** Serializable own-draft state only. Scratchpad and secure scenario keys are never action arguments/results. */
 export type PracticeFormState = {
@@ -12,5 +13,6 @@ export type PracticeFormState = {
   intent?: "save" | "submit" | "reset" | "revise";
   continuation?: LevelContinuation;
   nextTechnicalId?: string;
+  foundationsRecommendation?: FoundationsRecommendation;
   result?: ReturnType<typeof evaluatePracticeScenario>;
 };

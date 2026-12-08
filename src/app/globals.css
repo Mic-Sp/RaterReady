@@ -935,6 +935,7 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .lesson-action-bar form, .lesson-action-bar .button-link { margin: 0; }
 .lesson-action-bar form { max-width: 100%; }
 .lesson-action-bar .button-link, .lesson-practice-card .button-link { width: fit-content; max-width: 100%; }
+.foundations-nudge { margin-block: 1rem; }
 .lesson-practice-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-muted); }
 .lesson-practice-card ul { margin-top: .65rem; }
 .lesson-footer nav a { text-decoration: underline; text-underline-offset: .2rem; }

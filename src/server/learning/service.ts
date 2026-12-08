@@ -26,8 +26,25 @@ export async function getCurriculumLessons(db: PrismaClient, input: unknown) {
 export async function selectLearningLevel(db: PrismaClient, candidateId: string, input: unknown) {
   const selectedLevel = learningLevelSchema.parse(input);
   return db.$transaction(async (tx) => {
-    const profile = await tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
-    return tx.candidateProfile.update({ where: { userId: candidateId }, data: { selectedLevel, onboardingCompletedAt: profile.onboardingCompletedAt ?? new Date() } });
+    const profile = await tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, select: { onboardingCompletedAt: true } });
+    if (!profile.onboardingCompletedAt) {
+      const startedIntermediateFromDiagnostic = selectedLevel === "INTERMEDIATE" && Boolean(await tx.candidateProfile.findFirst({
+        where: {
+          userId: candidateId,
+          diagnostic: { is: { status: "COMPLETED", suggestedLevel: { in: ["INTERMEDIATE", "ADVANCED"] } } },
+          moduleProgress: { none: { level: "FOUNDATIONS" } },
+          attempts: { none: { mode: "PRACTICE", track: "GENERALIST", level: "FOUNDATIONS" } },
+        },
+        select: { userId: true },
+      }));
+      // Concurrent choices may change the selected level, but only the first sets the starting path.
+      const firstChoice = await tx.candidateProfile.updateMany({
+        where: { userId: candidateId, onboardingCompletedAt: null },
+        data: { selectedLevel, onboardingCompletedAt: new Date(), startedIntermediateFromDiagnostic },
+      });
+      if (firstChoice.count) return tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
+    }
+    return tx.candidateProfile.update({ where: { userId: candidateId }, data: { selectedLevel } });
   });
 }
 

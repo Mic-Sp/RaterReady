@@ -11,13 +11,15 @@ import { DemoBadge, SyntheticBlock, SyntheticText } from "../components/demo-bad
 import { EvaluationReference } from "../components/evaluation-reference";
 import { learningIndependenceNote } from "../components/reading-status";
 import { markLessonComplete } from "../learning/actions";
+import type { ReactNode } from "react";
 
 type Lesson = Awaited<ReturnType<typeof getCurriculumLessons>>[number];
 
 /** Render public instruction and saved reading progress. The optional self-check sends no answer and never gates completion. */
-export function LessonReader({ lesson, lessons, completed, completedCount, relatedScenarios = [] }: {
+export function LessonReader({ lesson, lessons, completed, completedCount, relatedScenarios = [], recommendation }: {
   lesson: Lesson; lessons: Lesson[]; completed: boolean; completedCount: number;
   relatedScenarios?: { id: string; title: string; difficulty: string }[];
+  recommendation?: ReactNode;
 }) {
   const index = lessons.findIndex((item) => item.competency === lesson.competency);
   const previous = lessons[index - 1];
@@ -38,6 +40,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
     </header>
     <IconHeading id="lesson-heading" icon={competencyIcon([primarySkill])}>{lesson.title}</IconHeading>
     <p className="page-intro">{lesson.summary}</p>
+    {recommendation}
     <section className="learning-section" aria-labelledby="objectives-heading">
       <h2 id="objectives-heading">Learning objectives</h2>
       <ul>{lesson.objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul>

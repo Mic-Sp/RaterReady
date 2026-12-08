@@ -219,6 +219,9 @@ model CandidateProfile {
   diagnosticStatus      DiagnosticStatus    @default(NOT_STARTED)
   /// Records an explicit level choice; no diagnostic or beginner prerequisite is required.
   onboardingCompletedAt DateTime?           @db.Timestamptz(3)
+  /// Whether the first explicit level choice followed an Intermediate diagnostic recommendation.
+  /// Null for profiles whose starting choice predates this record.
+  startedIntermediateFromDiagnostic Boolean?
   /// Minimal learning telemetry: no URLs, visit history, device data or identifiers beyond this profile.
   firstLessonOpenedAt    DateTime?           @db.Timestamptz(3)
   lastActiveAt           DateTime?           @db.Timestamptz(3)
@@ -416,6 +419,8 @@ model AssessmentAttempt {
   scratchpadNotes               String               @default("")
   /// Autosave uses compare-and-increment against this server-owned version.
   revision                      Int                  @default(0)
+  /// Number of submitted practice evaluations needing revision recorded by this receipt.
+  practiceFailureCount          Int?
   /// A unique final-submission idempotency token; one submission per attempt.
   submissionKey                 String?              @unique
   /// Counts admitted exam searches across tabs, independent of browser checkpoints and scoring.

@@ -6,6 +6,8 @@ import { competencySchema, getCurriculumLessons, getLearningSnapshot, learningLe
 import { LessonReader } from "../lesson-reader";
 import { listPracticeScenarios } from "../../../server/practice/workspace";
 import { LearningActivity } from "../../components/learning-activity";
+import { FoundationsNudge } from "../../components/foundations-nudge";
+import { getFoundationsRecommendation } from "../../../server/learning/foundations-nudge";
 
 export const metadata: Metadata = { title: "Generalist curriculum lesson | RaterReady" };
 
@@ -27,5 +29,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
     return scenario ? [scenario] : [];
   });
   const relatedScenarios = [...new Map(related.map((item) => [item.id, item])).values()];
-  return <><LessonReader lesson={lesson} lessons={lessons} completed={completed.has(code.data)} completedCount={completed.size} relatedScenarios={relatedScenarios} /><LearningActivity lesson /></>;
+  const recommendation = level.data === "INTERMEDIATE" ? await getFoundationsRecommendation(prisma, user.id).catch(() => undefined) : undefined;
+  return <><LessonReader lesson={lesson} lessons={lessons} completed={completed.has(code.data)} completedCount={completed.size} relatedScenarios={relatedScenarios}
+    recommendation={recommendation && <FoundationsNudge userId={user.id} recommendation={recommendation} />} /><LearningActivity lesson /></>;
 }
