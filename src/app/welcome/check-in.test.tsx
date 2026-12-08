@@ -6,6 +6,7 @@ import WelcomePage from "./page";
 import OnboardingPage from "../onboarding/page";
 
 const mocks = vi.hoisted(() => ({ guard: vi.fn(), snapshot: vi.fn(), redirect: vi.fn(), chooseLevel: vi.fn(), completeWelcomeCheckIn: vi.fn(), beginSkillsCheck: vi.fn(), skipSkillsCheck: vi.fn() }));
+const checkIn = <WelcomeCheckIn userId="guarded-learner" savedProgress="NOT_STARTED" />;
 vi.mock("server-only", () => ({}));
 vi.mock("../../server/auth/page-access", () => ({ requirePageRole: mocks.guard }));
 vi.mock("../../lib/prisma", () => ({ prisma: "TEST_DB" }));
@@ -36,12 +37,12 @@ describe("welcome check-in boundaries and semantics", () => {
     const disclosures = within(screen.getByRole("complementary", { name: "Non-certifying welcome check-in" }));
     expect(disclosures.getByText("85% passing standard for a finalized Generalist Qualification Exam after owner review", { exact: false })).toBeDefined();
     expect(disclosures.getByText("never grants a credential", { exact: false })).toBeDefined();
-    expect(disclosures.getByText("only a learning level you choose is saved", { exact: false })).toBeDefined();
+    expect(disclosures.getByText("Your check-in answers stay on this page", { exact: false })).toBeDefined();
     expect(mocks.snapshot).toHaveBeenCalledWith("TEST_DB", "guarded-learner");
   });
 
   it.each([[0, "Foundations"], [1, "Intermediate Practice"], [2, "Advanced Calibration"]] as const)("recommends %s with a focused heading, one-click explicit choice and unrestricted alternatives", (index, title) => {
-    render(<WelcomeCheckIn />);
+    render(checkIn);
     for (const group of screen.getAllByRole("group")) fireEvent.click(within(group).getAllByRole("radio")[index]);
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     const result = within(screen.getByRole("region", { name: "A starting point for you" }));
@@ -49,14 +50,17 @@ describe("welcome check-in boundaries and semantics", () => {
     expect(document.activeElement).toBe(result.getByRole("heading", { name: "A starting point for you" }));
     const form = result.getByRole("button", { name: `Start with ${title}` }).closest("form")!;
     expect(new FormData(form).get("level")).toBe(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"][index]);
-    expect([...new FormData(form).keys()]).toEqual(["level"]);
+    const expectedFields = index === 2 ? ["level"] : ["level", "workflowLabRecommended"];
+    expect([...new FormData(form).keys()]).toEqual(expectedFields);
+    const override = screen.getByRole("button", { name: "Choose Advanced Calibration" }).closest("form")!;
+    expect([...new FormData(override).keys()]).toEqual(expectedFields);
     expect(screen.getAllByRole("button", { name: /^Choose (Foundations|Intermediate Practice|Advanced Calibration)$/ })).toHaveLength(3);
     expect(mocks.completeWelcomeCheckIn).not.toHaveBeenCalled();
     expect(mocks.beginSkillsCheck).not.toHaveBeenCalled();
   });
 
   it("allows blank or partial check-ins and clears stale advice on editing", () => {
-    render(<WelcomeCheckIn />);
+    render(checkIn);
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     expect(screen.getByText("Choose any starting level")).toBeDefined();
     expect(screen.queryByRole("button", { name: /^Start with/ })).toBeNull();

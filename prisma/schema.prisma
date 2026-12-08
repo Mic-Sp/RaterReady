@@ -39,6 +39,12 @@ enum DiagnosticStatus {
   SKIPPED
 }
 
+enum WorkflowLabProgress {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
 enum Track {
   GENERALIST
   TECHNICAL_PREVIEW
@@ -222,6 +228,9 @@ model CandidateProfile {
   /// Whether the first explicit level choice followed an Intermediate diagnostic recommendation.
   /// Null for profiles whose starting choice predates this record.
   startedIntermediateFromDiagnostic Boolean?
+  /// Advisory flags only. Walkthrough checks and responses stay in the browser.
+  workflowLabRecommended Boolean            @default(false)
+  workflowLabProgress    WorkflowLabProgress @default(NOT_STARTED)
   /// Minimal learning telemetry: no URLs, visit history, device data or identifiers beyond this profile.
   firstLessonOpenedAt    DateTime?           @db.Timestamptz(3)
   lastActiveAt           DateTime?           @db.Timestamptz(3)

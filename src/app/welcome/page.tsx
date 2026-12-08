@@ -9,6 +9,7 @@ import { EvaluationReference } from "../components/evaluation-reference";
 import { WelcomeCheckIn } from "./check-in";
 import { beginSkillsCheck } from "../learning/actions";
 import { CompletedSkillsCheck } from "../diagnostic/completed-skills-check";
+import { WorkflowLabStatus } from "../components/workflow-lab-promotion";
 
 export const metadata: Metadata = { title: "Welcome & starting-level check-in | RaterReady" };
 
@@ -22,20 +23,23 @@ export default async function WelcomePage() {
     <h1 id="welcome-heading">Welcome to RaterReady!</h1>
     <p className="page-intro">It’s completely okay if some of these terms are new to you. There are no wrong answers here. We’re getting a quick sense of your starting point so we can suggest a comfortable place to begin.</p>
     <p>This friendly check-in asks what feels familiar. You can skip it at any point and choose any level.</p>
-    <WelcomeCheckIn />
+    <WelcomeCheckIn userId={user.id} savedProgress={profile.workflowLabProgress} />
     <section className="learning-section" aria-labelledby="welcome-skills-heading">
       <h2 id="welcome-skills-heading">Optional Skills Check</h2>
       {profile.diagnostic?.status === "COMPLETED" ? <CompletedSkillsCheck suggestedLevel={profile.diagnostic.suggestedLevel} /> : <>
         <p>This separate set of practice questions is untimed, skippable and non-certifying.</p>
         <form action={beginSkillsCheck}><button type="submit" className="secondary-button">Go to the Optional Skills Check</button></form>
       </>}
-      <Link href="/workflow-lab" className="inline-link">Explore the optional Workflow Skills Lab</Link>
+      <div className="workflow-lab-entry-title">
+        <Link href="/workflow-lab" className="inline-link">Explore the optional Workflow Skills Lab</Link>
+        <WorkflowLabStatus userId={user.id} recommended={profile.workflowLabRecommended} savedProgress={profile.workflowLabProgress} />
+      </div>
     </section>
     {/* These visible disclosures apply to both the check-in and its recommendation; neither can confer assessment status. */}
     <aside className="learning-section" aria-label="Non-certifying welcome check-in">
       <h2>A starting suggestion, always your choice</h2>
       <p>This optional, untimed check-in never grants a credential or a pass/fail result. It does not establish exam readiness or waive the 85% passing standard for a finalized Generalist Qualification Exam after owner review.</p>
-      <p>Your check-in answers stay on this page; only a learning level you choose is saved. Reloading clears these answers. Your completed lessons stay saved.</p>
+      <p>When you choose a level, we save your choice and whether we recommended the Workflow Skills Lab. Your check-in answers stay on this page and clear when you reload. Your completed lessons stay saved.</p>
     </aside>
     <EvaluationReference />
   </section>;

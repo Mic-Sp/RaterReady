@@ -22,9 +22,14 @@ async function saveLevelChoice(formData: FormData, firstChoiceOnly: boolean) {
   const user = await requireCandidate();
   const level = learningLevelSchema.safeParse(formData.get("level"));
   if (!level.success) redirect("/onboarding?notice=invalid-level");
-  const saved = await selectLearningLevel(prisma, user.id, level.data, { firstChoiceOnly });
+  const workflowLabRecommended = firstChoiceOnly && formData.get("workflowLabRecommended") === "true";
+  const saved = await selectLearningLevel(prisma, user.id, level.data, {
+    firstChoiceOnly,
+    ...(workflowLabRecommended ? { workflowLabRecommended } : {}),
+  });
   if (firstChoiceOnly && !saved) redirect("/dashboard");
   revalidatePath("/dashboard");
+  revalidatePath("/learn");
   revalidatePath("/onboarding");
   revalidatePath("/welcome");
   revalidatePath("/practice", "layout");

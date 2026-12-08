@@ -20,6 +20,7 @@ import { RubricGuide } from "../components/rubric-guide";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { CandidateCredentials } from "../components/candidate-credentials";
 import { WorkflowBanner } from "../components/workflow-banner";
+import { WorkflowLabNotice, WorkflowLabStatus } from "../components/workflow-lab-promotion";
 import { trackSubtitles } from "../components/track-subtitles";
 import { LearningCard } from "../components/learning-card";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
@@ -57,6 +58,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   const level = learningLevels.find((item) => item.code === profile.selectedLevel)!;
   const diagnostic = profile.diagnostic;
   const diagnosticComplete = diagnostic?.status === "COMPLETED";
+  const workflowLab = { userId: user.id, recommended: profile.workflowLabRecommended, savedProgress: profile.workflowLabProgress };
   const suggestion = diagnosticComplete ? diagnosticSuggestedLevelSchema.parse(diagnostic.suggestedLevel) : null;
   const suggestedLevel = learningLevels.find((item) => item.code === suggestion);
   const levelPractice = profile.practiceProgress.filter((item) => item.level === profile.selectedLevel);
@@ -124,6 +126,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         ? <LevelContinuationAction continuation={next.continuation} />
         : <Link href={next.href} className="primary-button button-link">{next.label}</Link>}
     </section>
+    <WorkflowLabNotice {...workflowLab} placement="dashboard" />
 
     <div className="dashboard-grid">
       {unread ? <>{curriculum}{practice}</> : <>{practice}{curriculum}</>}
@@ -171,10 +174,13 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <IconHeading as="h2" id="optional-heading" corner icon="practice" tone="slate">Optional explorations</IconHeading>
         <ul className="dashboard-exploration-list" role="list">
           {optionalExplorations.map(({ id, href, title, description }) => <li key={id} className="dashboard-exploration-row">
-            <Link className="dashboard-exploration-link" href={href} aria-describedby={`dashboard-${id}-description`}>
-              {title}
-              <span className="dashboard-exploration-arrow" aria-hidden="true">→</span>
-            </Link>
+            <div className="workflow-lab-entry-title">
+              <Link className="dashboard-exploration-link" href={href} aria-describedby={`dashboard-${id}-description`}>
+                {title}
+                <span className="dashboard-exploration-arrow" aria-hidden="true">→</span>
+              </Link>
+              {id === "workflow-lab" && <WorkflowLabStatus {...workflowLab} />}
+            </div>
             <p id={`dashboard-${id}-description`}>{description}</p>
           </li>)}
         </ul>

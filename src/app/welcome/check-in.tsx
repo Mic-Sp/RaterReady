@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import type { WorkflowLabProgress } from "@prisma/client";
 import { useEffect, useRef, useState } from "react";
 import { recommendWelcomeStartingLevel, welcomeQuestions, type WelcomeAnswers } from "../../lib/welcome-check-in";
 import { learningLevels } from "../../lib/learning-content";
 import { LevelChoices } from "../components/level-choices";
 import { completeWelcomeCheckIn } from "../learning/actions";
+import { WorkflowLabNotice } from "../components/workflow-lab-promotion";
 
 /** Optional local self-report: named fieldsets, a focused result heading and unchanged DOM order support keyboard/mobile use. Only an explicit level choice invokes persistence. */
-export function WelcomeCheckIn() {
+export function WelcomeCheckIn({ userId, savedProgress }: { userId: string; savedProgress: WorkflowLabProgress }) {
   const [answers, setAnswers] = useState<WelcomeAnswers>({});
   const [recommendation, setRecommendation] = useState<ReturnType<typeof recommendWelcomeStartingLevel> | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (recommendation) resultHeading.current?.focus(); }, [recommendation]);
   const level = learningLevels.find((item) => item.code === recommendation?.suggestedLevel);
+  const workflowLabRecommended = recommendation?.showWorkflowLab === true;
+  const recommendationField = workflowLabRecommended && <input type="hidden" name="workflowLabRecommended" value="true" />;
   const skipHref = "/onboarding#direct-path-heading";
 
   return <>
@@ -45,11 +49,9 @@ export function WelcomeCheckIn() {
       <p>{recommendation.explanation}</p>
       {recommendation.answeredCount > 0 && recommendation.answeredCount < 3 && <p>You left some questions open. This is a gentle starting suggestion, not a judgment of your ability.</p>}
       <p>You can accept this suggestion or choose any other level below. Switch anytime; completed lessons stay saved.</p>
-      {recommendation.showWorkflowLab && <aside className="welcome-workflow-note" aria-label="Optional computer practice">
-        <p>Want a little practice with windows, tabs or shortcuts? The optional Workflow Skills Lab lets you try them at your own pace. It is never required.</p>
-        <Link href="/workflow-lab" className="inline-link">Try the Workflow Skills Lab</Link>
-      </aside>}
+      <WorkflowLabNotice userId={userId} savedProgress={savedProgress} recommended={workflowLabRecommended} placement="welcome" />
       {level && <form action={completeWelcomeCheckIn}><input type="hidden" name="level" value={level.code} />
+        {recommendationField}
         <button type="submit" className="primary-button">Start with {level.title}</button>
       </form>}
       <Link href={skipHref} className="inline-link">Skip this suggestion and choose any level</Link>
@@ -57,7 +59,7 @@ export function WelcomeCheckIn() {
     <section className="learning-section" aria-labelledby="welcome-levels-heading">
       <h2 id="welcome-levels-heading" tabIndex={-1}>Choose any learning level</h2>
       <p>Every level is open, with or without this check-in. A suggestion is your choice to make.</p>
-      <LevelChoices action={completeWelcomeCheckIn} suggested={recommendation?.suggestedLevel} />
+      <LevelChoices action={completeWelcomeCheckIn} suggested={recommendation?.suggestedLevel} fields={recommendationField} />
     </section>
   </>;
 }

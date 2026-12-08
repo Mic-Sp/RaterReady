@@ -7,12 +7,12 @@ import { expectNoFixtureSlugs, expectPageDemoBadge, expectResponseDisclosures, e
 import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
 /** Authenticate normally; config and setup restrict every database operation to a disposable local fixture database. */
-async function signIn(page: Page, accountCode: "demo-marcus" | "demo-elena") {
+async function signIn(page: Page, accountCode: "demo-marcus" | "demo-elena", destination = "/dashboard") {
   await page.goto("/login");
   await page.getByLabel("Email address or account identifier", { exact: true }).fill(accountCode);
   await page.getByLabel("Password", { exact: true }).fill(testPasswords[accountCode]);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL("/dashboard");
+  await expect(page).toHaveURL(destination);
 }
 
 /** Real browser semantics and contrast complement native keyboard and mobile reflow checks. */
@@ -54,16 +54,48 @@ async function checkTechnicalLayouts(page: Page, checkLayout: (mobile: boolean) 
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-test("optional workflow walkthrough supports keyboard setup checks, persistence, reset and reflow", async ({ page }) => {
-  test.setTimeout(120000);
+test("optional workflow walkthrough supports recommendations, keyboard setup, persistence, reset and reflow", async ({ page }) => {
+  test.setTimeout(180000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
     const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
-    await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date() } });
+    await db.candidateProfile.update({ where: { userId: user.id }, data: {
+      onboardingCompletedAt: null, workflowLabRecommended: false, workflowLabProgress: "NOT_STARTED",
+    } });
     const progress = await db.practiceProgress.findMany({ where: { candidateId: user.id } });
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id } });
-    await signIn(page, "demo-marcus");
-    await page.getByRole("link", { name: "Workflow Skills Lab", exact: true }).click();
+    await signIn(page, "demo-marcus", "/onboarding");
+    await page.getByRole("link", { name: "Try the welcome check-in" }).click();
+    await page.getByRole("group", { name: /^3\. Everyday computer tasks/ }).getByRole("radio").first().check();
+    await page.getByRole("button", { name: "Show my starting suggestion" }).click();
+    await page.getByRole("button", { name: "Start with Foundations" }).click();
+    await expect(page).toHaveURL("/dashboard?notice=level-saved");
+
+    const dashboard = await page.context().newPage();
+    const learn = await page.context().newPage();
+    await Promise.all([dashboard.goto("/dashboard"), learn.goto("/learn")]);
+    const dashboardStrip = dashboard.getByRole("complementary", { name: "Recommended from your check-in" });
+    const learnStrip = learn.getByRole("complementary", { name: "Before you begin" });
+    const labEntry = dashboard.getByRole("region", { name: "Optional explorations" }).getByRole("listitem").filter({ hasText: "Workflow Skills Lab" });
+    await expect(dashboardStrip).toBeVisible();
+    expect(await dashboardStrip.evaluate((strip) => strip.previousElementSibling?.querySelector("h2")?.textContent)).toBe("What’s next");
+    await expect(dashboardStrip.getByText("Set up your evaluation workspace in the Workflow Skills Lab →", { exact: true })).toBeVisible();
+    await expect(dashboardStrip.getByRole("link", { name: "Workflow Skills Lab" })).toHaveCSS("display", "inline");
+    await expect(learnStrip).toBeVisible();
+    await expect(learnStrip.getByRole("link", { name: "Workflow Skills Lab" })).toHaveAttribute("href", "/workflow-lab");
+    await expect(labEntry.getByText("Recommended", { exact: true })).toBeVisible();
+
+    await learnStrip.getByRole("button", { name: "Dismiss Workflow Skills Lab recommendation" }).click();
+    await expect(dashboardStrip).toHaveCount(0);
+    await learn.reload();
+    await expect(learnStrip).toHaveCount(0);
+    await expect(labEntry.getByText("Recommended", { exact: true })).toBeVisible();
+    // Restore eligibility so completion can be tested while the two notices are visible.
+    await page.evaluate((id) => localStorage.removeItem(`raterready:dismissed-workflow-lab:${id}`), user.id);
+    await expect(learnStrip).toBeVisible();
+    await expect(dashboardStrip).toBeVisible();
+    await page.reload();
+    await page.getByRole("complementary", { name: "Recommended from your check-in" }).getByRole("link", { name: "Workflow Skills Lab" }).click();
     await expect(page.getByRole("heading", { name: "Workflow Skills Lab", exact: true })).toBeVisible();
     await expect(page.getByText(/Optional five-minute setup guide.*never graded/)).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Follow the assessment’s own rules" })).toContainText("third-party assessment or employer");
@@ -96,6 +128,7 @@ test("optional workflow walkthrough supports keyboard setup checks, persistence,
     await cutOff.press("Space");
     await expect(cutOff).toBeChecked();
     await expect(feedback).toContainText("Try widening the windows");
+    await expect(labEntry.getByText("In progress", { exact: true })).toBeVisible();
     await expect(next(2)).toBeEnabled();
     await expect(next(2)).toHaveClass(/primary-button/);
     await expect(step(1)).toHaveAccessibleName(/complete/);
@@ -156,6 +189,9 @@ test("optional workflow walkthrough supports keyboard setup checks, persistence,
     await expect(complete).toHaveCount(0);
     await finish.click();
     await expect(complete).toBeVisible();
+    await expect(dashboardStrip).toHaveCount(0);
+    await expect(learnStrip).toHaveCount(0);
+    await expect(labEntry.getByText("Completed", { exact: true })).toBeVisible();
     await expect(complete).toBeFocused();
     await expect(complete).toBeInViewport({ ratio: 1 });
     await expect(updates).toHaveText("Walkthrough complete. All 5 setup steps are complete.");
@@ -209,6 +245,10 @@ test("optional workflow walkthrough supports keyboard setup checks, persistence,
     }
     await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
+    await expect(page.getByRole("complementary", { name: "Recommended from your check-in" })).toHaveCount(0);
+    expect(await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).toMatchObject({
+      workflowLabRecommended: true, workflowLabProgress: "COMPLETED",
+    });
     expect(await db.practiceProgress.findMany({ where: { candidateId: user.id } })).toEqual(progress);
     expect(await db.assessmentAttempt.count({ where: { candidateId: user.id } })).toBe(attempts);
   } finally { await db.$disconnect(); }

@@ -1,4 +1,9 @@
-export const walkthroughStorageKey = "raterready.workflow-lab.v1";
+export const legacyWalkthroughStorageKey = "raterready.workflow-lab.v1";
+
+/** Keep new checklist saves separate for learners who share a browser. */
+export function walkthroughStorageKey(userId: string): string {
+  return `raterready.workflow-lab.v2:${userId}`;
+}
 
 export type WalkthroughProgress = {
   activeStep: number;
@@ -31,19 +36,23 @@ export function parseWalkthroughProgress(saved: string | null, stepCount: number
 }
 
 /** Read only from a client snapshot after the deterministic server/hydration fallback. */
-export function readWalkthroughProgress(): string | null {
+export function readWalkthroughProgress(userId: string): string | null {
   try {
-    return window.localStorage.getItem(walkthroughStorageKey);
+    return window.localStorage.getItem(walkthroughStorageKey(userId)) ?? window.localStorage.getItem(legacyWalkthroughStorageKey);
   } catch {
     return null;
   }
 }
 
 /** Save progress only. Notes, answers and OS selection stay out of storage; blocked storage leaves the lab usable. */
-export function saveWalkthroughProgress(progress: WalkthroughProgress | null): void {
+export function saveWalkthroughProgress(userId: string, progress: WalkthroughProgress | null): void {
   try {
-    if (progress) window.localStorage.setItem(walkthroughStorageKey, JSON.stringify(progress));
-    else window.localStorage.removeItem(walkthroughStorageKey);
+    const key = walkthroughStorageKey(userId);
+    const hadScopedSave = window.localStorage.getItem(key) !== null;
+    if (progress) window.localStorage.setItem(key, JSON.stringify(progress));
+    else window.localStorage.removeItem(key);
+    // Migrate or discard an older device-wide save on an explicit checklist action.
+    if (!hadScopedSave) window.localStorage.removeItem(legacyWalkthroughStorageKey);
   } catch {
     // The caller keeps progress in memory for this visit.
   }

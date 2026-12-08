@@ -23,7 +23,10 @@ export async function getCurriculumLessons(db: PrismaClient, input: unknown) {
 }
 
 /** Save an explicit level choice and atomically close onboarding. Welcome submissions can only make the first choice. */
-export async function selectLearningLevel(db: PrismaClient, candidateId: string, input: unknown, options?: { firstChoiceOnly?: boolean }) {
+export async function selectLearningLevel(db: PrismaClient, candidateId: string, input: unknown, options?: {
+  firstChoiceOnly?: boolean;
+  workflowLabRecommended?: boolean;
+}) {
   const selectedLevel = learningLevelSchema.parse(input);
   return db.$transaction(async (tx) => {
     const profile = await tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, select: { onboardingCompletedAt: true } });
@@ -37,10 +40,13 @@ export async function selectLearningLevel(db: PrismaClient, candidateId: string,
         },
         select: { userId: true },
       }));
-      // Concurrent choices may change the selected level, but only the first sets the starting path.
+      // Only the first choice records the starting path and its optional recommendation.
       const firstChoice = await tx.candidateProfile.updateMany({
         where: { userId: candidateId, onboardingCompletedAt: null },
-        data: { selectedLevel, onboardingCompletedAt: new Date(), startedIntermediateFromDiagnostic },
+        data: {
+          selectedLevel, onboardingCompletedAt: new Date(), startedIntermediateFromDiagnostic,
+          workflowLabRecommended: options?.firstChoiceOnly === true && options.workflowLabRecommended === true,
+        },
       });
       if (firstChoice.count) return tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
     }

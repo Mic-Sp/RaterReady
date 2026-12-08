@@ -10,6 +10,7 @@ import { LearningCard } from "../components/learning-card";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
 import { FoundationsNudge } from "../components/foundations-nudge";
+import { WorkflowLabNotice } from "../components/workflow-lab-promotion";
 import { getFoundationsRecommendation } from "../../server/learning/foundations-nudge";
 
 export const metadata: Metadata = { title: "Browse curriculum | RaterReady" };
@@ -30,6 +31,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
   return <section className="page-card learning-page learn-catalog" aria-labelledby="curriculum-title">
     <p className="eyebrow">RaterReady curriculum</p><IconHeading id="curriculum-title" icon="book">{title} lessons</IconHeading>
     <p className="page-intro">Read in order or open any lesson. Browsing another level keeps your selected level unchanged.</p>
+    <WorkflowLabNotice userId={user.id} recommended={profile.workflowLabRecommended} savedProgress={profile.workflowLabProgress} placement="learn" />
     <nav aria-label="Curriculum levels"><ul className="curriculum-levels" role="list">{learningLevels.map((item) => <li key={item.code}><Link href={`/learn?level=${item.code}`} aria-current={level.data === item.code ? "page" : undefined}>{item.title}</Link></li>)}</ul></nav>
     {recommendation && <FoundationsNudge userId={user.id} recommendation={recommendation} />}
     <ol className="curriculum-list learning-card-grid" role="list">{lessons.map((lesson, index) => <li key={lesson.competency}>

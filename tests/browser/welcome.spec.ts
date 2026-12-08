@@ -38,7 +38,9 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
     const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
-    await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: null, selectedLevel: "FOUNDATIONS" } });
+    await db.candidateProfile.update({ where: { userId: user.id }, data: {
+      onboardingCompletedAt: null, selectedLevel: "FOUNDATIONS", workflowLabRecommended: false, workflowLabProgress: "NOT_STARTED",
+    } });
     const before = await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, include: { moduleProgress: true, practiceProgress: true, diagnostic: true } });
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id } });
     const credentials = await db.credential.count({ where: { attempt: { candidateId: user.id } } });
@@ -112,7 +114,9 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await expect(page).toHaveURL("/login");
     const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-elena" } });
     await db.diagnosticSession.deleteMany({ where: { candidateId: user.id } });
-    await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: null, selectedLevel: "FOUNDATIONS", diagnosticStatus: "NOT_STARTED" } });
+    await db.candidateProfile.update({ where: { userId: user.id }, data: {
+      onboardingCompletedAt: null, selectedLevel: "FOUNDATIONS", diagnosticStatus: "NOT_STARTED", workflowLabRecommended: false, workflowLabProgress: "NOT_STARTED",
+    } });
     await db.moduleProgress.upsert({ where: { candidateId_competency_level: { candidateId: user.id, competency: "G1", level: "ADVANCED" } }, create: { candidateId: user.id, competency: "G1", level: "ADVANCED" }, update: {} });
     const progress = await db.moduleProgress.findMany({ where: { candidateId: user.id } });
     await signIn(page, "demo-elena");

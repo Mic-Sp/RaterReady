@@ -8,10 +8,14 @@ import TechnicalExercisePage from "./technical-preview/[scenarioId]/page";
 import { technicalPreviewScenarios } from "../../prisma/technical-fixtures";
 import { technicalPreviewCompetencies } from "../lib/technical-preview-content";
 
-const mocks = vi.hoisted(() => ({ guard: vi.fn(), list: vi.fn(), load: vi.fn(), notFound: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  guard: vi.fn(), list: vi.fn(), load: vi.fn(), notFound: vi.fn(),
+  db: { candidateProfile: { findUniqueOrThrow: async () => ({ workflowLabProgress: "NOT_STARTED" }) } },
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("../server/auth/page-access", () => ({ requirePageRole: mocks.guard }));
-vi.mock("../lib/prisma", () => ({ prisma: "TEST_DB" }));
+vi.mock("../lib/prisma", () => ({ prisma: mocks.db }));
+vi.mock("./workflow-lab/actions", () => ({ recordWorkflowLabProgress: async () => "IN_PROGRESS" }));
 vi.mock("../server/practice/workspace", () => ({ listPracticeScenarios: mocks.list, loadPracticeWorkspace: mocks.load }));
 vi.mock("./practice/workspace", () => ({ PracticeWorkspace: () => null }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound, useSearchParams: () => new URLSearchParams() }));
@@ -54,10 +58,10 @@ describe("optional exploration boundaries and semantics", () => {
   it("fixes the preview catalog/workspace track before loading any learner-facing metadata", async () => {
     render(await TechnicalPreviewPage());
     expect(screen.getByRole("complementary").textContent).toContain("do not grant a Technical credential or Generalist exam credit");
-    expect(mocks.list).toHaveBeenCalledWith("TEST_DB", {}, "TECHNICAL_PREVIEW");
+    expect(mocks.list).toHaveBeenCalledWith(mocks.db, {}, "TECHNICAL_PREVIEW");
     mocks.load.mockResolvedValue({ scenario: { id: "preview-id" }, draft: null });
     await TechnicalExercisePage({ params: Promise.resolve({ scenarioId: "preview-id" }) });
-    expect(mocks.load).toHaveBeenCalledWith("TEST_DB", "guarded-learner", "preview-id", "TECHNICAL_PREVIEW");
+    expect(mocks.load).toHaveBeenCalledWith(mocks.db, "guarded-learner", "preview-id", "TECHNICAL_PREVIEW");
   });
 
   it("renders scenario families in Technical curriculum order with distinct summaries and no Generalist references", async () => {

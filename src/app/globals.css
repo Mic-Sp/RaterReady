@@ -348,6 +348,26 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 .dashboard-exploration-link:focus-visible { outline: none; }
 .dashboard-exploration-link:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 4px; }
 .dashboard-exploration-arrow { position: absolute; inset-inline-end: .85rem; inset-block-start: 50%; transform: translateY(-50%); }
+.workflow-lab-entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
+.workflow-lab-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .75rem;
+  margin-block: .75rem 1rem;
+  padding: .65rem .85rem;
+  border: 1px solid var(--accent);
+  border-inline-start-width: .25rem;
+  border-radius: var(--radius-card);
+  background: var(--surface-indigo);
+  color: var(--ink);
+}
+.workflow-lab-notice > .icon-badge { inline-size: 1.75rem; block-size: 1.75rem; }
+.workflow-lab-notice > div { flex: 1 1 16rem; min-inline-size: 0; }
+.workflow-lab-notice p { margin: 0; }
+.workflow-lab-notice p + p { margin-top: .15rem; }
+.learning-dashboard .workflow-lab-notice .inline-link { display: inline; padding: 0; }
+.workflow-lab-notice button { margin-inline-start: auto; min-block-size: 2.75rem; }
 .learning-dashboard #level-heading { color: var(--accent-hover); }
 .progress-metric { color: var(--success); font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .diagnostic-form fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .65rem; margin: 1.5rem 0; }

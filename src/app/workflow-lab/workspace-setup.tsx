@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import type { WorkflowLabProgress } from "@prisma/client";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { DemoBadge } from "../components/demo-badge";
 import { SetupMicroCheck } from "./setup-micro-check";
+import { recordWorkflowLabProgress } from "./actions";
+import { publishWorkflowLabProgress, useWorkflowLabProgress } from "./learner-progress";
 import {
   BrowserShortcuts, defaultOperatingSystem, detectOperatingSystem, FindShortcut,
   operatingSystems, type OperatingSystem, WindowShortcuts,
@@ -123,18 +126,22 @@ function setupHabits(os: OperatingSystem): SetupHabit[] {
   ];
 }
 
-/** Guide learners through unscored workspace setup. Completion is browser-only and carries no assessment credit. */
-export function WorkspaceSetup() {
+/** Guide learners through unscored setup. Individual checks stay local and milestones carry no assessment credit. */
+export function WorkspaceSetup({ userId, savedProgress: savedMilestone }: { userId: string; savedProgress: WorkflowLabProgress }) {
   const [chosenOs, setChosenOs] = useState<OperatingSystem | null>(null);
   const [localProgress, setLocalProgress] = useState<WalkthroughProgress | null>(null);
   const [resetCount, setResetCount] = useState(0);
   const [navigation, setNavigation] = useState<WalkthroughNavigation | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const starting = useRef(false);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const finishHeading = useRef<HTMLHeadingElement>(null);
 
   // SSR and initial hydration use Windows and Step 1. The client snapshot reads browser data afterward.
   const detectedOs = useSyncExternalStore(subscribeToBrowserSnapshot, detectOperatingSystem, () => defaultOperatingSystem);
-  const savedProgress = useSyncExternalStore(subscribeToBrowserSnapshot, readWalkthroughProgress, () => null);
+  const savedProgress = useSyncExternalStore(subscribeToBrowserSnapshot, () => readWalkthroughProgress(userId), () => null);
+  const milestone = useWorkflowLabProgress(userId, savedMilestone);
   const os = chosenOs ?? detectedOs;
   const habits = setupHabits(os);
   const stepCount = habits.length;
@@ -166,28 +173,55 @@ export function WorkspaceSetup() {
 
   function updateProgress(next: WalkthroughProgress) {
     setLocalProgress(next);
-    saveWalkthroughProgress(next);
+    saveWalkthroughProgress(userId, next);
+  }
+
+  async function recordStart() {
+    if (milestone !== "NOT_STARTED" || starting.current) return;
+    starting.current = true;
+    try {
+      publishWorkflowLabProgress(userId, await recordWorkflowLabProgress("IN_PROGRESS"));
+    } catch {
+      // Keep local checks usable. Another step interaction can retry the advisory save.
+    } finally {
+      starting.current = false;
+    }
   }
 
   function goTo(step: number) {
     if (step === activeStep) return;
     updateProgress({ ...progress, activeStep: step });
+    void recordStart();
     announceNavigation("step", position(step));
   }
 
   function markComplete() {
     if (!isComplete) updateProgress({ ...progress, completed: [...completed, activeStep] });
+    void recordStart();
   }
 
-  function finish() {
-    if (!allComplete) return;
+  async function finish() {
+    if (!allComplete || saving) return;
+    if (milestone !== "COMPLETED") {
+      setSaving(true);
+      setSaveError(false);
+      try {
+        publishWorkflowLabProgress(userId, await recordWorkflowLabProgress("COMPLETED"));
+      } catch {
+        setSaveError(true);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     updateProgress({ ...progress, finished: true, collapsed: true });
     announceNavigation("finish", `Walkthrough complete. All ${stepCount} setup steps are complete.`);
   }
 
   function reset() {
-    saveWalkthroughProgress(null);
+    saveWalkthroughProgress(userId, null);
     setLocalProgress(initialWalkthrough);
+    setSaveError(false);
     setResetCount((count) => count + 1);
     announceNavigation("step", `Walkthrough reset. ${position(0)}.`);
   }
@@ -198,17 +232,20 @@ export function WorkspaceSetup() {
       <div className="workflow-progress">
         <div>
           <p><strong>{completed.length} of {stepCount} complete</strong></p>
-          <p className="workflow-storage-note">Your progress stays in this browser.</p>
+          <p className="workflow-storage-note">Your setup checks stay in this browser. Your profile remembers when you start and finish.</p>
         </div>
-        <button className="text-button workflow-reset" type="button" onClick={reset}>Reset walkthrough</button>
+        <button className="text-button workflow-reset" type="button" onClick={reset} disabled={saving}>Reset walkthrough</button>
       </div>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true" aria-label="Walkthrough updates">
         {navigation && <span key={navigation.sequence}>{navigation.announcement}</span>}
       </p>
+      {saveError && <p role="alert">Your setup checks are still here. Try again to save completion to your profile.</p>}
       {finished && (
         <section className="workflow-finish-panel" aria-labelledby="workflow-finish-heading">
           <h3 id="workflow-finish-heading" ref={finishHeading} tabIndex={-1}>Walkthrough complete</h3>
           <p>All five setup checks are complete. Try the same setup in a Generalist practice task.</p>
+          {/* Older browser saves are shared across accounts. Let the signed-in learner claim completion explicitly. */}
+          {milestone !== "COMPLETED" && <button type="button" className="secondary-button" disabled={saving} onClick={finish}>Save completion to your profile</button>}
           <WalkthroughLinks finished>
             <button className="text-button" type="button" aria-expanded={!collapsed} aria-controls="workflow-steps"
               onClick={() => updateProgress({ ...progress, collapsed: !collapsed })}>
@@ -257,7 +294,7 @@ export function WorkspaceSetup() {
             <button className="secondary-button workflow-fit-button" type="button" disabled={activeStep === 0}
               onClick={() => goTo(activeStep - 1)}>Previous step</button>
             {isLast ? (
-              <button className="primary-button workflow-fit-button" type="button" disabled={!allComplete} onClick={finish}>Finish walkthrough</button>
+              <button className="primary-button workflow-fit-button" type="button" disabled={!allComplete || saving} onClick={finish}>Finish walkthrough</button>
             ) : (
               <button className="primary-button workflow-fit-button" type="button" disabled={!isComplete} onClick={() => goTo(activeStep + 1)}>
                 Complete &amp; continue to Step {activeStep + 2} <span aria-hidden="true">→</span>

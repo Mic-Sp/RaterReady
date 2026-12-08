@@ -5,7 +5,12 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceSetup } from "./workspace-setup";
 import { detectOperatingSystem } from "./shortcut-reference";
-import { walkthroughStorageKey } from "./walkthrough-progress";
+import { legacyWalkthroughStorageKey, walkthroughStorageKey } from "./walkthrough-progress";
+
+vi.mock("./actions", () => ({ recordWorkflowLabProgress: async (progress: string) => progress }));
+
+const storageKey = walkthroughStorageKey("guarded-learner");
+const setupView = <WorkspaceSetup userId="guarded-learner" savedProgress="NOT_STARTED" />;
 
 afterEach(() => {
   cleanup();
@@ -39,9 +44,9 @@ describe("Workflow Skills Lab", () => {
   it("hydrates Windows and Step 1 markup safely before restoring the detected OS and saved step", () => {
     vi.spyOn(window.navigator, "platform", "get").mockReturnValue("MacIntel");
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
-    window.localStorage.setItem(walkthroughStorageKey, JSON.stringify({ activeStep: 1, completed: [0], finished: false }));
+    window.localStorage.setItem(storageKey, JSON.stringify({ activeStep: 1, completed: [0], finished: false }));
     const container = document.createElement("div");
-    container.innerHTML = renderToString(<WorkspaceSetup />);
+    container.innerHTML = renderToString(setupView);
     document.body.append(container);
     const markup = within(container);
     const windows = markup.getByRole<HTMLInputElement>("radio", { name: "Windows" });
@@ -51,7 +56,7 @@ describe("Workflow Skills Lab", () => {
     expect(shortcutKeys("Windows window shortcuts", "Snap left")).toEqual(["Windows", "Left Arrow"]);
 
     const onRecoverableError = vi.fn();
-    render(<WorkspaceSetup />, { container, hydrate: true, onRecoverableError });
+    render(setupView, { container, hydrate: true, onRecoverableError });
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(markup.getByRole("radio", { name: "Windows" })).toBe(windows);
     expect(markup.getByRole<HTMLInputElement>("radio", { name: "macOS" }).checked).toBe(true);
@@ -64,7 +69,7 @@ describe("Workflow Skills Lab", () => {
   it("detects ChromeOS from a legacy user agent and updates each shortcut area with click or keyboard selection", async () => {
     vi.spyOn(window.navigator, "platform", "get").mockReturnValue("Linux x86_64");
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)");
-    render(<WorkspaceSetup />);
+    render(setupView);
     const options = within(screen.getByRole("group", { name: "Operating system" }));
     expect(options.getByRole<HTMLInputElement>("radio", { name: "ChromeOS" }).checked).toBe(true);
     expect(shortcutKeys("ChromeOS window shortcuts", "Snap right")).toEqual(["Alt", "]"]);
@@ -93,7 +98,7 @@ describe("Workflow Skills Lab", () => {
   it("keeps the Windows fallback when the browser reports a mobile Linux-based platform", () => {
     vi.spyOn(window.navigator, "platform", "get").mockReturnValue("Linux armv8l");
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 16; Mobile)");
-    render(<WorkspaceSetup />);
+    render(setupView);
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Windows" }).checked).toBe(true);
     expect(shortcutKeys("Windows window shortcuts", "Switch windows")).toEqual(["Alt", "Tab"]);
   });
@@ -123,7 +128,7 @@ describe("Workflow Skills Lab", () => {
 
   it("announces navigation, saves completed checks and the active step, and resets on request", async () => {
     const user = userEvent.setup();
-    const firstVisit = render(<WorkspaceSetup />);
+    const firstVisit = render(setupView);
     const next = screen.getByRole<HTMLButtonElement>("button", { name: "Complete & continue to Step 2" });
     expect(next.disabled).toBe(true);
     await user.click(choice("A response is cut off"));
@@ -141,19 +146,19 @@ describe("Workflow Skills Lab", () => {
     expect(screen.getByText("1 of 5 complete")).toBeDefined();
 
     firstVisit.unmount();
-    render(<WorkspaceSetup />);
+    render(setupView);
     expect(step(4).getAttribute("aria-current")).toBe("step");
     expect(screen.getByText("1 of 5 complete")).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Reset walkthrough" }));
-    expect(window.localStorage.getItem(walkthroughStorageKey)).toBeNull();
+    expect(window.localStorage.getItem(storageKey)).toBeNull();
     expect(step(1).getAttribute("aria-current")).toBe("step");
     expect(screen.getByText("0 of 5 complete")).toBeDefined();
   });
 
   it("reveals the scratchpad model without storing notes and collapses the steps only after finishing", async () => {
-    window.localStorage.setItem(walkthroughStorageKey, JSON.stringify({ activeStep: 2, completed: [0, 1, 3, 4], finished: false }));
+    window.localStorage.setItem(storageKey, JSON.stringify({ activeStep: 2, completed: [0, 1, 3, 4], finished: false }));
     const user = userEvent.setup();
-    const visit = render(<WorkspaceSetup />);
+    const visit = render(setupView);
     const compare = screen.getByRole("button", { name: "Compare with model" });
     await user.click(compare);
     expect(screen.getByRole("status", { name: "Setup check feedback" }).textContent).toContain("Try adding a short note under Claim");
@@ -165,7 +170,7 @@ describe("Workflow Skills Lab", () => {
     await user.click(compare);
     expect(screen.getByText("Worked model")).toBeDefined();
     expect(screen.getByText("5 of 5 complete")).toBeDefined();
-    expect(window.localStorage.getItem(walkthroughStorageKey)).not.toContain("Temporary synthetic note");
+    expect(window.localStorage.getItem(storageKey)).not.toContain("Temporary synthetic note");
     await user.click(step(5));
     expect(screen.getByRole("button", { name: /^Step 5:.*complete$/ })).toBe(step(5));
     expect(screen.queryByRole("heading", { name: "Walkthrough complete" })).toBeNull();
@@ -202,33 +207,47 @@ describe("Workflow Skills Lab", () => {
     expect(updates.textContent).toBe("Walkthrough complete. All 5 setup steps are complete.");
 
     visit.unmount();
-    render(<WorkspaceSetup />);
+    render(setupView);
     expect(screen.getByRole("button", { name: "Reopen walkthrough steps", expanded: false })).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Reset walkthrough" }));
     expect(screen.queryByRole("heading", { name: "Walkthrough complete" })).toBeNull();
     expect(screen.queryByRole("button", { name: /walkthrough steps/ })).toBeNull();
     expect(step(1).getAttribute("aria-current")).toBe("step");
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Arrange your comparison windows" }));
-    expect(window.localStorage.getItem(walkthroughStorageKey)).toBeNull();
+    expect(window.localStorage.getItem(storageKey)).toBeNull();
     expect(screen.getByRole("link", { name: "Try these habits in Generalist practice" }).classList.contains("inline-link")).toBe(true);
   });
 
   it("collapses a legacy finished save and remembers when review is reopened", async () => {
-    window.localStorage.setItem(walkthroughStorageKey, JSON.stringify({ activeStep: 1, completed: [0, 1, 2, 3, 4], finished: true }));
+    window.localStorage.setItem(legacyWalkthroughStorageKey, JSON.stringify({ activeStep: 1, completed: [0, 1, 2, 3, 4], finished: true }));
     const user = userEvent.setup();
-    const visit = render(<WorkspaceSetup />);
+    const visit = render(setupView);
     await user.click(screen.getByRole("button", { name: "Reopen walkthrough steps", expanded: false }));
     expect(screen.getByRole("table", { name: /browser shortcuts/ })).toBeDefined();
+    expect(window.localStorage.getItem(legacyWalkthroughStorageKey)).toBeNull();
     visit.unmount();
-    render(<WorkspaceSetup />);
+    render(setupView);
     await user.click(screen.getByRole("button", { name: "Hide walkthrough steps", expanded: true }));
     expect(screen.queryByRole("table", { name: /browser shortcuts/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Reopen walkthrough steps", expanded: false })).toBeDefined();
   });
 
+  it("lets the learner save a legacy completion without sharing it with another account", async () => {
+    window.localStorage.setItem(legacyWalkthroughStorageKey, JSON.stringify({ activeStep: 4, completed: [0, 1, 2, 3, 4], finished: true }));
+    const visit = render(setupView);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Save completion to your profile" }));
+    expect(screen.queryByRole("button", { name: "Save completion to your profile" })).toBeNull();
+    expect(window.localStorage.getItem(storageKey)).toContain('"finished":true');
+
+    visit.unmount();
+    render(<WorkspaceSetup userId="other-learner" savedProgress="NOT_STARTED" />);
+    expect(screen.getByText("0 of 5 complete")).toBeDefined();
+    expect(screen.queryByRole("heading", { name: "Walkthrough complete" })).toBeNull();
+  });
+
   it("uses a fresh start for invalid data and keeps progress in memory if storage is blocked", async () => {
-    window.localStorage.setItem(walkthroughStorageKey, '{"activeStep":9,"completed":[0],"finished":true}');
-    render(<WorkspaceSetup />);
+    window.localStorage.setItem(storageKey, '{"activeStep":9,"completed":[0],"finished":true}');
+    render(setupView);
     expect(screen.getByText("0 of 5 complete")).toBeDefined();
     expect(step(1).getAttribute("aria-current")).toBe("step");
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new DOMException("Blocked", "SecurityError"); });
