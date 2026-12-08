@@ -16,7 +16,7 @@ export function authAppOrigin(source: Readonly<Record<string, string | undefined
   try {
     const configuredOrigin = source.AUTH_APP_ORIGIN || source.AUTH_URL;
     // Production must name its trusted application origin; never guess it from request headers.
-    const url = new URL(configuredOrigin || (source.NODE_ENV === "production" ? "" : "http://127.0.0.1:3000"));
+    const url = new URL(configuredOrigin || (source.NODE_ENV === "production" ? "" : "http://localhost:3000"));
     if (url.username || url.password || (url.protocol !== "https:" && !(url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname)))) throw new Error("Invalid origin");
     return url.origin;
   } catch { return ""; }

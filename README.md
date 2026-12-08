@@ -87,7 +87,7 @@ with/without self-checks, reloads after every level switch, verifies role guards
 and checks WCAG rules (including contrast), keyboard focus and disclosures at
 1440px, 720px effective layout zoom, 320px and 320px with 200% text.
 
-Manual review at `http://127.0.0.1:3000`:
+Manual review at `http://localhost:3000`:
 
 1. Sign in as a candidate. Use **Browse all lessons** and read examples at all
    three levels. Confirm each has six different lessons and browsing a different
@@ -132,7 +132,7 @@ verify email. Reset reuses the same 8–128 uppercase/lowercase/number/symbol po
 and salted scrypt hashing as registration.
 
 Set `AUTH_APP_ORIGIN` (or `AUTH_URL`) to the trusted application origin. Production
-requires one; development defaults to `http://127.0.0.1:3000`. Request Host/Origin
+requires one; development defaults to `http://localhost:3000`. Request Host/Origin
 headers never select auth-link destinations. Link secrets use URL fragments, which
 are excluded from HTTP requests and referrers; the form clears the fragment from
 history and submits the code only by POST. GET/prefetch never consumes a token.
@@ -196,7 +196,7 @@ with Playwright's browser/dependencies installed normally. Never point the test
 variables at Neon/main data. For a focused browser run, append
 `-- tests/browser/account-link-flows.spec.ts` to the browser command.
 
-Manual review at `http://127.0.0.1:3000`:
+Manual review at `http://localhost:3000`:
 
 1. Inspect `/login` and `/register` at desktop width, keyboard-only and 320px/200%.
 2. Register a new live account; expect welcome, `Closed Alpha`, and pending notice.
@@ -327,7 +327,7 @@ with Playwright's matching browser/dependencies. Browser fixtures with append-on
 audit evidence are disabled rather than deleted in the disposable local database.
 Browser setup clears only the disposable local database's registration budgets
 between runs, keeping reruns independent while rate limits remain enabled in tests.
-At `http://127.0.0.1:3000`, register a new email, inspect field/consent errors, accept
+At `http://localhost:3000`, register a new email, inspect field/consent errors, accept
 the terms, then confirm automatic welcome arrival. Check onboarding, welcome, a free level
 choice, dashboard and untimed practice. Check the Closed Alpha/pending notice,
 synthetic scenario badges, candidate-to-admin denial, and all three seeded demo
@@ -402,7 +402,7 @@ npm run dev -- --webpack --hostname 127.0.0.1 --port 3000
 
 The library/executable overrides use pre-existing Chromium assets in this workspace;
 on a machine with Playwright's matching browser/dependencies installed, omit them.
-Preview at `http://127.0.0.1:3000`. Sign in with each configured demo account and
+Preview at `http://localhost:3000`. Sign in with each configured demo account and
 check the amber badge, synthetic notice, role navigation and sign-out. Recheck
 onboarding/level switching, practice saves, qualification-exam autosave/final submit,
 rubric-first owner review, results/appeals, credential sharing/verification and
@@ -1268,7 +1268,7 @@ coverage is included in Vitest and the `reviews.spec.ts` browser scenarios,
 including opt-in/out, anonymous verification, privacy disclosures, equivalent
 unavailable states, lifecycle reasons/audits, keyboard submission and WCAG checks.
 
-Manual browser verification at `http://127.0.0.1:3000`:
+Manual browser verification at `http://localhost:3000`:
 
 1. Finalize Marcus's pending capstone as `admin-michael` using the two-stage review
    flow. A result of at least 85 earns one private credential. For an earlier reviewed
@@ -1348,7 +1348,7 @@ TEST_DATABASE_URL='postgresql://USER:PASSWORD@127.0.0.1:5432/raterready_test' np
 npm run dev -- --webpack --hostname 127.0.0.1 --port 3000
 ```
 
-Manual checks at `http://127.0.0.1:3000`:
+Manual checks at `http://localhost:3000`:
 
 1. Sign in as a candidate with a finalized attempt. Submit a concern/evidence note
    from its result. Check the UUID reference, OPEN status, pilot target notice and
@@ -1425,7 +1425,7 @@ access, desktop geometry, 320px reflow with 200% text, and axe WCAG checks. Exis
 capstone and reviewer tests also assert the shared navigation and retained coaching
 and rubric-first locks. Screenshots are written to Playwright's `test-results/`.
 
-Manual checks at `http://127.0.0.1:3000`:
+Manual checks at `http://localhost:3000`:
 
 1. As a candidate, visit every global destination and a lesson, diagnostic and
    practice scenario. Confirm the name, Candidate badge, demo label and exactly
@@ -1495,7 +1495,7 @@ Browser checks exercise both practice tracks, results/reset reloads, keyboard
 focus, desktop/mobile reading order, capstone timestamps against PostgreSQL,
 contrast/reflow and the retained key/coaching boundaries.
 
-Manual verification at `http://127.0.0.1:3000`:
+Manual verification at `http://localhost:3000`:
 
 1. Open a Generalist Practice scenario and a Technical Preview exercise. At
    desktop and mobile widths, verify task → evidence/policy → versioned rubric
@@ -1560,7 +1560,7 @@ colors/borders, detect visible unstyled synthetic markers, and verify workspace
 header/body surfaces and spacing alongside the existing contrast, keyboard,
 320px/200% reflow, assessment-integrity and credential-privacy checks.
 
-Manual checks at `http://127.0.0.1:3000`:
+Manual checks at `http://localhost:3000`:
 
 1. As a candidate, follow Qualification Exam from the navigation to `/capstone`.
    Check dashboard readiness, screen title, start action, timed exam and locked/
@@ -1609,7 +1609,7 @@ database. Start the local browser preview with:
 npm run dev -- --webpack --hostname 127.0.0.1 --port 3000
 ```
 
-Manual checks at `http://127.0.0.1:3000`:
+Manual checks at `http://localhost:3000`:
 
 1. Sign in as a synthetic candidate and open Optional Skills Check. Select some
    responses, leave one unanswered and choose Get advisory feedback.
@@ -1670,7 +1670,7 @@ For just the welcome browser scenarios, use the same disposable test database:
 TEST_DATABASE_URL='postgresql://USER:PASSWORD@127.0.0.1:5432/raterready_test' npm run test:browser -- tests/browser/welcome.spec.ts
 ```
 
-Manual checks at `http://127.0.0.1:3000`:
+Manual checks at `http://localhost:3000`:
 
 1. From onboarding choose Try the welcome check-in, or use Revisit the welcome
    check-in on the dashboard. Read the reassurance and three plain-language topics.
@@ -1725,7 +1725,7 @@ browser checks, use the same disposable local test database:
 TEST_DATABASE_URL='postgresql://USER:PASSWORD@127.0.0.1:5432/raterready_test' npm run test:browser -- tests/browser/design-system.spec.ts
 ```
 
-Manual checks at `http://127.0.0.1:3000`:
+Manual checks at `http://localhost:3000`:
 
 1. Sign in as a candidate, then as a reviewer. Check brand/account alignment,
    active route tabs, role/synthetic pills and the single Sign out control.
@@ -1788,7 +1788,7 @@ the same disposable local test database:
 TEST_DATABASE_URL='postgresql://USER:PASSWORD@127.0.0.1:5432/raterready_test' npm run test:browser -- tests/browser/surface-depth.spec.ts tests/browser/capstone-workspace.spec.ts
 ```
 
-Manual checks at `http://127.0.0.1:3000`:
+Manual checks at `http://localhost:3000`:
 
 1. Compare the slate canvas with white cards. Check hover depth and keyboard
    focus, then inspect scenario grids at 1024px, 900px, 768px and 640px.

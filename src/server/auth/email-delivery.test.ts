@@ -8,8 +8,14 @@ describe("auth email delivery and preview boundary", () => {
     const transport = vi.fn();
     const runtime = createAuthDeliveryRuntime(vi.fn(), {}, transport);
     expect(runtime.mode).toBe("unavailable");
-    expect(runtime.origin).toBe("http://127.0.0.1:3000");
+    expect(runtime.origin).toBe("http://localhost:3000");
     expect(transport).not.toHaveBeenCalled();
+  });
+
+  it("prefers the configured production origin even on a Vercel deployment", () => {
+    const source = { NODE_ENV: "production", AUTH_URL: "https://raterready.example/api/auth", VERCEL_URL: "preview.vercel.app" };
+    expect(createAuthDeliveryRuntime(vi.fn(), source).origin).toBe("https://raterready.example");
+    expect(createAuthDeliveryRuntime(vi.fn(), { ...source, AUTH_APP_ORIGIN: "https://auth.raterready.example" }).origin).toBe("https://auth.raterready.example");
   });
 
   it.each([
@@ -41,7 +47,7 @@ describe("auth email delivery and preview boundary", () => {
 
   it("uses a safe failure category for provider errors", async () => {
     const runtime = createAuthDeliveryRuntime(vi.fn(), { RESEND_API_KEY: "key", AUTH_EMAIL_FROM: "verified@example.invalid" }, vi.fn().mockResolvedValue(new Response("private provider body", { status: 400 })));
-    await expect(runtime.send({ email: "learner@example.invalid", url: "http://127.0.0.1:3000/reset-password#token=secret", purpose: "PASSWORD_RESET", reference: "ref" })).rejects.toThrow("Email delivery unavailable.");
+    await expect(runtime.send({ email: "learner@example.invalid", url: "http://localhost:3000/reset-password#token=secret", purpose: "PASSWORD_RESET", reference: "ref" })).rejects.toThrow("Email delivery unavailable.");
   });
 });
 
