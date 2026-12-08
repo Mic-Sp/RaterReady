@@ -66,8 +66,14 @@ export async function skipDiagnostic(db: PrismaClient, candidateId: string) {
         update: { status: "SKIPPED", revision: { increment: 1 } } });
       await tx.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "SKIPPED" } });
     }
-    return tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
+    const profile = await tx.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId } });
+    return { ...profile, diagnosticCompleted: session?.status === "COMPLETED" };
   }, { isolationLevel: "Serializable" });
+}
+
+/** A completed diagnostic can only be viewed, including from stale tabs. */
+export class DiagnosticAlreadyCompletedError extends Error {
+  constructor() { super("This skills check is already complete."); this.name = "DiagnosticAlreadyCompletedError"; }
 }
 
 /** Save bounded selections with optimistic concurrency; completion writes advisory feedback only. */
@@ -79,7 +85,11 @@ export async function saveDiagnostic(db: PrismaClient, candidateId: string, inpu
   return db.$transaction(async (tx) => {
     const changed = await tx.diagnosticSession.updateMany({ where: { candidateId, revision, status: "IN_PROGRESS", version: diagnosticVersion },
       data: { answersJson: answers, revision: { increment: 1 }, ...(finish ? { status: "COMPLETED", feedbackJson: feedback, suggestedLevel: feedback.suggestedLevel, completedAt: new Date() } : {}) } });
-    if (changed.count !== 1) throw new Error("The skills check changed. Reload it before saving.");
+    if (changed.count !== 1) {
+      const session = await tx.diagnosticSession.findUnique({ where: { candidateId }, select: { status: true } });
+      if (session?.status === "COMPLETED") throw new DiagnosticAlreadyCompletedError();
+      throw new Error("The skills check changed. Reload it before saving.");
+    }
     if (finish) await tx.candidateProfile.update({ where: { userId: candidateId }, data: { diagnosticStatus: "COMPLETED" } });
     return feedback;
   });

@@ -6,11 +6,14 @@ export const diagnosticVersion = 2;
 export { diagnosticAnswersSchema } from "../../lib/diagnostic-answers";
 import type { DiagnosticAnswers } from "../../lib/diagnostic-answers";
 export type { DiagnosticAnswers } from "../../lib/diagnostic-answers";
+/** Cap historical Advanced suggestions at the diagnostic's current Intermediate ceiling. */
+export const diagnosticSuggestedLevelSchema = z.enum(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"]).nullable()
+  .transform((level) => level === "ADVANCED" ? "INTERMEDIATE" : level);
+
 /** Read saved item feedback and apply the current recommendation cap to older snapshots. */
 export const diagnosticFeedbackSchema = z.object({
   answeredCount: z.number().int().min(0).max(6),
-  suggestedLevel: z.enum(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"]).nullable()
-    .transform((level) => level === "ADVANCED" ? "INTERMEDIATE" : level),
+  suggestedLevel: diagnosticSuggestedLevelSchema,
   items: z.array(z.object({
     competency: z.enum(["G1", "G2", "G3", "G4", "G5", "G6"]),
     outcome: z.enum(["Shown in this task", "Worth exploring", "Not observed"]),

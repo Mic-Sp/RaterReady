@@ -32,6 +32,7 @@ export async function beginSkillsCheck(): Promise<void> {
 export async function skipSkillsCheck(): Promise<void> {
   const user = await requireCandidate();
   const profile = await skipDiagnostic(prisma, user.id);
+  if (profile.diagnosticCompleted) redirect("/diagnostic");
   revalidatePath("/dashboard");
   revalidatePath("/diagnostic");
   redirect(profile.onboardingCompletedAt ? "/dashboard?notice=diagnostic-skipped" : "/onboarding?notice=diagnostic-skipped");

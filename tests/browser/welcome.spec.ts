@@ -105,7 +105,8 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await page.goto("/welcome");
     await expect(page).toHaveURL("/login");
     const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-elena" } });
-    await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date(), selectedLevel: "FOUNDATIONS" } });
+    await db.diagnosticSession.deleteMany({ where: { candidateId: user.id } });
+    await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date(), selectedLevel: "FOUNDATIONS", diagnosticStatus: "NOT_STARTED" } });
     await db.moduleProgress.upsert({ where: { candidateId_competency_level: { candidateId: user.id, competency: "G1", level: "ADVANCED" } }, create: { candidateId: user.id, competency: "G1", level: "ADVANCED" }, update: {} });
     const progress = await db.moduleProgress.findMany({ where: { candidateId: user.id } });
     await signIn(page, "demo-elena");
@@ -136,8 +137,6 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await accessible(page);
     // Starting the separate diagnostic is optional; it must not turn check-in answers into diagnostic selections or assessment scores.
-    await db.diagnosticSession.deleteMany({ where: { candidateId: user.id } });
-    await db.candidateProfile.update({ where: { userId: user.id }, data: { diagnosticStatus: "NOT_STARTED" } });
     const attempts = await db.assessmentAttempt.count({ where: { candidateId: user.id } });
     await page.getByRole("button", { name: "Go to the Optional Skills Check", exact: true }).click();
     await expect(page).toHaveURL("/diagnostic");

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
 import { getLearningSnapshot } from "../../server/learning/service";
 import { DemoBadge } from "../components/demo-badge";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { WelcomeCheckIn } from "./check-in";
+import { beginSkillsCheck } from "../learning/actions";
+import { CompletedSkillsCheck } from "../diagnostic/completed-skills-check";
 
 export const metadata: Metadata = { title: "Welcome & starting-level check-in | RaterReady" };
 
@@ -18,6 +21,14 @@ export default async function WelcomePage() {
     <p className="page-intro">It’s completely okay if some of these terms are new to you. There are no wrong answers here. We’re getting a quick sense of your starting point so we can suggest a comfortable place to begin.</p>
     <p>This is a friendly check-in about what feels familiar, not a test. You can skip it at any point, choose any level and revisit whenever you like.</p>
     <WelcomeCheckIn selected={profile.onboardingCompletedAt ? profile.selectedLevel : undefined} />
+    <section className="learning-section" aria-labelledby="welcome-skills-heading">
+      <h2 id="welcome-skills-heading">Optional Skills Check</h2>
+      {profile.diagnostic?.status === "COMPLETED" ? <CompletedSkillsCheck suggestedLevel={profile.diagnostic.suggestedLevel} /> : <>
+        <p>This separate set of practice questions is untimed, skippable and non-certifying.</p>
+        <form action={beginSkillsCheck}><button type="submit" className="secondary-button">Go to the Optional Skills Check</button></form>
+      </>}
+      <Link href="/workflow-lab" className="inline-link">Explore the optional Workflow Skills Lab</Link>
+    </section>
     {/* These visible disclosures apply to both the check-in and its recommendation; neither can confer assessment status. */}
     <aside className="learning-section" aria-label="Non-certifying welcome check-in">
       <h2>A starting suggestion, always your choice</h2>

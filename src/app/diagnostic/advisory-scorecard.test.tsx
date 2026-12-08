@@ -23,7 +23,7 @@ describe("non-certifying advisory scorecard", () => {
     expect(summary.getByText("Completed learning stays saved.", { exact: false })).toBeDefined();
     expect(summary.getByText("suggests up to Intermediate Practice", { exact: false })).toBeDefined();
     expect(summary.getByRole("link", { name: "browse advanced scenarios in Practice" }).getAttribute("href")).toBe("/practice?level=ADVANCED");
-    expect(summary.getByRole("link", { name: "Choose your starting level" }).getAttribute("href")).toBe("#choose-level-heading");
+    expect(summary.getByRole("link", { name: "Choose your starting level" }).getAttribute("href")).toBe("/onboarding#direct-path-heading");
   });
 
   it("maps diagnostic samples to six practice competency cards with distinct titles, statuses and links", () => {

@@ -29,7 +29,8 @@ test("learner routes share one header and card frame at desktop and mobile text 
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   try {
     const candidate = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
-    await db.candidateProfile.update({ where: { userId: candidate.id }, data: { onboardingCompletedAt: new Date() } });
+    await db.diagnosticSession.deleteMany({ where: { candidateId: candidate.id } });
+    await db.candidateProfile.update({ where: { userId: candidate.id }, data: { onboardingCompletedAt: new Date(), diagnosticStatus: "NOT_STARTED" } });
     const scenario = await db.scenario.findFirstOrThrow({ where: { bank: "PRACTICE", track: "GENERALIST", status: "PUBLISHED" } });
     await signIn(page, "demo-marcus");
     const routes = [
@@ -101,7 +102,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
               for (const card of [diagnostic, explorations]) {
                 await expect(card.getByRole("heading", { level: 2 }).locator(".icon-badge[aria-hidden=true][focusable=false]")).toBeVisible();
               }
-              const diagnosticAction = diagnostic.getByRole("button", { name: /^(View advisory feedback|Resume optional skills check|Take the optional skills check)$/ });
+              const diagnosticAction = diagnostic.getByRole("button", { name: "Take the optional skills check", exact: true });
               const lab = explorations.getByRole("link", { name: "Workflow Skills Lab", exact: true });
               const preview = explorations.getByRole("link", { name: "Technical Preview", exact: true });
               await expect(lab).toHaveAttribute("href", "/workflow-lab");
@@ -275,7 +276,9 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await page.getByRole("button", { name: "Sign out", exact: true }).focus(); await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/login");
     await expect(nav).toHaveCount(0);
-    await page.goto(`/practice/${scenario.id}`); await expect(page).toHaveURL("/login");
+    const practicePath = `/practice/${scenario.id}`;
+    await page.goto(practicePath);
+    await expect(page).toHaveURL(`/login?redirectTo=${encodeURIComponent(practicePath)}`);
   } finally { await db.$disconnect(); }
 });
 

@@ -24,6 +24,7 @@ import { trackSubtitles } from "../components/track-subtitles";
 import { LearningCard } from "../components/learning-card";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
 import { chooseLevel, beginSkillsCheck } from "../learning/actions";
+import { CompletedSkillsCheck } from "../diagnostic/completed-skills-check";
 import { getDashboardNextStep, journey } from "./next-step";
 
 const notices: Record<string, string> = {
@@ -159,10 +160,12 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <div className="dashboard-card-action"><Link href="/opportunities" className="secondary-button button-link">Check curated opportunity queue</Link></div>
       </section>
       {credentials.length > 0 && <div className="dashboard-wide"><CandidateCredentials records={credentials} compact /></div>}
-      <section className="learning-section dashboard-action-card" aria-labelledby="diagnostic-status-heading">
+      <section className={profile.diagnostic?.status === "COMPLETED" ? "learning-section" : "learning-section dashboard-action-card"} aria-labelledby="diagnostic-status-heading">
         <IconHeading as="h2" id="diagnostic-status-heading" corner icon="rubric" tone="indigo">Optional skills diagnostic</IconHeading>
-        <p>{({ NOT_STARTED: "Not started", IN_PROGRESS: "In progress", SKIPPED: "Skipped", COMPLETED: "Completed · advisory only" })[profile.diagnosticStatus]}. Use this untimed check to find a learning level that feels right.</p>
-        <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{profile.diagnosticStatus === "COMPLETED" ? "View advisory feedback" : profile.diagnosticStatus === "IN_PROGRESS" ? "Resume optional skills check" : "Take the optional skills check"}</button></form>
+        {profile.diagnostic?.status === "COMPLETED" ? <CompletedSkillsCheck suggestedLevel={profile.diagnostic.suggestedLevel} /> : <>
+          <p>{profile.diagnostic?.status === "IN_PROGRESS" ? "In progress" : profile.diagnostic?.status === "SKIPPED" ? "Skipped" : "Not started"}. Use this untimed check to find a learning level that feels right.</p>
+          <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{profile.diagnostic?.status === "IN_PROGRESS" ? "Resume optional skills check" : "Take the optional skills check"}</button></form>
+        </>}
       </section>
       <section className="learning-section" aria-labelledby="optional-heading">
         <IconHeading as="h2" id="optional-heading" corner icon="practice" tone="slate">Optional explorations</IconHeading>

@@ -42,6 +42,7 @@ export function DiagnosticForm({ userId, version, initialRevision, initialAnswer
       if (!await auth.refresh()) return;
       const notice = await saveDiagnosticAnswers(form);
       if (notice === "session-denied") { auth.expired(); return; }
+      if (notice === "already-completed") { router.replace("/diagnostic"); return; }
       if (notice !== "completed" && notice !== "saved") {
         setError("Selections could not be saved. Choose at least one answer for feedback, or reload to check for a newer server draft.");
         return;

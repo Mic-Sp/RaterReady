@@ -904,6 +904,11 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(finished.selectedLevel).toBe("ADVANCED");
     expect(finished.diagnosticStatus).toBe("COMPLETED");
     expect(finished.diagnostic?.feedbackJson).toEqual(feedback);
+    await expect(startDiagnostic(prisma, candidateId)).resolves.toMatchObject({ status: "COMPLETED", questionBankUpdated: false });
+    for (const finish of [false, true]) {
+      await expect(saveDiagnostic(prisma, candidateId, { G1: "2" }, finished.diagnostic!.revision, finish))
+        .rejects.toThrow("This skills check is already complete.");
+    }
     await selectLearningLevel(prisma, candidateId, "INTERMEDIATE");
     await selectLearningLevel(prisma, candidateId, "FOUNDATIONS");
     const restored = await getLearningSnapshot(prisma, candidateId);
@@ -915,7 +920,9 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await prisma.credential.count({ where: { attempt: { candidateId } } })).toBe(credentialsBefore);
     expect(restored.diagnostic).not.toHaveProperty("passed");
     await skipDiagnostic(prisma, candidateId);
-    expect((await getLearningSnapshot(prisma, candidateId)).diagnosticStatus).toBe("COMPLETED");
+    const afterSkip = await getLearningSnapshot(prisma, candidateId);
+    expect(afterSkip.diagnosticStatus).toBe("COMPLETED");
+    expect(afterSkip.diagnostic).toEqual(finished.diagnostic);
   });
 
   it("persists welcome acceptance and overrides without touching diagnostic, progress or certification state", async () => {

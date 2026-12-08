@@ -174,9 +174,6 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await checkAccessibility(page);
-    await page.getByRole("link", { name: "Choose your starting level", exact: true }).focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { name: "Choose your learning level", exact: true })).toBeFocused();
     await page.getByRole("link", { name: "Practice Skill 3", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/practice?competency=G3");
@@ -185,6 +182,8 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.goto("/diagnostic");
     await expect(page.getByRole("region", { name: "Suggested Starting Level", exact: true })).toContainText("Foundations");
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole("link", { name: "Choose your starting level", exact: true }).press("Enter");
+    await expect(page).toHaveURL("/onboarding#direct-path-heading");
     await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
     await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
     const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, include: { diagnostic: true } });
@@ -209,21 +208,52 @@ for (const [correctCount, expectedLevel] of [
         const choice = index < correctCount ? correctChoice : (correctChoice + 1) % 4;
         await page.getByRole("group", { name: new RegExp(`^Question ${index + 1} ·`) }).getByRole("radio").nth(choice).check();
       }
+      const submission = page.waitForRequest(request => request.method() === "POST" && new URL(request.url()).pathname === "/diagnostic"
+        && Boolean(request.headers()["next-action"]));
       await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
       const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
       await expect(summary.getByText(expectedLevel, { exact: true })).toBeVisible();
       await expect(page.getByText("Strong signal", { exact: true })).toHaveCount(correctCount);
-      await expect(page.getByRole("button", { name: /^Choose (Foundations|Intermediate Practice|Advanced Calibration)$/ })).toHaveCount(3);
+      await expect(page.getByRole("link", { name: "Return to dashboard" })).toHaveAttribute("href", "/dashboard");
+      await expect(page.locator("main form")).toHaveCount(0);
       const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, include: { diagnostic: true } });
       expect(profile.selectedLevel).toBe("FOUNDATIONS");
       expect(profile.onboardingCompletedAt).toBeNull();
       expect(profile.diagnostic?.suggestedLevel).toBe(correctCount < 4 ? "FOUNDATIONS" : "INTERMEDIATE");
+
+      if (correctCount === 3 || correctCount === 4) {
+        const request = await submission;
+        const headers = { ...request.headers() };
+        delete headers["content-length"];
+        delete headers.cookie;
+        const replay = await page.request.post(request.url(), { headers, data: request.postDataBuffer()! });
+        expect(await replay.text()).toContain("already-completed");
+        expect(await db.diagnosticSession.findUnique({ where: { candidateId } })).toEqual(profile.diagnostic);
+
+        await page.goto("/diagnostic?notice=updated");
+        await expect(page.getByRole("heading", { name: "Optional skills check complete" })).toBeVisible();
+        await expect(page.locator("main form")).toHaveCount(0);
+        await page.getByRole("link", { name: "Choose your starting level", exact: true }).click();
+        const options = page.getByRole("region", { name: "Optional skills diagnostic" });
+        await expect(options).toContainText("Completed");
+        await expect(options.getByRole("button")).toHaveCount(0);
+        await page.getByRole("button", { name: `Choose ${expectedLevel}`, exact: true }).click();
+        const dashboard = page.getByRole("region", { name: "Optional skills diagnostic" });
+        await expect(dashboard).toContainText(`Suggested starting level is ${expectedLevel}`);
+        await expect(dashboard.getByRole("button")).toHaveCount(0);
+        await expect(page.getByRole("region", { name: "What’s next" }).getByRole("link")).toHaveAttribute("href", /\/learn/);
+        await page.getByRole("link", { name: "Revisit the welcome check-in" }).click();
+        const welcome = page.getByRole("region", { name: "Optional Skills Check" });
+        await expect(welcome).toContainText("Completed");
+        await expect(welcome.getByRole("button")).toHaveCount(0);
+      }
 
       if (correctCount === 6) {
         await summary.getByRole("link", { name: "browse advanced scenarios in Practice" }).click();
         await expect(page).toHaveURL("/practice?level=ADVANCED");
         await expect(page.getByLabel("Scenario difficulty")).toHaveValue("ADVANCED");
         await page.goto("/diagnostic");
+        await page.getByRole("link", { name: "Choose your starting level", exact: true }).click();
         await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
         await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
       }

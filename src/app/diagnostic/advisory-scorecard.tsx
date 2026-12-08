@@ -21,8 +21,7 @@ export function AdvisoryScorecard({ feedback }: { feedback: DiagnosticFeedback }
         <p className="advisory-sample-note">Based on {feedback.answeredCount} of 6 optional responses. The check suggests up to Intermediate Practice. Written justification and multi-step primary-source research take more than six multiple-choice questions to assess.</p>
         <p>When you’re ready, you can choose Advanced Calibration or <Link className="inline-link" href="/practice?level=ADVANCED">browse advanced scenarios in Practice</Link>.</p>
       </div>
-      {/* Native fragment navigation moves keyboard focus to the level heading as well as scrolling. */}
-      <a href="#choose-level-heading" className="primary-button button-link">Choose your starting level</a>
+      <Link href="/onboarding#direct-path-heading" className="secondary-button button-link">Choose your starting level</Link>
     </section>
     {/* One status label per card provides a non-color signal; missing samples explicitly explain the absence of evidence. */}
     <div className="advisory-grid">{items.map((item) => <section key={item.competency} className="advisory-signal-card" data-competency={item.competency}

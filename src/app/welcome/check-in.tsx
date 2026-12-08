@@ -6,7 +6,7 @@ import type { LearningLevel } from "@prisma/client";
 import { recommendWelcomeStartingLevel, welcomeQuestions, type WelcomeAnswers } from "../../lib/welcome-check-in";
 import { learningLevels } from "../../lib/learning-content";
 import { LevelChoices } from "../components/level-choices";
-import { beginSkillsCheck, chooseLevel } from "../learning/actions";
+import { chooseLevel } from "../learning/actions";
 
 /** Optional local self-report: named fieldsets, a focused result heading and unchanged DOM order support keyboard/mobile use. Only an explicit level choice invokes persistence. */
 export function WelcomeCheckIn({ selected }: { selected?: LearningLevel }) {
@@ -59,12 +59,6 @@ export function WelcomeCheckIn({ selected }: { selected?: LearningLevel }) {
       <h2 id="welcome-levels-heading" tabIndex={-1}>Choose any learning level</h2>
       <p>Every level is open, with or without this check-in. A suggestion is your choice to make.</p>
       <LevelChoices selected={selected} suggested={recommendation?.suggestedLevel} />
-    </section>
-    <section className="learning-section" aria-labelledby="welcome-skills-heading">
-      <h2 id="welcome-skills-heading">Want to try a few evaluation tasks instead?</h2>
-      <p>The Optional Skills Check is a separate, more involved set of practice questions. It is also untimed, skippable and non-certifying.</p>
-      <form action={beginSkillsCheck}><button type="submit" className="secondary-button">Go to the Optional Skills Check</button></form>
-      <Link href="/workflow-lab" className="inline-link">Explore the optional Workflow Skills Lab</Link>
     </section>
   </>;
 }
