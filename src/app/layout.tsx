@@ -1,5 +1,5 @@
 import { prisma } from "../lib/prisma";
-import { BrandMark } from "./components/brand-mark";
+import { RaterReadyMark } from "@/components/raterreadymark";
 import { AccountBanner } from "./components/account-banner";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -37,11 +37,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <div className="navigation-chrome">
               <div className="brand-lockup">
                 <div className="brand-identity">
-                  <Link href="/" className="brand" aria-label="RaterReady home">
-                    <BrandMark />
-                    RaterReady
+                  <Link href="/" className="brand gap-3" aria-label="RaterReady home">
+                    <RaterReadyMark />
+                    <span>
+                      RaterReady
+                      <small className="brand-tagline">RLHF Training Simulator</small>
+                    </span>
                   </Link>
-                  <small className="brand-tagline">RLHF Training Simulator</small>
                 </div>
                 {!user && <span className="role-badge">Closed Alpha</span>}
                 {operator && <span className="operator-mode">Operator Console</span>}

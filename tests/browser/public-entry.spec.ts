@@ -41,6 +41,19 @@ test("public landing explains the mission and gives keyboard access to registrat
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/login");
+  const mark = page.getByRole("link", { name: "RaterReady home" }).locator("svg");
+  await expect(mark).toHaveCSS("color", "rgb(43, 42, 140)");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(mark).toHaveCSS("color", "oklch(0.673 0.182 276.935)");
+
+  const icon = (await page.locator('link[rel="icon"]').getAttribute("href"))!;
+  const favicon = await page.request.get(icon);
+  expect(favicon.ok()).toBe(true);
+  expect(favicon.headers()["content-type"]).toContain("image/svg+xml");
+  const markup = await favicon.text();
+  for (const path of await mark.locator("path").evaluateAll((paths) => paths.map((item) => item.getAttribute("d")))) {
+    expect(markup).toContain(`d="${path}"`);
+  }
 });
 
 test("public broken links get the branded 404 while credential lookups keep the generic uncached state", async ({ page }) => {

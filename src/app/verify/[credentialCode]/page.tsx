@@ -9,7 +9,7 @@ import { SyntheticText } from "../../components/demo-badge";
 import type { Metadata } from "next";
 import { prisma } from "../../../lib/prisma";
 import { getPublicCredential } from "../../../server/credentials/service";
-import { BrandMark } from "../../components/brand-mark";
+import { RaterReadyMark } from "@/components/raterreadymark";
 import { credentialDisclosure } from "../../../lib/credential-content";
 import { VerificationCode } from "./verification-code";
 
@@ -32,7 +32,7 @@ export default async function CredentialVerificationPage({ params }: { params: P
   return <article className="verification-page" aria-labelledby="verification-heading">
     <header className="verification-certificate">
       <div className="certificate-masthead">
-        <div className="certificate-brand"><BrandMark /> RaterReady</div>
+        <div className="certificate-brand"><RaterReadyMark /> RaterReady</div>
         <p className="certificate-status"><span aria-hidden="true">✓</span> Verified · Active</p>
       </div>
       <div className="certificate-recipient">
