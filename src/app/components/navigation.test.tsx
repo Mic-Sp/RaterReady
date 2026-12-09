@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({ pathname: "/practice/synthetic-scenario", sign
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("../actions/session", () => ({ submitSignOut: mocks.signOut }));
 const candidate: AuthIdentity = { id: "demo", accountCode: "demo-marcus", name: "Marcus Vance", role: "CANDIDATE", sessionVersion: 0, isSyntheticFixture: true, emailVerifiedAt: "2026-11-20T00:00:00.000Z", demoLabel: "DEMO - SYNTHETIC" };
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  mocks.pathname = "/practice/synthetic-scenario";
+});
 
 describe("shared authenticated navigation", () => {
   it("exposes all candidate destinations, identity and one sign-out control", async () => {
@@ -26,14 +29,25 @@ describe("shared authenticated navigation", () => {
     expect(screen.getByText("Candidate")).toBeDefined();
     expect(screen.getByText("DEMO - SYNTHETIC")).toBeDefined();
     const user = userEvent.setup();
-    const explore = within(nav).getByText("Explore", { exact: true });
-    expect(explore.closest("details")?.open).toBe(false);
-    await user.click(explore);
-    expect(explore.closest("details")?.open).toBe(true);
-    const optional = within(nav).getByRole("list", { name: "Optional tools" });
-    expect(within(optional).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/workflow-lab", "/technical-preview"]);
+    const labs = within(nav).getByText("Interactive Labs", { exact: true });
+    expect(labs.closest("details")?.open).toBe(false);
+    await user.click(labs);
+    expect(labs.closest("details")?.open).toBe(true);
+    const optional = within(nav).getByRole("list", { name: "Interactive Labs" });
+    expect(within(optional).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Basic Prompting Lab", "/learn/prompting-lab"], ["Workflow Lab", "/workflow-lab"], ["Technical Preview", "/technical-preview"],
+    ]);
     await user.click(screen.getByRole("button", { name: "Sign Out" }));
     expect(mocks.signOut).toHaveBeenCalled();
+  });
+
+  it("marks Basic Prompting Lab as the current page in Interactive Labs", async () => {
+    mocks.pathname = "/learn/prompting-lab";
+    render(<AuthenticatedNavigation user={candidate} />);
+    await userEvent.setup().click(screen.getByText("Interactive Labs", { exact: true }));
+    const labs = within(screen.getByRole("list", { name: "Interactive Labs" }));
+    expect(labs.getByRole("link", { name: "Basic Prompting Lab", current: "page" }).getAttribute("href")).toBe("/learn/prompting-lab");
+    expect(labs.getByRole("link", { name: "Workflow Lab" }).hasAttribute("aria-current")).toBe(false);
   });
 
   it("keeps learning links out of reviewer navigation and provides account settings", () => {

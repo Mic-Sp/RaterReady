@@ -26,6 +26,7 @@ import { trackSubtitles } from "../components/track-subtitles";
 import { LearningCard } from "../components/learning-card";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
 import { chooseLevel, beginSkillsCheck } from "../learning/actions";
+import { promptingLabEntry } from "../../data/basicPromptingLab";
 import { diagnosticSuggestedLevelSchema } from "../../server/domain/diagnostic";
 import { getDashboardNextStep, journey } from "./next-step";
 
@@ -37,6 +38,7 @@ const notices: Record<string, string> = {
 
 const optionalExplorations = [
   { id: "workflow-lab", href: "/workflow-lab", title: "Workflow Skills Lab", description: "Set up your workspace for independent evaluation." },
+  promptingLabEntry,
   { id: "technical-preview", href: "/technical-preview", title: "Technical Preview", description: "Review code and explain what the evidence supports." },
 ] as const;
 

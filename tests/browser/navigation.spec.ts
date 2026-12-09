@@ -180,10 +180,10 @@ test("candidate navigation persists across all learning views with a keyboard ru
     const destinations = [
       ["Dashboard", "/dashboard"], ["Learn", "/learn"], ["Practice", "/practice"], ["Exam", "/capstone"], ["Opportunities", "/opportunities"],
     ];
-    const explore = nav.locator("summary", { hasText: "Explore" });
+    const labs = nav.locator("summary", { hasText: "Interactive Labs" });
     await expect(nav.getByRole("link", { name: "Workflow Lab", exact: true })).toBeHidden();
     const header = page.getByRole("banner");
-    const optional = nav.getByRole("list", { name: "Optional tools" });
+    const optional = nav.getByRole("list", { name: "Interactive Labs" });
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -191,18 +191,18 @@ test("candidate navigation persists across all learning views with a keyboard ru
         await page.setViewportSize({ width, height: 1000 });
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, zoom);
         const height = (await header.boundingBox())!.height;
-        await explore.press("Enter");
-        await expect(optional.getByRole("link")).toHaveCount(2);
+        await labs.press("Enter");
+        await expect(optional.getByRole("link")).toHaveCount(3);
         await expect(optional).toHaveCSS("position", "absolute");
         expect((await header.boundingBox())!.height).toBe(height);
         const bounds = (await optional.boundingBox())!;
         expect(bounds.x).toBeGreaterThanOrEqual(0);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
         await page.keyboard.press("Tab");
-        await expect(optional.getByRole("link", { name: "Workflow Lab" })).toBeFocused();
+        await expect(optional.getByRole("link", { name: "Basic Prompting Lab" })).toBeFocused();
         await accessible(page);
         await page.keyboard.press("Escape");
-        await expect(explore).toBeFocused();
+        await expect(labs).toBeFocused();
         await expect(optional).toBeHidden();
         expect((await header.boundingBox())!.height).toBe(height);
       }
@@ -210,11 +210,11 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     await page.emulateMedia({ colorScheme: "light" });
-    await explore.press("Enter");
+    await labs.press("Enter");
     await optional.getByRole("link", { name: "Workflow Lab" }).click();
     await expect(page).toHaveURL("/workflow-lab");
     await expect(optional).toBeHidden();
-    await explore.press("Enter");
+    await labs.press("Enter");
     await expect(optional.getByRole("link", { name: "Workflow Lab" })).toHaveAttribute("aria-current", "page");
     await page.keyboard.press("Escape");
     for (const [label, path] of destinations) {

@@ -1,5 +1,6 @@
 import { headingTitle } from "../../lib/heading-title";
-import { IconHeading } from "../components/icon-badge";
+import { IconBadge, IconHeading } from "../components/icon-badge";
+import { promptingLabEntry } from "../../data/basicPromptingLab";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -33,6 +34,15 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
     <p className="eyebrow">RaterReady curriculum</p><IconHeading id="curriculum-title" icon="book">{title} Lessons</IconHeading>
     <p className="page-intro">Read in order or open any lesson. Browsing another level keeps your selected level unchanged.</p>
     <WorkflowLabNotice userId={user.id} recommended={profile.workflowLabRecommended} savedProgress={profile.workflowLabProgress} placement="learn" />
+    <aside className="workflow-lab-notice" aria-labelledby="prompting-lab-link">
+      <IconBadge icon="response" />
+      <div>
+        <p><strong><Link id="prompting-lab-link" href={promptingLabEntry.href} className="inline-link" aria-describedby="prompting-lab-description">
+          {promptingLabEntry.title}<span aria-hidden="true"> →</span>
+        </Link></strong></p>
+        <p id="prompting-lab-description">{promptingLabEntry.description}</p>
+      </div>
+    </aside>
     <nav aria-label="Curriculum levels"><ul className="curriculum-levels" role="list">{learningLevels.map((item) => <li key={item.code}><Link href={`/learn?level=${item.code}`} aria-current={level.data === item.code ? "page" : undefined}>{item.title}</Link></li>)}</ul></nav>
     {recommendation && <FoundationsNudge userId={user.id} recommendation={recommendation} />}
     <ol className="curriculum-list learning-card-grid" role="list">{lessons.map((lesson, index) => <li key={lesson.competency}>
