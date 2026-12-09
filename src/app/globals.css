@@ -435,6 +435,7 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
   align-items: start;
 }
 :is(.practice-workspace, .capstone-exam) .evaluation-reference-row > .workspace-card { margin-top: 0; }
+:is(.practice-workspace, .capstone-exam) .evaluation-reference-row > .workspace-policy { margin-top: 1rem; }
 .evaluation-reference-row .research-tool { justify-content: flex-start; }
 .evaluation-reference-row .research-tool > button { width: fit-content; max-width: 100%; }
 @media (min-width: 48rem) {
@@ -462,8 +463,8 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 .workspace-card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); border-radius: .65rem .65rem 0 0; background: var(--surface-raised); }
 .learning-page .workspace-card-header h2 { margin: 0; font-size: 1.25rem; }
 .workspace-card-content { padding: 1.25rem; }
-.workspace-evidence { background: var(--surface-emerald); }
-.workspace-evidence .workspace-card-header { background: var(--surface-emerald); }
+:is(.workspace-evidence, .workspace-policy) { background: var(--surface-emerald); }
+:is(.workspace-evidence, .workspace-policy) .workspace-card-header { background: var(--surface-emerald); }
 .workspace-card.response-panel { padding: 0; margin-top: 0; background: var(--surface-card); }
 .workspace-card .response-copy { margin-top: 0; }
 .workspace-card-header .simulation-label { margin-top: .65rem; }

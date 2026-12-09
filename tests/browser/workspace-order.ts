@@ -55,6 +55,14 @@ export async function expectSourceFirst(page: Page, evidence: string) {
     expect(section.x).toBeCloseTo(task.x, 0);
     expect(section.width).toBeCloseTo(task.width, 0);
   }
+  const policy = region("Task Policy & Safety Guidelines");
+  if (await policy.count()) {
+    const policyCard = (await policy.boundingBox())!;
+    expect(policyCard.y).toBeGreaterThan(evidenceCard.y + evidenceCard.height);
+    expect(policyCard.x).toBeCloseTo(evidenceCard.x, 0);
+    expect(policyCard.width).toBeCloseTo(evidenceCard.width, 0);
+    expect(policyCard.y + policyCard.height).toBeLessThan(responses.y);
+  }
 
   await expect(region(evidence).getByRole("button", { name: "Verify Claims (Live Web Check)", exact: true })).toBeVisible();
   const wide = await page.evaluate(() => matchMedia("(min-width: 48rem)").matches);

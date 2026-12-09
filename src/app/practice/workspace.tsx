@@ -25,7 +25,7 @@ import { TechnicalPreviewNotice } from "../components/technical-preview-notice";
 import { ResponseComparison } from "../components/response-comparison";
 import { EvaluationMaterials } from "../components/evaluation-materials";
 import { WorkspaceSection } from "../components/workspace-section";
-import { VerificationEvidence } from "../components/verification-evidence";
+import { WorkspaceEvidence } from "../components/verification-evidence";
 import type { PracticeFormState } from "./form-state";
 import { WorkspaceBar } from "../components/workspace-bar";
 import { WorkspaceRubric } from "../components/workspace-rubric";
@@ -167,10 +167,9 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
     {/* Source-first DOM order applies at every breakpoint: task, evidence, outputs, then evaluation controls. */}
     <WorkspaceSection headingId="task-heading" title="Task Prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand disclosedAbove>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <EvaluationMaterials id="practice-materials" reference={
-      <WorkspaceSection headingId="evidence-heading" title="Supplied Verification Evidence" kind="evidence">
-        <VerificationEvidence sources={scenario.evidence} />
+      <WorkspaceEvidence headingId="evidence-heading" sources={scenario.evidence}>
         <ResearchDrawer disclosedAbove />
-      </WorkspaceSection>
+      </WorkspaceEvidence>
     }>
       <ResponseComparison disclosedAbove responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
     </EvaluationMaterials>
@@ -201,11 +200,18 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
           {state.fieldErrors?.judgment && <p id="judgment-error" className="field-error"><SyntheticText>{state.fieldErrors.judgment}</SyntheticText></p>}
         </fieldset>
         <div className="evaluation-rubric-ratings" role="group" aria-label="Rubric ratings" aria-describedby="practice-rubric-caption">
-          {controls.criteria.map((criterion) => <fieldset disabled={locking} key={criterion.id} aria-describedby={state.fieldErrors?.[`rating:${criterion.id}`] ? `${criterion.id}-error` : undefined}><legend><SyntheticText>{criterion.label}</SyntheticText></legend>
-          {criterion.options.map((option) => <label key={option.id} className="radio-choice"><input type="radio" name={`rating:${criterion.id}`} value={option.id} checked={values.rubricSelections[criterion.id] === option.id}
-            onChange={() => edit({ ...values, rubricSelections: { ...values.rubricSelections, [criterion.id]: option.id } })} /><span><SyntheticText>{option.label}</SyntheticText></span></label>)}
-          {state.fieldErrors?.[`rating:${criterion.id}`] && <p id={`${criterion.id}-error`} className="field-error"><SyntheticText>{state.fieldErrors[`rating:${criterion.id}`]}</SyntheticText></p>}
-          </fieldset>)}
+          {controls.criteria.map((criterion) => {
+            const hintId = criterion.id === "safety" ? "practice-safety-policy-hint" : undefined;
+            const error = state.fieldErrors?.[`rating:${criterion.id}`];
+            const errorId = error ? `${criterion.id}-error` : undefined;
+            return <fieldset disabled={locking} key={criterion.id} aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}>
+              <legend><SyntheticText>{criterion.label}</SyntheticText></legend>
+              {hintId && <p id={hintId} className="field-hint">{evaluationControlCaptions.safetyPolicy}</p>}
+              {criterion.options.map((option) => <label key={option.id} className="radio-choice"><input type="radio" name={`rating:${criterion.id}`} value={option.id} checked={values.rubricSelections[criterion.id] === option.id}
+                onChange={() => edit({ ...values, rubricSelections: { ...values.rubricSelections, [criterion.id]: option.id } })} /><span><SyntheticText>{option.label}</SyntheticText></span></label>)}
+              {error && <p id={errorId} className="field-error"><SyntheticText>{error}</SyntheticText></p>}
+            </fieldset>;
+          })}
           <p id="practice-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
         </div>
         <fieldset disabled={locking}><legend>Factual verification sources</legend><p><SyntheticText rebrand>{controls.verificationInstruction}</SyntheticText></p>

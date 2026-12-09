@@ -116,7 +116,10 @@ export async function expectResponseDisclosures(page: Page, count: number, badge
 /** Each workspace card has a visible header, body and border in source-first order. */
 export async function expectWorkspaceCards(page: Page) {
   const cards = page.locator("[data-workspace-section]");
-  expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-workspace-section")))).toEqual(["task", "evidence", "response-a", "response-b"]);
+  const order = await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-workspace-section")));
+  expect(order).toEqual(order.includes("policy")
+    ? ["task", "evidence", "policy", "response-a", "response-b"]
+    : ["task", "evidence", "response-a", "response-b"]);
   expect(await cards.evaluateAll((elements) => elements.every((element) => {
     const header = element.querySelector(":scope > .workspace-card-header");
     const style = getComputedStyle(element);

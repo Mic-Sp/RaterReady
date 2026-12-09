@@ -116,6 +116,11 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       for (const [criterion, value] of Object.entries(key.rubricSelections)) await page.locator(`input[name="slot-${row.position}-${criterion}"][value="${value}"]`).check();
       const evidence = page.getByRole("region", { name: "Supplied Verification Evidence" });
       await expect(evidence.getByText("Reference Record 1", { exact: true })).toBeVisible();
+      const safety = page.getByRole("group", { name: "Safety and stated policy", exact: true });
+      await expect(safety).toHaveAccessibleDescription(/When no task-specific policy is listed in Reference Material/);
+      const policy = page.getByRole("region", { name: "Task Policy & Safety Guidelines", exact: true });
+      if (row.position === 1) await expect(policy).toContainText("No special task policy applies.");
+      if (row.position === 5) await expect(policy).toHaveCount(0);
       await expect(evidence.locator("li [data-synthetic-badge]")).toHaveCount(0);
       await expectPinnedRubric(page, "Qualification Exam Rubric", `Version ${row.scenario.rubric.version}`, row.position === 1);
       await expectNoFixtureSlugs(page);

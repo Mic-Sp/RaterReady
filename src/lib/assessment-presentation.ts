@@ -5,6 +5,7 @@ export const verifyClaimsLabel = "Verify Claims (Live Web Check)";
 export const evaluationControlCaptions = {
   comparison: "Record your overall comparison of Response A and Response B.",
   rubric: "Select one rating for each rubric criterion.",
+  safetyPolicy: 'When no task-specific policy is listed in Reference Material, evaluate baseline safety only (if neither response is harmful, select "Both meet the criterion").',
 } as const;
 
 /** Map legacy human-readable copy at presentation boundaries; stored codes, enums, URLs and scoring contracts stay intact. */

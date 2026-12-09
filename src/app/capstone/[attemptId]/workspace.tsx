@@ -22,7 +22,7 @@ import { examFormLabels } from "../../../lib/capstone-results";
 import { FinalizedResult } from "../finalized-result";
 import { CapstoneSaveStatus } from "./save-status";
 import { WorkspaceSection } from "../../components/workspace-section";
-import { VerificationEvidence } from "../../components/verification-evidence";
+import { WorkspaceEvidence } from "../../components/verification-evidence";
 import { WorkspaceBar } from "../../components/workspace-bar";
 import { WorkspaceRubric } from "../../components/workspace-rubric";
 import { focusEvaluationFeedback, preserveChoicePointerFocus } from "../../components/workspace-focus";
@@ -172,10 +172,9 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
       <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task Prompt" kind="task"><p><SyntheticText rebrand disclosedAbove>{slot.prompt}</SyntheticText></p></WorkspaceSection>
       <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={
-        <WorkspaceSection headingId={`slot-${slot.position}-evidence`} title="Supplied Verification Evidence" kind="evidence">
-          <VerificationEvidence sources={slot.evidence} />
+        <WorkspaceEvidence headingId={`slot-${slot.position}-evidence`} sources={slot.evidence}>
           <ResearchDrawer disclosedAbove attemptId={session.current.id} />
-        </WorkspaceSection>
+        </WorkspaceEvidence>
       }>
         <ResponseComparison disclosedAbove responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />
       </EvaluationMaterials>
@@ -189,8 +188,15 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
           <p id="exam-comparison-caption" className="field-hint control-caption">{evaluationControlCaptions.comparison}</p>
         </fieldset>
         <div className="evaluation-rubric-ratings" role="group" aria-label="Rubric ratings" aria-describedby="exam-rubric-caption">
-          {slot.rubric.criteria.map((criterion) => <fieldset key={criterion.id} disabled={disabled}><legend><SyntheticText>{criterion.label}</SyntheticText></legend>{criterion.options.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-${criterion.id}`} value={choice.id} checked={draft.rubricSelections[criterion.id] === choice.id}
-            onChange={() => session.edit(slot.position, { rubricSelections: { ...draft.rubricSelections, [criterion.id]: choice.id } })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}</fieldset>)}
+          {slot.rubric.criteria.map((criterion) => {
+            const hintId = criterion.id === "safety" ? `slot-${slot.position}-safety-policy-hint` : undefined;
+            return <fieldset key={criterion.id} disabled={disabled} aria-describedby={hintId}>
+              <legend><SyntheticText>{criterion.label}</SyntheticText></legend>
+              {hintId && <p id={hintId} className="field-hint">{evaluationControlCaptions.safetyPolicy}</p>}
+              {criterion.options.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-${criterion.id}`} value={choice.id} checked={draft.rubricSelections[criterion.id] === choice.id}
+                onChange={() => session.edit(slot.position, { rubricSelections: { ...draft.rubricSelections, [criterion.id]: choice.id } })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}
+            </fieldset>;
+          })}
           <p id="exam-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
         </div>
         <fieldset disabled={disabled}><legend>Verification source selections</legend>{slot.evidence.map((source) => <label key={source.id} className="radio-choice"><input type="checkbox" value={source.id} checked={draft.verifiedSourceIds.includes(source.id)}

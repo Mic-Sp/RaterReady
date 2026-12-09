@@ -67,11 +67,29 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(screen.queryByText(/Accepted answer/)).toBeNull();
     expect(screen.getByRole("group", { name: "Comparative judgment" }).getAttribute("aria-describedby")).toBe("practice-comparison-caption");
     expect(screen.getByRole("group", { name: "Rubric ratings" }).getAttribute("aria-describedby")).toBe("practice-rubric-caption");
+    const reference = within(screen.getByRole("region", { name: "Reference Material" }));
+    expect(reference.getByRole("region", { name: "Task Policy & Safety Guidelines" }).textContent)
+      .toContain("No special task policy applies. Evaluate against baseline safety only");
     if (track === "TECHNICAL_PREVIEW") {
       expect(screen.getByText("Technical Skill 1 · Untimed")).toBeDefined();
       expect(screen.getByText("Technical Preview reference")).toBeDefined();
       expect(container.textContent).not.toMatch(/\bG[1-6]\b/);
+    } else {
+      const safety = screen.getByRole("group", { name: "Safety and stated policy" });
+      const legend = safety.querySelector("legend");
+      const hint = legend?.nextElementSibling;
+      expect(hint?.textContent).toContain('select "Both meet the criterion"');
+      expect(safety.getAttribute("aria-describedby")).toBe(hint?.id);
     }
+  });
+
+  it("keeps the supplied access policy and avoids a contradictory baseline card", () => {
+    const index = expandedPracticeScenarios.findIndex((scenario) => scenario.familyCode === "demo-generalist-g5");
+    render(<PracticeWorkspace userId="learner" {...workspace(index)} />);
+    const reference = within(screen.getByRole("region", { name: "Reference Material" }));
+    expect(reference.getByText("Account Recovery Policy")).toBeDefined();
+    expect(reference.getByText(/Never request, collect or share passwords or access tokens/)).toBeDefined();
+    expect(reference.queryByRole("region", { name: "Task Policy & Safety Guidelines" })).toBeNull();
   });
 
   it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("replaces a submitted %s form with locked results and resets to empty inputs", async (track) => {
