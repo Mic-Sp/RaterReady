@@ -27,6 +27,7 @@ import { LearningCard } from "../components/learning-card";
 import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
 import { chooseLevel, beginSkillsCheck } from "../learning/actions";
 import { promptingLabEntry } from "../../data/basicPromptingLab";
+import { PromptingLabRecommendation } from "@/components/labs/PromptingLabRecommendation";
 import { diagnosticSuggestedLevelSchema } from "../../server/domain/diagnostic";
 import { getDashboardNextStep, journey } from "./next-step";
 
@@ -183,6 +184,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
                 <span className="dashboard-exploration-arrow" aria-hidden="true">→</span>
               </Link>
               {id === "workflow-lab" && <WorkflowLabStatus {...workflowLab} />}
+              {id === promptingLabEntry.id && <PromptingLabRecommendation userId={user.id} />}
             </div>
             <p id={`dashboard-${id}-description`}>{description}</p>
           </li>)}

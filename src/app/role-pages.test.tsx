@@ -16,7 +16,12 @@ const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), requireCandidate: vi.
 vi.mock("server-only", () => ({}));
 vi.mock("../lib/auth", () => mocks);
 vi.mock("../lib/prisma", () => ({
-  prisma: { auditEvent: { findFirst: async () => null }, assessmentAttempt: { findFirst: async () => null }, practiceDraft: { findFirst: async () => null } },
+  prisma: {
+    auditEvent: { findFirst: async () => null },
+    assessmentAttempt: { findFirst: async () => null },
+    candidateProfile: { findUnique: async () => ({ workflowLabRecommended: true, workflowLabProgress: "NOT_STARTED" }) },
+    practiceDraft: { findFirst: async () => null },
+  },
 }));
 vi.mock("../server/learning/service", async (original) => ({
   ...await original<typeof import("../server/learning/service")>(),
@@ -118,6 +123,7 @@ describe("protected role-routing shell", () => {
     expect(html).not.toContain("demo-notice");
     expect(html.includes("Operator Console")).toBe(identity.role === "ADMIN_REVIEWER");
     expect(html.includes("RaterReady · Reviewer operations")).toBe(identity.role === "ADMIN_REVIEWER");
+    expect(html.includes('class="status-badge status-neutral">Recommended</span>')).toBe(identity.role === "CANDIDATE");
   });
 
   it("marks early access in the compact public header without implying a learner account is synthetic", async () => {

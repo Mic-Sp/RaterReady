@@ -39,7 +39,7 @@ export default async function WelcomePage() {
     <aside className="learning-section" aria-label="Non-certifying welcome check-in">
       <h2>A Starting Suggestion, Always Your Choice</h2>
       <p>This optional, untimed check-in never grants a credential or a pass/fail result. It does not establish exam readiness or waive the 85% passing standard for a finalized Generalist Qualification Exam after owner review.</p>
-      <p>When you choose a level, we save your choice and whether we recommended the Workflow Skills Lab. Your check-in answers stay on this page and clear when you reload. Your completed lessons stay saved.</p>
+      <p>When you ask for a suggestion, this browser remembers whether we recommended Basic Prompting Lab. When you choose a level, we save your choice and whether we recommended the Workflow Skills Lab. Your check-in answers stay on this page and clear when you reload. Your completed lessons stay saved.</p>
     </aside>
     <EvaluationReference />
   </section>;

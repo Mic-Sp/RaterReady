@@ -8,6 +8,8 @@ import { learningLevels } from "../../lib/learning-content";
 import { LevelChoices } from "../components/level-choices";
 import { completeWelcomeCheckIn } from "../learning/actions";
 import { WorkflowLabNotice } from "../components/workflow-lab-promotion";
+import { PromptingLabRecommendation } from "@/components/labs/PromptingLabRecommendation";
+import { setPromptingLabRecommended } from "@/components/labs/prompting-lab-progress";
 
 /** Optional local self-report: named fieldsets, a focused result heading and unchanged DOM order support keyboard/mobile use. Only an explicit level choice invokes persistence. */
 export function WelcomeCheckIn({ userId, savedProgress }: { userId: string; savedProgress: WorkflowLabProgress }) {
@@ -39,7 +41,11 @@ export function WelcomeCheckIn({ userId, savedProgress }: { userId: string; save
             <span>{option.label}</span>
           </label>)}
         </fieldset>)}
-        <button type="button" className="primary-button" onClick={() => setRecommendation(recommendWelcomeStartingLevel(answers))}>Show my starting suggestion</button>
+        <button type="button" className="primary-button" onClick={() => {
+          const suggestion = recommendWelcomeStartingLevel(answers);
+          setPromptingLabRecommended(userId, suggestion.showPromptingLab);
+          setRecommendation(suggestion);
+        }}>Show my starting suggestion</button>
       </div>
     </section>
     {recommendation && <section className="welcome-recommendation learning-section" aria-labelledby="welcome-result-heading">
@@ -49,6 +55,7 @@ export function WelcomeCheckIn({ userId, savedProgress }: { userId: string; save
       <p>{recommendation.explanation}</p>
       {recommendation.answeredCount > 0 && recommendation.answeredCount < 3 && <p>You left some questions open. This is a gentle starting suggestion, not a judgment of your ability.</p>}
       <p>You can accept this suggestion or choose any other level below. Switch anytime; completed lessons stay saved.</p>
+      {recommendation.showPromptingLab && <PromptingLabRecommendation userId={userId} welcome />}
       <WorkflowLabNotice userId={userId} savedProgress={savedProgress} recommended={workflowLabRecommended} placement="welcome" />
       {level && <form action={completeWelcomeCheckIn}><input type="hidden" name="level" value={level.code} />
         {recommendationField}

@@ -24,6 +24,7 @@ export function recommendWelcomeStartingLevel(answers: WelcomeAnswers) {
     else suggestedLevel = "FOUNDATIONS";
   }
   return { suggestedLevel, answeredCount,
+    showPromptingLab: suggestedLevel === "FOUNDATIONS",
     showWorkflowLab: answers.workflow !== "COMFORTABLE" || suggestedLevel === "FOUNDATIONS",
     explanation: suggestedLevel === "ADVANCED" ? "You described experience with AI tools, comparing answers and everyday computer tasks. Advanced Calibration offers practice with close calls, ties and different well-supported judgments."
       : suggestedLevel === "INTERMEDIATE" ? "You already have some familiarity with AI tools and comparing answers. Intermediate Practice offers a place to connect a judging guide with evidence and explain your choices."

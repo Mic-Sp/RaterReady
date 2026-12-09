@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthenticatedNavigation } from "./authenticated-navigation";
 import { EvaluationReference } from "./evaluation-reference";
 import { RubricGuide } from "./rubric-guide";
+import { setPromptingLabRecommended } from "@/components/labs/prompting-lab-progress";
+import { publishWorkflowLabProgress } from "../workflow-lab/learner-progress";
 import type { AuthIdentity } from "../../server/auth/accounts";
 
 const mocks = vi.hoisted(() => ({ pathname: "/practice/synthetic-scenario", signOut: vi.fn() }));
@@ -13,6 +15,7 @@ vi.mock("../actions/session", () => ({ submitSignOut: mocks.signOut }));
 const candidate: AuthIdentity = { id: "demo", accountCode: "demo-marcus", name: "Marcus Vance", role: "CANDIDATE", sessionVersion: 0, isSyntheticFixture: true, emailVerifiedAt: "2026-11-20T00:00:00.000Z", demoLabel: "DEMO - SYNTHETIC" };
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   mocks.pathname = "/practice/synthetic-scenario";
 });
 
@@ -35,7 +38,7 @@ describe("shared authenticated navigation", () => {
     expect(labs.closest("details")?.open).toBe(true);
     const optional = within(nav).getByRole("list", { name: "Interactive Labs" });
     expect(within(optional).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Basic Prompting Lab", "/learn/prompting-lab"], ["Workflow Lab", "/workflow-lab"], ["Technical Preview", "/technical-preview"],
+      ["Basic Prompting Lab", "/learn/prompting-lab"], ["Workflow Skills Lab", "/workflow-lab"], ["Technical Preview", "/technical-preview"],
     ]);
     await user.click(screen.getByRole("button", { name: "Sign Out" }));
     expect(mocks.signOut).toHaveBeenCalled();
@@ -47,7 +50,22 @@ describe("shared authenticated navigation", () => {
     await userEvent.setup().click(screen.getByText("Interactive Labs", { exact: true }));
     const labs = within(screen.getByRole("list", { name: "Interactive Labs" }));
     expect(labs.getByRole("link", { name: "Basic Prompting Lab", current: "page" }).getAttribute("href")).toBe("/learn/prompting-lab");
-    expect(labs.getByRole("link", { name: "Workflow Lab" }).hasAttribute("aria-current")).toBe(false);
+    expect(labs.getByRole("link", { name: "Workflow Skills Lab" }).hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("clears only the Workflow Skills Lab pill when its completion is published", async () => {
+    setPromptingLabRecommended(candidate.id, true);
+    render(<AuthenticatedNavigation user={candidate} workflowLab={{ recommended: true, savedProgress: "IN_PROGRESS" }} />);
+    await userEvent.setup().click(screen.getByText("Interactive Labs", { exact: true }));
+    const labs = within(screen.getByRole("list", { name: "Interactive Labs" }));
+    const workflow = labs.getByRole("link", { name: "Workflow Skills Lab", description: "Recommended" });
+    const prompting = labs.getByRole("link", { name: "Basic Prompting Lab", description: "Recommended" });
+    expect(within(workflow).getByText("Recommended").className).toBe(within(prompting).getByText("Recommended").className);
+
+    act(() => publishWorkflowLabProgress(candidate.id, "COMPLETED"));
+
+    expect(within(workflow).queryByText("Recommended")).toBeNull();
+    expect(within(prompting).getByText("Recommended")).toBeDefined();
   });
 
   it("keeps learning links out of reviewer navigation and provides account settings", () => {

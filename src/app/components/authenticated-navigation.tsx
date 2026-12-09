@@ -3,9 +3,10 @@ import { DemoBadge, SyntheticText } from "./demo-badge";
 import type { AuthIdentity } from "../../server/auth/accounts";
 import { submitSignOut } from "../actions/session";
 import { NavigationLinks } from "./navigation-links";
+import type { WorkflowLabState } from "./workflow-lab-promotion";
 
 /** Header navigation receives a database-verified identity; pages/actions retain their own role guards. */
-export function AuthenticatedNavigation({ user }: { user: AuthIdentity }) {
+export function AuthenticatedNavigation({ user, workflowLab }: { user: AuthIdentity; workflowLab?: WorkflowLabState | null }) {
   return <div className="authenticated-navigation">
     <div className="navigation-identity">
       <p><span className="account-label">Signed in as </span><strong title={user.role === "ADMIN_REVIEWER" ? user.name : undefined}><SyntheticText>{user.name}</SyntheticText></strong></p>
@@ -16,6 +17,6 @@ export function AuthenticatedNavigation({ user }: { user: AuthIdentity }) {
         <form action={submitSignOut}><button type="submit" className="account-action">Sign Out</button></form>
       </div>
     </div>
-    <NavigationLinks role={user.role} />
+    <NavigationLinks role={user.role} userId={user.id} workflowLab={workflowLab} />
   </div>;
 }

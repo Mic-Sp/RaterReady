@@ -73,7 +73,7 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     await expect(result.getByRole("complementary", { name: "Optional computer practice" })).toContainText("It is never required");
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("welcome-foundations-desktop.png"), fullPage: true });
-    await result.getByRole("link", { name: "Try the Workflow Skills Lab", exact: true }).press("Enter");
+    await result.getByRole("link", { name: "Workflow Skills Lab", exact: true }).press("Enter");
     await expect(page.getByRole("heading", { name: "Workflow Skills Lab", exact: true })).toBeVisible();
     await page.goto("/welcome");
     await expect(page.getByRole("radio").first()).not.toBeChecked();
@@ -131,7 +131,7 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).selectedLevel).toBe("FOUNDATIONS");
     await suggest(page, [1, 1, 0]);
     await expect(result.getByRole("heading", { name: "Intermediate Practice", exact: true })).toBeVisible();
-    await expect(result.getByRole("link", { name: "Try the Workflow Skills Lab", exact: true })).toBeVisible();
+    await expect(result.getByRole("link", { name: "Workflow Skills Lab", exact: true })).toBeVisible();
     const disclosures = page.getByRole("complementary", { name: "Non-certifying welcome check-in", exact: true });
     await expect(disclosures).toContainText("never grants a credential");
     await expect(disclosures).toContainText("85% passing standard for a finalized Generalist Qualification Exam after owner review");

@@ -181,7 +181,7 @@ test("candidate navigation persists across all learning views with a keyboard ru
       ["Dashboard", "/dashboard"], ["Learn", "/learn"], ["Practice", "/practice"], ["Exam", "/capstone"], ["Opportunities", "/opportunities"],
     ];
     const labs = nav.locator("summary", { hasText: "Interactive Labs" });
-    await expect(nav.getByRole("link", { name: "Workflow Lab", exact: true })).toBeHidden();
+    await expect(nav.getByRole("link", { name: "Workflow Skills Lab", exact: true })).toBeHidden();
     const header = page.getByRole("banner");
     const optional = nav.getByRole("list", { name: "Interactive Labs" });
     for (const theme of ["light", "dark"] as const) {
@@ -211,11 +211,11 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     await page.emulateMedia({ colorScheme: "light" });
     await labs.press("Enter");
-    await optional.getByRole("link", { name: "Workflow Lab" }).click();
+    await optional.getByRole("link", { name: "Workflow Skills Lab" }).click();
     await expect(page).toHaveURL("/workflow-lab");
     await expect(optional).toBeHidden();
     await labs.press("Enter");
-    await expect(optional.getByRole("link", { name: "Workflow Lab" })).toHaveAttribute("aria-current", "page");
+    await expect(optional.getByRole("link", { name: "Workflow Skills Lab" })).toHaveAttribute("aria-current", "page");
     await page.keyboard.press("Escape");
     for (const [label, path] of destinations) {
       await nav.getByRole("link", { name: label, exact: true }).click();

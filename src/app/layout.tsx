@@ -23,9 +23,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     ? await prisma.auditEvent.findFirst({ where: { targetType: "User", targetId: user.id,
         action: { in: ["AUTH_EMAIL_DISPATCHED", "AUTH_EMAIL_DELIVERY_FAILED"] }, metadataJson: { path: ["purpose"], equals: "EMAIL_VERIFICATION" } },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { action: true } }) : null;
-  const activeExam = user?.role === "CANDIDATE" && await prisma.assessmentAttempt.findFirst({
-    where: { candidateId: user.id, mode: "CAPSTONE", status: "IN_PROGRESS", expiresAt: { gt: new Date() } }, select: { id: true },
-  });
+  const [activeExam, workflowLab] = user?.role === "CANDIDATE" ? await Promise.all([
+    prisma.assessmentAttempt.findFirst({
+      where: { candidateId: user.id, mode: "CAPSTONE", status: "IN_PROGRESS", expiresAt: { gt: new Date() } }, select: { id: true },
+    }),
+    prisma.candidateProfile.findUnique({
+      where: { userId: user.id }, select: { workflowLabRecommended: true, workflowLabProgress: true },
+    }),
+  ]) : [null, null];
   const operator = user?.role === "ADMIN_REVIEWER";
   return (
     <html lang="en" suppressHydrationWarning>
@@ -52,7 +57,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <ProductWalkthrough />
                 </div>
               </div>
-              {user && <AuthenticatedNavigation user={user} />}
+              {user && <AuthenticatedNavigation user={user} workflowLab={workflowLab && {
+                recommended: workflowLab.workflowLabRecommended,
+                savedProgress: workflowLab.workflowLabProgress,
+              }} />}
             </div>
           </SiteHeader>
           <div className="app-shell">

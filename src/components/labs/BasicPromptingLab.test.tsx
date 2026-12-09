@@ -5,8 +5,11 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { promptingModules } from "@/data/basicPromptingLab";
 import { BasicPromptingLab } from "./BasicPromptingLab";
+import { PromptingLabRecommendation } from "./PromptingLabRecommendation";
+import { setPromptingLabRecommended } from "./prompting-lab-progress";
 
 const storageKey = "raterready_prompt_lab_v1";
+const learner = "prompting-hydration-learner";
 const titles = [
   "Clarity and Specificity",
   "Context and Constraints",
@@ -17,6 +20,7 @@ const titles = [
 afterEach(() => {
   cleanup();
   window.localStorage.removeItem(storageKey);
+  setPromptingLabRecommended(learner, false);
   vi.restoreAllMocks();
 });
 
@@ -138,15 +142,17 @@ describe("Basic Prompting Lab", () => {
     expect(screen.queryByRole("link", { name: "Start Rubric Practice" })).toBeNull();
   });
 
-  it("hydrates the server markup and then restores browser progress without warnings", () => {
+  it("hydrates the server markup and then restores browser progress and the recommendation without warnings", () => {
     window.localStorage.setItem(storageKey, '["clarity","grounding"]');
+    setPromptingLabRecommended(learner, true);
     const container = document.createElement("div");
-    const view = <BasicPromptingLab />;
+    const view = <><PromptingLabRecommendation userId={learner} /><BasicPromptingLab /></>;
     container.innerHTML = renderToString(view);
     document.body.append(container);
     const markup = within(container);
     const firstHeading = markup.getByRole("heading", { name: titles[0], level: 3 });
     expect(markup.getByText("0 of 4 Modules Completed")).toBeDefined();
+    expect(markup.queryByText("Recommended")).toBeNull();
 
     const onRecoverableError = vi.fn();
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -158,6 +164,7 @@ describe("Basic Prompting Lab", () => {
     expect(consoleWarn).not.toHaveBeenCalled();
     expect(markup.getByRole("heading", { name: titles[0], level: 3 })).toBe(firstHeading);
     expect(markup.getByText("2 of 4 Modules Completed")).toBeDefined();
+    expect(markup.getByText("Recommended")).toBeDefined();
     expect(moduleNavigation().getAllByRole("button", { name: /Completed$/ })).toHaveLength(2);
   });
 });

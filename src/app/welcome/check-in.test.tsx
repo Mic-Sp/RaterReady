@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BasicPromptingLab } from "@/components/labs/BasicPromptingLab";
+import { LearningDashboard } from "../dashboard/learning-dashboard";
 import { WelcomeCheckIn } from "./check-in";
 import WelcomePage from "./page";
 import OnboardingPage from "../onboarding/page";
@@ -12,13 +14,17 @@ vi.mock("../../server/auth/page-access", () => ({ requirePageRole: mocks.guard }
 vi.mock("../../lib/prisma", () => ({ prisma: "TEST_DB" }));
 vi.mock("../../server/learning/service", () => ({ getLearningSnapshot: mocks.snapshot }));
 vi.mock("../learning/actions", () => mocks);
+vi.mock("../credentials/actions", () => ({ updateCredentialSharingAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 beforeEach(() => {
   vi.resetAllMocks(); mocks.guard.mockResolvedValue({ id: "guarded-learner" });
   mocks.snapshot.mockResolvedValue({ onboardingCompletedAt: null, selectedLevel: "FOUNDATIONS", diagnosticStatus: "NOT_STARTED" });
   mocks.redirect.mockImplementation((path: string) => { throw new Error(`REDIRECT:${path}`); });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 describe("welcome check-in boundaries and semantics", () => {
   it("welcomes beginners, defines terms and exposes three optional native radio groups", async () => {
@@ -47,6 +53,20 @@ describe("welcome check-in boundaries and semantics", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     const result = within(screen.getByRole("region", { name: "A Starting Point for You" }));
     expect(result.getByRole("heading", { name: title })).toBeDefined();
+    if (index === 0) {
+      for (const [lab, href] of [["Basic Prompting Lab", "/learn/prompting-lab"], ["Workflow Skills Lab", "/workflow-lab"]]) {
+        const card = result.getByRole("complementary", { name: lab });
+        const link = within(card).getByRole("link", { name: lab });
+        const badge = within(card).getByText("Recommended", { exact: true });
+        expect(card.className).toBe("welcome-workflow-note");
+        expect(link.getAttribute("href")).toBe(href);
+        expect(badge.className).toBe("status-badge status-neutral");
+        expect(link.nextElementSibling).toBe(badge);
+      }
+    } else {
+      expect(result.queryByRole("link", { name: "Basic Prompting Lab" })).toBeNull();
+    }
+    if (index === 2) expect(result.queryByRole("link", { name: "Workflow Skills Lab" })).toBeNull();
     expect(document.activeElement).toBe(result.getByRole("heading", { name: "A Starting Point for You" }));
     const form = result.getByRole("button", { name: `Start with ${title}` }).closest("form")!;
     expect(new FormData(form).get("level")).toBe(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"][index]);
@@ -63,14 +83,70 @@ describe("welcome check-in boundaries and semantics", () => {
     render(checkIn);
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     expect(screen.getByText("Choose Any Starting Level")).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Basic Prompting Lab" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Start with/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Skip the check-in and choose any level" }).getAttribute("href")).toBe("/onboarding#direct-path-heading");
     fireEvent.click(screen.getAllByRole("radio")[0]);
     expect(screen.queryByRole("region", { name: "A Starting Point for You" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
     expect(screen.getByText("You left some questions open.", { exact: false })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Try the Workflow Skills Lab" }).getAttribute("href")).toBe("/workflow-lab");
+    expect(screen.getByRole("link", { name: "Workflow Skills Lab" }).getAttribute("href")).toBe("/workflow-lab");
     expect(mocks.completeWelcomeCheckIn).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Foundations prompting callout after Workflow Skills Lab is complete", () => {
+    render(<WelcomeCheckIn userId="guarded-learner" savedProgress="COMPLETED" />);
+    fireEvent.click(screen.getByRole("radio", { name: "I'd like help getting started with these tasks." }));
+    fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
+
+    const result = within(screen.getByRole("region", { name: "A Starting Point for You" }));
+    expect(result.getByRole("heading", { name: "Foundations" })).toBeDefined();
+    expect(result.queryByRole("complementary", { name: "Workflow Skills Lab" })).toBeNull();
+    const prompting = within(result.getByRole("complementary", { name: "Basic Prompting Lab" }));
+    expect(prompting.getByText("Recommended")).toBeDefined();
+  });
+
+  it("carries the welcome recommendation into Optional Explorations and clears only the prompting pill on completion", () => {
+    const progressKey = "raterready_prompt_lab_v1";
+    window.localStorage.setItem(progressKey, '["clarity","constraints","format","format"]');
+    const welcome = render(checkIn);
+    fireEvent.click(screen.getByRole("radio", { name: "I haven't used AI tools yet." }));
+    fireEvent.click(screen.getByRole("button", { name: "Show my starting suggestion" }));
+    welcome.unmount();
+
+    const userId = "guarded-learner";
+    const now = new Date();
+    render(<>
+      <LearningDashboard
+        user={{
+          id: userId, name: "Demo Learner", accountCode: "demo-marcus", role: "CANDIDATE",
+          sessionVersion: 0, isSyntheticFixture: true, emailVerifiedAt: now.toISOString(),
+          demoLabel: "DEMO - SYNTHETIC",
+        }}
+        profile={{
+          userId, selectedLevel: "FOUNDATIONS", track: "GENERALIST", diagnosticStatus: "NOT_STARTED",
+          onboardingCompletedAt: now, startedIntermediateFromDiagnostic: false,
+          workflowLabRecommended: true, workflowLabProgress: "NOT_STARTED",
+          firstLessonOpenedAt: null, lastActiveAt: null, timeMultiplier: 1, createdAt: now, updatedAt: now,
+          moduleProgress: [], practiceProgress: [], diagnostic: null, curriculum: [],
+        }}
+        continuation={{ kind: "unavailable", level: "FOUNDATIONS" }}
+        activeDraft={null}
+      />
+      <BasicPromptingLab />
+    </>);
+    const explorations = within(screen.getByRole("region", { name: "Optional Explorations" }));
+    const workflow = within(explorations.getByRole("link", { name: "Workflow Skills Lab" }).closest("li")!);
+    const prompting = within(explorations.getByRole("link", { name: "Basic Prompting Lab" }).closest("li")!);
+    expect(prompting.getByText("Recommended").className).toBe(workflow.getByText("Recommended").className);
+    expect(screen.getByText("3 of 4 Modules Completed")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Grounding and Fact Safety" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Say the Notice Gives No Price" }));
+
+    expect(window.localStorage.getItem(progressKey)).toBe('["clarity","constraints","format","grounding"]');
+    expect(prompting.queryByText("Recommended")).toBeNull();
+    expect(workflow.getByText("Recommended")).toBeDefined();
   });
 
   it("redirects an onboarded learner to the dashboard and hides the welcome entry on onboarding", async () => {

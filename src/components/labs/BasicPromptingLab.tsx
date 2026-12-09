@@ -1,48 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { DemoBadge } from "@/app/components/demo-badge";
 import { StatusBadge } from "@/app/components/status-badge";
 import { promptingLabCopy, promptingModules } from "@/data/basicPromptingLab";
 
-const storageKey = "raterready_prompt_lab_v1";
-const progressEvent = "prompting-lab-progress";
+import { completePromptingModule, resetPromptingProgress, useCompletedPromptingModules } from "./prompting-lab-progress";
+
 const allUpgrades = 7;
-
-function readSavedProgress() {
-  try {
-    return window.localStorage.getItem(storageKey);
-  } catch {
-    return null;
-  }
-}
-
-function serverSnapshot() {
-  return null;
-}
-
-function subscribeToProgress(notify: () => void) {
-  function storageChanged(event: StorageEvent) {
-    if (event.key === storageKey || event.key === null) notify();
-  }
-  window.addEventListener("storage", storageChanged);
-  window.addEventListener(progressEvent, notify);
-  return () => {
-    window.removeEventListener("storage", storageChanged);
-    window.removeEventListener(progressEvent, notify);
-  };
-}
-
-function completedModules(saved: string | null): string[] {
-  try {
-    const value: unknown = JSON.parse(saved ?? "[]");
-    if (Array.isArray(value)) return promptingModules.map(({ id }) => id).filter(id => value.includes(id));
-  } catch {
-    // An unreadable save can be replaced on the next check.
-  }
-  return [];
-}
 
 function ModulePanel({ index, onAnswer, onNext }: {
   index: number;
@@ -139,34 +105,14 @@ export function BasicPromptingLab() {
   const [active, setActive] = useState(0);
   const moduleButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const [resetCount, setResetCount] = useState(0);
-  const [sessionProgress, setSessionProgress] = useState<string[] | null>(null);
-  // The server and first hydration render share an empty snapshot before reading browser storage.
-  const saved = useSyncExternalStore(subscribeToProgress, readSavedProgress, serverSnapshot);
-  const completed = sessionProgress ?? completedModules(saved);
-
-  function saveProgress(ids: string[]) {
-    try {
-      if (ids.length) window.localStorage.setItem(storageKey, JSON.stringify(ids));
-      else window.localStorage.removeItem(storageKey);
-      setSessionProgress(null);
-      window.dispatchEvent(new Event(progressEvent));
-    } catch {
-      setSessionProgress(ids);
-    }
-  }
-
-  function markComplete() {
-    const ids = sessionProgress ?? completedModules(readSavedProgress());
-    const { id } = promptingModules[active];
-    if (!ids.includes(id)) saveProgress([...ids, id]);
-  }
+  const completed = useCompletedPromptingModules();
 
   return <section aria-labelledby="prompting-modules-title">
     <h2 id="prompting-modules-title">Prompting Modules</h2>
     <div className="workflow-progress">
       <p role="status"><strong>{completed.length} of {promptingModules.length} Modules Completed</strong></p>
       <button type="button" className="text-button workflow-reset" onClick={() => {
-        saveProgress([]);
+        resetPromptingProgress();
         setActive(0);
         setResetCount(count => count + 1);
       }}>Reset Progress</button>
@@ -182,7 +128,7 @@ export function BasicPromptingLab() {
         </li>)}
       </ol>
     </nav>
-    <ModulePanel key={`${active}-${resetCount}`} index={active} onAnswer={markComplete} onNext={() => {
+    <ModulePanel key={`${active}-${resetCount}`} index={active} onAnswer={() => completePromptingModule(promptingModules[active].id)} onNext={() => {
       setActive(active + 1);
       moduleButtons.current[active + 1]?.focus();
     }} />
