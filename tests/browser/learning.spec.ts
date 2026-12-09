@@ -63,19 +63,19 @@ test("direct advanced entry, optional reference and progress-preserving level sw
     await expect(page.getByText("Read the task and identify the requested outcome.", { exact: true })).toBeVisible();
     await checkAccessibility(page);
     await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
-    await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
-    await page.getByRole("region", { name: "Six-Module Curriculum" }).getByRole("link", { name: "Read lesson 1", exact: true }).click();
+    await expect(page.getByLabel("Learning Level", { exact: true })).toHaveValue("ADVANCED");
+    await page.getByRole("region", { name: "Six-Module Curriculum" }).getByRole("link", { name: "Read Lesson 1", exact: true }).click();
     await page.getByRole("button", { name: "Complete & continue", exact: true }).click();
     await expect(page).toHaveURL("/learn/G2?level=ADVANCED");
     await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
     await expect(page.getByText("Advanced Calibration · 1 of 6 lessons marked complete", { exact: false })).toBeVisible();
     await expect(page.getByRole("region", { name: "What’s Next" }).getByRole("link", { name: "Resume Lesson 2", exact: true })).toBeVisible();
-    await page.getByLabel("Learning level", { exact: true }).selectOption("FOUNDATIONS");
-    await page.getByRole("button", { name: "Save learning level", exact: true }).click();
+    await page.getByLabel("Learning Level", { exact: true }).selectOption("FOUNDATIONS");
+    await page.getByRole("button", { name: "Save Learning Level", exact: true }).click();
     await expect(page.getByText("Foundations · 0 of 6 lessons marked complete", { exact: false })).toBeVisible();
     await expect(page.getByRole("region", { name: "Six-Module Curriculum" }).getByText("Reading not yet complete", { exact: true })).toHaveCount(6);
-    await page.getByLabel("Learning level", { exact: true }).selectOption("ADVANCED");
-    await page.getByRole("button", { name: "Save learning level", exact: true }).click();
+    await page.getByLabel("Learning Level", { exact: true }).selectOption("ADVANCED");
+    await page.getByRole("button", { name: "Save Learning Level", exact: true }).click();
     // Wait for the Server Action's persisted result before deliberately reloading the page.
     await expect(page.getByText("Advanced Calibration · 1 of 6 lessons marked complete", { exact: false })).toBeVisible();
     await page.reload();
@@ -190,7 +190,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.getByRole("link", { name: "Choose your starting level", exact: true }).press("Enter");
     await expect(page).toHaveURL("/onboarding#direct-path-heading");
     await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
-    await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
+    await expect(page.getByLabel("Learning Level", { exact: true })).toHaveValue("ADVANCED");
     const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, include: { diagnostic: true } });
     expect(profile.diagnosticStatus).toBe("COMPLETED");
     expect(profile.selectedLevel).toBe("ADVANCED");
@@ -259,7 +259,7 @@ for (const [correctCount, expectedLevel] of [
         await page.goto("/diagnostic");
         await page.getByRole("link", { name: "Choose your starting level", exact: true }).click();
         await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
-        await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("ADVANCED");
+        await expect(page.getByLabel("Learning Level", { exact: true })).toHaveValue("ADVANCED");
       }
     } finally { await db.$disconnect(); }
   });

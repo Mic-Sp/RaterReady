@@ -134,8 +134,8 @@ test("completes each level in sequence, then preserves reading across reloads an
         // Finish a browsed level while keeping Intermediate Practice selected.
         await page.goto("/learn/G1?level=ADVANCED");
       } else {
-        await page.getByLabel("Learning level", { exact: true }).selectOption(level.code);
-        await page.getByRole("button", { name: "Save learning level", exact: true }).click();
+        await page.getByLabel("Learning Level", { exact: true }).selectOption(level.code);
+        await page.getByRole("button", { name: "Save Learning Level", exact: true }).click();
         const start = next.getByRole("link", { name: "Start Lesson 1", exact: true });
         await expect(start).toBeVisible();
         await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
@@ -183,7 +183,7 @@ test("completes each level in sequence, then preserves reading across reloads an
       await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
       if (level.code === "ADVANCED") {
         expect(await db.moduleProgress.count({ where: { candidateId: id, level: "ADVANCED" } })).toBe(6);
-        await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("INTERMEDIATE");
+        await expect(page.getByLabel("Learning Level", { exact: true })).toHaveValue("INTERMEDIATE");
       } else {
         await expect(page.getByRole("progressbar", { name: "Lessons marked complete at the current level" })).toHaveAttribute("value", "6");
         await expect(next.getByRole("link", { name: "Continue Practice" })).toHaveAttribute("href", new URL(lastLessonDestination).pathname);
@@ -197,11 +197,13 @@ test("completes each level in sequence, then preserves reading across reloads an
     const saved = await db.moduleProgress.findMany({ where: { candidateId: id }, orderBy: { id: "asc" } });
     expect(saved).toHaveLength(18);
     for (const level of learningLevels) {
-      await page.getByLabel("Learning level", { exact: true }).selectOption(level.code);
-      await page.getByRole("button", { name: "Save learning level", exact: true }).click();
+      await page.getByLabel("Learning Level", { exact: true }).selectOption(level.code);
+      await page.getByRole("button", { name: "Save Learning Level", exact: true }).click();
       await expect(page.getByText(`${level.title} · 6 of 6 lessons marked complete`, { exact: false })).toBeVisible();
+      await expect(page.getByRole("link", { name: `Browse All Lessons in ${level.title}`, exact: true }))
+        .toHaveAttribute("href", `/learn?level=${level.code}`);
       await page.reload();
-      await page.getByRole("link", { name: "Read lesson 1", exact: true }).click();
+      await page.getByRole("link", { name: "Read Lesson 1", exact: true }).click();
       await expect(page.locator(".lesson-marked")).toHaveText("✓ Completed");
       await expect(progress).toHaveAttribute("value", "6");
       await expect(page.getByRole("button", { name: /^Complete &/ })).toHaveCount(0);

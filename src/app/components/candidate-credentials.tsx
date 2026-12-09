@@ -30,8 +30,8 @@ function ShareLinks({ record }: { record: CandidateCredential }) {
   }
   return <div>
     <div className="public-entry-links">
-      <Link href={path} prefetch={false} className="inline-link">Open public verification page</Link>
-      {origin && <><button type="button" className="secondary-button" onClick={copy}>Copy verification link</button>
+      <Link href={path} prefetch={false} className="inline-link">Open Public Verification Page</Link>
+      {origin && <><button type="button" className="secondary-button" onClick={copy}>Copy Verification Link</button>
         <a className="secondary-button button-link" href={linkedInCertificationUrl(record, url)}>Add to LinkedIn</a></>}
     </div>
     <p role="status" className="credential-copy-status">{notice}</p>
@@ -48,7 +48,7 @@ function CredentialSharing({ record, compact }: { record: CandidateCredential; c
     <p><strong>Sharing: <SyntheticText>{record.publicShareEnabled ? "Enabled" : "Private — disabled"}</SyntheticText></strong></p>
     <p>Sharing publishes your exam evidence and the public display name you choose. You can withdraw sharing at any time.</p>
     {!record.publicShareEnabled && <div className="form-field">
-      <label htmlFor={`public-name-${record.credentialCode}`}>Public display name (optional)</label>
+      <label htmlFor={`public-name-${record.credentialCode}`}>Public Display Name (Optional)</label>
       <input id={`public-name-${record.credentialCode}`} name="displayName" maxLength={64} autoComplete="off"
         aria-describedby={`name-help-${record.credentialCode}`} />
       <p id={`name-help-${record.credentialCode}`}>Use a name or alias without contact details, or leave blank to appear as “RaterReady learner”.</p>
@@ -57,7 +57,7 @@ function CredentialSharing({ record, compact }: { record: CandidateCredential; c
       ? <p>Public verification is currently unavailable for this credential.</p>
       : <p>This credential is <SyntheticText>{record.status.toLowerCase()}</SyntheticText>. Public verification stays unavailable while this restriction applies, regardless of your sharing preference.</p>)}
     <div role="status" tabIndex={-1} ref={status}>{state.error ? <p className="form-error"><SyntheticText rebrand>{state.error}</SyntheticText></p> : state.message && <p className="success-note"><SyntheticText rebrand>{state.message}</SyntheticText></p>}</div>
-    <button className="secondary-button" type="submit" disabled={pending}><SyntheticText>{pending ? "Saving sharing preference…" : record.publicShareEnabled ? "Disable public verification" : "Enable public verification"}</SyntheticText></button>
+    <button className="secondary-button" type="submit" disabled={pending}><SyntheticText>{pending ? "Saving Sharing Preference…" : record.publicShareEnabled ? "Disable Public Verification" : "Enable Public Verification"}</SyntheticText></button>
   </form>;
 }
 

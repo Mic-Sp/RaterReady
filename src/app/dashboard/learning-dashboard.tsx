@@ -81,7 +81,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <p>{level.title} · Read in order or revisit any lesson.</p>
     <ol className="curriculum-list learning-card-grid" role="list">{profile.curriculum.map((item, index) => <li key={item.competency}>
       <LearningCard headingId={`lesson-${item.competency}`} headingLevel={3} title={headingTitle(item.title)}
-        href={`/learn/${item.competency}?level=${profile.selectedLevel}`} action={`Read lesson ${index + 1}`}
+        href={`/learn/${item.competency}?level=${profile.selectedLevel}`} action={`Read Lesson ${index + 1}`}
         metadata={<><span className="competency-tag">Lesson {index + 1}</span><ReadingStatus complete={completed.has(item.competency)} /></>}
         summary={<p>{item.summary}</p>} />
     </li>)}</ol>
@@ -93,7 +93,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <p className="progress-metric">{practiceAreas.size} of 6 competency areas practiced</p>
     <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
     <p>{remainingPractice ? "Send a practice submission to check off a skill area." : "You’ve submitted practice in all six skill areas."} You can revisit any exercise.</p>
-    {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="inline-link">Open saved draft: <SyntheticText rebrand>{catalogHeading(activeDraft.scenario.title)}</SyntheticText></Link></p>}
+    {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="inline-link">Open Saved Draft: <SyntheticText rebrand>{headingTitle(catalogHeading(activeDraft.scenario.title))}</SyntheticText></Link></p>}
     <Link href="/practice?level=ALL" className="inline-link">Browse All Generalist Practice Scenarios</Link>
     <ul className="competency-grid learning-card-grid" role="list">{competencies.map(({ code }) => {
       const submissions = levelPractice.filter((item) => item.competency === code).reduce((sum, item) => sum + item.submissionCount, 0);
@@ -135,15 +135,15 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <IconHeading as="h2" id="progress-heading" corner icon={readingComplete ? "complete" : "progress"} tone={readingComplete ? "emerald" : "indigo"}>Your Learning Progress</IconHeading>
         <p className="progress-metric"><strong>{level.title}</strong> · {completed.size} of {profile.curriculum.length} lessons marked complete</p>
         <progress max={profile.curriculum.length || 6} value={completed.size} aria-label="Lessons marked complete at the current level" />
-        <Link href={`/learn?level=${profile.selectedLevel}`} className="inline-link">Browse all lessons in {level.title}</Link>
+        <Link href={`/learn?level=${profile.selectedLevel}`} className="inline-link">Browse All Lessons in {level.title}</Link>
       </section>
       <section className="learning-section" aria-labelledby="level-heading">
         <h2 id="level-heading">Change Your Learning Level</h2>
         {suggestedLevel && <p className="field-hint">Diagnostic suggestion · {suggestedLevel.title}</p>}
         <form action={chooseLevel} className="form-field">
-          <label htmlFor="learning-level">Learning level</label>
+          <label htmlFor="learning-level">Learning Level</label>
           <select id="learning-level" name="level" defaultValue={profile.selectedLevel}>{learningLevels.map((item) => <option key={item.code} value={item.code}>{item.title}</option>)}</select>
-          <button className="secondary-button" type="submit">Save learning level</button>
+          <button className="secondary-button" type="submit">Save Learning Level</button>
         </form>
       </section>
       <section className="learning-section readiness-card dashboard-action-card" aria-labelledby="readiness-heading">
@@ -151,9 +151,9 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <p className="track-subtitle">{trackSubtitles.exam}</p>
         <p>{readiness && <>{examFormLabels[readiness.form]} · </>}<strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examReadinessLabels[readiness.kind] : "Not yet assessed"}</strong></p>
         {readiness?.practice && <PracticeReadiness view={readiness} />}
-        {readiness?.latestFinalized && <p>{examFormLabels[readiness.latestFinalized.form]} · Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View score and feedback</Link></p>}
+        {readiness?.latestFinalized && <p>{examFormLabels[readiness.latestFinalized.form]} · Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View Score and Feedback</Link></p>}
         {readiness?.earlierFormA && <p>Earlier Form A score · {readiness.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
-          <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View Form A feedback</Link></p>}
+          <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View Form A Feedback</Link></p>}
         <RetakePractice remediation={readiness?.remediation ?? null} />
         {readiness?.kind === "COOLDOWN" && readiness.cooldownUntil && <p>Your waiting period ends <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
         <div className="dashboard-card-action"><Link href="/capstone" className="secondary-button button-link">View Exam Readiness</Link></div>
@@ -163,7 +163,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <p><strong>{opportunities?.unlocked ? "Your opportunity queue is open" : examPassed ? "You passed the exam" : "Opportunities unlock after you pass the exam"}</strong></p>
         <progress max={2} value={opportunities?.unlocked ? 2 : examPassed ? 1 : 0} aria-label="Progress toward opportunity access" />
         <p>{opportunities?.unlocked ? "Browse curated listings. Each listing explains how to apply and what to expect." : examPassed ? "An active credential is the last step to access the queue." : "Pass the Generalist Qualification Exam and earn an active credential to access the queue."}</p>
-        <div className="dashboard-card-action"><Link href="/opportunities" className="secondary-button button-link">Check curated opportunity queue</Link></div>
+        <div className="dashboard-card-action"><Link href="/opportunities" className="secondary-button button-link">Check Curated Opportunity Queue</Link></div>
       </section>
       {credentials.length > 0 && <div className="dashboard-wide"><CandidateCredentials records={credentials} compact /></div>}
       {!diagnosticComplete && <section className="learning-section dashboard-action-card" aria-labelledby="diagnostic-status-heading">

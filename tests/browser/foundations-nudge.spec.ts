@@ -191,7 +191,7 @@ test("recommends Foundations after two revisions on one Intermediate exercise an
   await page.getByRole("link", { name: "Choose your starting level" }).click();
   await page.getByRole("button", { name: "Choose Intermediate Practice", exact: true }).click();
   await expect(page).toHaveURL("/dashboard?notice=level-saved");
-  await expect(page.getByRole("combobox", { name: "Learning level", exact: true })).toHaveValue("INTERMEDIATE");
+  await expect(page.getByRole("combobox", { name: "Learning Level", exact: true })).toHaveValue("INTERMEDIATE");
   expect(await learner.db.candidateProfile.findUnique({ where: { userId: learner.id } }))
     .toMatchObject({ startedIntermediateFromDiagnostic: true });
 
@@ -229,8 +229,8 @@ test("counts three revisions across Generalist and Technical exercises for a lea
   test.setTimeout(90000);
   await page.getByRole("button", { name: "Choose Foundations", exact: true }).click();
   await expect(page).toHaveURL("/dashboard?notice=level-saved");
-  await page.getByRole("combobox", { name: "Learning level", exact: true }).selectOption("INTERMEDIATE");
-  await page.getByRole("button", { name: "Save learning level" }).click();
+  await page.getByRole("combobox", { name: "Learning Level", exact: true }).selectOption("INTERMEDIATE");
+  await page.getByRole("button", { name: "Save Learning Level" }).click();
   await expect.poll(() => learner.db.candidateProfile.findUnique({ where: { userId: learner.id } }))
     .toMatchObject({ selectedLevel: "INTERMEDIATE", startedIntermediateFromDiagnostic: false });
   const [generalist] = await intermediatePaths(learner.db, "GENERALIST");

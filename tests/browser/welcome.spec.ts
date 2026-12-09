@@ -87,7 +87,7 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     await stale.goto("/welcome");
     await page.getByRole("button", { name: "Start with Foundations", exact: true }).click();
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
-    await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("FOUNDATIONS");
+    await expect(page.getByLabel("Learning Level", { exact: true })).toHaveValue("FOUNDATIONS");
     await page.reload();
     const after = await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, include: { moduleProgress: true, practiceProgress: true, diagnostic: true } });
     expect(after.onboardingCompletedAt).not.toBeNull();
@@ -98,7 +98,7 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     expect(await db.credential.count({ where: { attempt: { candidateId: user.id } } })).toBe(credentials);
     await stale.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();
     await expect(stale).toHaveURL("/dashboard");
-    await expect(stale.getByLabel("Learning level", { exact: true })).toHaveValue("FOUNDATIONS");
+    await expect(stale.getByLabel("Learning Level", { exact: true })).toHaveValue("FOUNDATIONS");
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).onboardingCompletedAt).toEqual(after.onboardingCompletedAt);
     await stale.close();
     await page.goto("/welcome");
@@ -159,7 +159,7 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await page.getByRole("button", { name: "Choose Intermediate Practice", exact: true }).click();
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
     const placement = page.getByRole("region", { name: "Change Your Learning Level" });
-    await expect(placement.getByLabel("Learning level", { exact: true })).toHaveValue("INTERMEDIATE");
+    await expect(placement.getByLabel("Learning Level", { exact: true })).toHaveValue("INTERMEDIATE");
     await expect(placement).toContainText("Diagnostic suggestion · Foundations");
     await expect(placement.getByRole("link")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Optional Skills Check" })).toHaveCount(0);
@@ -179,8 +179,8 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
 
     await page.goto("/welcome");
     await expect(page).toHaveURL("/dashboard");
-    await placement.getByLabel("Learning level", { exact: true }).selectOption("ADVANCED");
-    await placement.getByRole("button", { name: "Save learning level" }).click();
+    await placement.getByLabel("Learning Level", { exact: true }).selectOption("ADVANCED");
+    await placement.getByRole("button", { name: "Save Learning Level" }).click();
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
     await expect(placement).toContainText("Diagnostic suggestion · Foundations");
     await page.getByRole("button", { name: "Sign Out", exact: true }).click();

@@ -112,7 +112,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
               const exam = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
               const opportunity = page.getByRole("region", { name: "Remote Opportunity Access" });
               const examAction = exam.getByRole("link", { name: "View Exam Readiness", exact: true });
-              const opportunityAction = opportunity.getByRole("link", { name: "Check curated opportunity queue", exact: true });
+              const opportunityAction = opportunity.getByRole("link", { name: "Check Curated Opportunity Queue", exact: true });
               await expect(opportunityAction).toHaveAttribute("href", "/opportunities");
               for (const action of [diagnosticAction, examAction, opportunityAction]) {
                 await expect(action).toHaveClass(/secondary-button/);
@@ -144,7 +144,8 @@ test("learner routes share one header and card frame at desktop and mobile text 
             }
             if (path === "/technical-preview") await expect(page.locator(".practice-catalog .competency-tag .icon-badge")).toHaveCount(6);
             if (path.startsWith("/practice/")) {
-              await expect(page.locator("[data-workspace-section] .workspace-card-header .icon-badge[aria-hidden=true]")).toHaveCount(4);
+              const policyCards = await page.locator('[data-workspace-section="policy"]').count();
+              await expect(page.locator("[data-workspace-section] .workspace-card-header .icon-badge[aria-hidden=true]")).toHaveCount(4 + policyCards);
             }
             if (path === "/practice" || path === "/capstone" || path === "/technical-preview") {
               await expect(page.locator("h1 + .track-subtitle")).toBeVisible();

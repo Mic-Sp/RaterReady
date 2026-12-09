@@ -141,7 +141,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     expect(draft.writtenJustification).toBe(prose); expect(draft.revision).toBe(1);
     expect(JSON.stringify(draft)).not.toContain("PRIVATE_SCRATCHPAD_SENTINEL");
     await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
-    await page.getByRole("link", { name: /^Open saved draft:/ }).click();
+    await page.getByRole("link", { name: /^Open Saved Draft:/ }).click();
     await expect(page.getByLabel("Written Justification", { exact: true })).toHaveValue(prose);
     await page.reload();
     await expect(page.getByLabel("Written Justification", { exact: true })).toHaveValue(prose);

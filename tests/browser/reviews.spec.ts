@@ -161,7 +161,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       const dashboardReadiness = candidate.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
       await expect(dashboardReadiness).toContainText(passed ? "Form A" : "Form B (Retake)");
       await expect(dashboardReadiness).toContainText(`Form A · Latest score: ${total.toFixed(2)} / 100 · ${passed ? "Passed" : "Not yet passed"}.`);
-      await expect(dashboardReadiness.getByRole("link", { name: "View score and feedback", exact: true })).toHaveAttribute("href", `/capstone/${fixture.attempt.id}`);
+      await expect(dashboardReadiness.getByRole("link", { name: "View Score and Feedback", exact: true })).toHaveAttribute("href", `/capstone/${fixture.attempt.id}`);
       await accessible(candidate);
       if (passed) {
         const credential = await db.credential.findUniqueOrThrow({ where: { attemptId: fixture.attempt.id } });
@@ -181,12 +181,12 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
             expect(await verification.locator("main").innerHTML()).toBe(unavailable);
           }
           await accessible(verification, false);
-          const enable = candidate.getByRole("button", { name: "Enable public verification", exact: true });
-          await candidate.getByLabel("Public display name", { exact: false }).fill("River Lane");
+          const enable = candidate.getByRole("button", { name: "Enable Public Verification", exact: true });
+          await candidate.getByLabel("Public Display Name (Optional)", { exact: true }).fill("River Lane");
           await enable.focus(); await candidate.keyboard.press("Enter");
-          await expect(candidate.getByRole("button", { name: "Disable public verification", exact: true })).toBeVisible();
+          await expect(candidate.getByRole("button", { name: "Disable Public Verification", exact: true })).toBeVisible();
           await candidate.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-          await candidate.getByRole("button", { name: "Copy verification link" }).click();
+          await candidate.getByRole("button", { name: "Copy Verification Link" }).click();
           await expect(candidate.getByText("Verification link copied.")).toBeVisible();
           const url = new URL(verifyPath, candidate.url()).href;
           expect(await candidate.evaluate(() => navigator.clipboard.readText())).toBe(url);
@@ -235,11 +235,11 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
           await verification.setViewportSize({ width: 320, height: 740 }); await verification.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
           expect(await verification.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); await accessible(verification);
           expect((await provenance.boundingBox())!.y).toBeGreaterThan((await competencies.boundingBox())!.y);
-          await candidate.getByRole("button", { name: "Disable public verification", exact: true }).click();
-          await expect(candidate.getByRole("button", { name: "Enable public verification", exact: true })).toBeVisible();
+          await candidate.getByRole("button", { name: "Disable Public Verification", exact: true }).click();
+          await expect(candidate.getByRole("button", { name: "Enable Public Verification", exact: true })).toBeVisible();
           await verification.reload(); expect(await verification.locator("main").innerHTML()).toBe(unavailable);
-          await candidate.getByRole("button", { name: "Enable public verification", exact: true }).click();
-          await expect(candidate.getByRole("button", { name: "Disable public verification", exact: true })).toBeVisible();
+          await candidate.getByRole("button", { name: "Enable Public Verification", exact: true }).click();
+          await expect(candidate.getByRole("button", { name: "Disable Public Verification", exact: true })).toBeVisible();
           await page.goto("/admin");
           const inventory = page.getByRole("listitem").filter({ has: page.getByRole("form", { name: `Lifecycle controls ${credential.publicSlug}`, exact: true }) });
           const status = inventory.getByLabel("Credential lifecycle status", { exact: true });
@@ -257,8 +257,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
             else expect(await verification.locator("main").innerHTML()).toBe(unavailable);
           }
           await accessible(page);
-          await candidate.reload(); await candidate.getByRole("button", { name: "Disable public verification", exact: true }).click();
-          await expect(candidate.getByRole("button", { name: "Enable public verification", exact: true })).toBeVisible();
+          await candidate.reload(); await candidate.getByRole("button", { name: "Disable Public Verification", exact: true }).click();
+          await expect(candidate.getByRole("button", { name: "Enable Public Verification", exact: true })).toBeVisible();
           await verification.reload(); expect(await verification.locator("main").innerHTML()).toBe(unavailable);
           expect(await db.credential.count({ where: { attemptId: fixture.attempt.id } })).toBe(1);
           const lifecycle = await db.auditEvent.findMany({ where: { targetId: credential.id, action: "CREDENTIAL_STATUS_CHANGED" } });
@@ -333,7 +333,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         await candidate.goto("/dashboard");
         const opportunityAccess = candidate.getByRole("region", { name: "Remote Opportunity Access" });
         await expect(opportunityAccess.getByText("Your opportunity queue is open", { exact: true })).toBeVisible();
-        await opportunityAccess.getByRole("link", { name: "Check curated opportunity queue", exact: true }).click();
+        await opportunityAccess.getByRole("link", { name: "Check Curated Opportunity Queue", exact: true }).click();
         await expect(candidate.getByRole("heading", { name: "Available Curated Listings", exact: true })).toBeVisible();
         for (const text of ["Organization:", "Link type:", "Source attribution:", "Last verified:", "Eligibility notes:", "About These Links", "Permission note:", "Referral disclosure:"])
           expect((await candidate.getByRole("main").innerText()).includes(text)).toBe(true);
