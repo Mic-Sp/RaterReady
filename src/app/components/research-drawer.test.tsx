@@ -13,7 +13,7 @@ it.each([
 ])("inserts %s at the learner's selection", (chip, expected) => {
   render(<ResearchDrawer />);
   screen.getByRole("dialog", { hidden: true }).setAttribute("open", "");
-  const input = screen.getByLabelText("Web search terms") as HTMLInputElement;
+  const input = screen.getByLabelText("Web Search Terms") as HTMLInputElement;
   const original = ["-exclude", "intitle:"].includes(chip) ? "annual price" : "annual price index";
   fireEvent.change(input, { target: { value: original } });
   input.setSelectionRange(7, original.length);
@@ -23,7 +23,7 @@ it.each([
 });
 it("omits all operator controls and guidance in an exam", () => {
   const { container } = render(<ResearchDrawer attemptId="exam" />);
-  expect(container.textContent).not.toMatch(/site:\.gov|intitle:|How to use search operators/);
+  expect(container.textContent).not.toMatch(/site:\.gov|intitle:|How to Use Search Operators/);
   expect(screen.getByText(/Verify primary sources directly/)).toBeDefined();
 });
 
@@ -34,11 +34,11 @@ it.each([403, 502])("keeps an unavailable source preview inside the drawer (%s)"
   try {
     render(<ResearchDrawer />);
     screen.getByRole("dialog", { hidden: true }).setAttribute("open", "");
-    fireEvent.change(screen.getByLabelText("Web search terms"), { target: { value: "test" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search for verification sources" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Preview source" }));
+    fireEvent.change(screen.getByLabelText("Web Search Terms"), { target: { value: "test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search for Verification Sources" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Preview Source" }));
     expect(await screen.findByText(/Preview unavailable/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Back to results/ }));
-    expect(screen.getByRole("button", { name: "Preview source" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Back to Results/ }));
+    expect(screen.getByRole("button", { name: "Preview Source" })).toBeDefined();
   } finally { fetcher.mockRestore(); }
 });

@@ -90,7 +90,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         {next && <Link href={`/learn/${next.competency}?level=${lesson.level}`} className={`${completed ? "primary-button" : "secondary-button"} button-link`}>
           {completed ? "Next lesson" : "Skip to next lesson"} <span aria-hidden="true">→</span>
         </Link>}
-        {!next && completed && <Link href="/dashboard" className="primary-button button-link">Return to dashboard</Link>}
+        {!next && completed && <Link href="/dashboard" className="primary-button button-link">Return to Dashboard</Link>}
       </div>
       {previous && <Link href={`/learn/${previous.competency}?level=${lesson.level}`} className="inline-link">Previous lesson: {previous.title}</Link>}
     </section>
@@ -122,7 +122,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         <EvaluationReference />
       </details>
       <p className="learning-independence-note">{learningIndependenceNote}</p>
-      {(next || !completed) && <Link href="/dashboard" className="inline-link">Return to dashboard</Link>}
+      {(next || !completed) && <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>}
     </footer>
   </article>;
 }

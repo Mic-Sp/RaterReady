@@ -67,7 +67,7 @@ describe("accessible curriculum reader boundaries", () => {
     const next = screen.getByRole("link", { name: "Skip to next lesson" });
     expect(next.getAttribute("href")).toBe("/learn/G2?level=FOUNDATIONS");
     expect(next.closest("form")).toBeNull();
-    expect(screen.getByRole("link", { name: "Return to dashboard" }).getAttribute("href")).toBe("/dashboard");
+    expect(screen.getByRole("link", { name: "Return to Dashboard" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.getByText("Background").closest("details")?.open).toBe(false);
   });
 
@@ -92,7 +92,7 @@ describe("accessible curriculum reader boundaries", () => {
     expect(screen.queryByRole("button", { name: /^Complete &/ })).toBeNull();
     expect(screen.getByText("Completed")).toBeDefined();
     expect(screen.queryByRole("link", { name: "Next lesson" })).toBeNull();
-    const dashboard = screen.getByRole("link", { name: "Return to dashboard" });
+    const dashboard = screen.getByRole("link", { name: "Return to Dashboard" });
     expect(dashboard.getAttribute("href")).toBe("/dashboard");
     expect(dashboard.classList.contains("primary-button")).toBe(true);
     expect(screen.getByRole("link", { name: /^Previous lesson:/ }).getAttribute("href")).toBe("/learn/G5?level=FOUNDATIONS");

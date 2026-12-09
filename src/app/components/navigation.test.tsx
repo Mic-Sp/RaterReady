@@ -32,7 +32,7 @@ describe("shared authenticated navigation", () => {
     expect(explore.closest("details")?.open).toBe(true);
     const optional = within(nav).getByRole("list", { name: "Optional tools" });
     expect(within(optional).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/workflow-lab", "/technical-preview"]);
-    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.click(screen.getByRole("button", { name: "Sign Out" }));
     expect(mocks.signOut).toHaveBeenCalled();
   });
 
@@ -40,7 +40,7 @@ describe("shared authenticated navigation", () => {
     mocks.pathname = "/admin/reviews/demo";
     const { rerender } = render(<AuthenticatedNavigation user={{ ...candidate, role: "ADMIN_REVIEWER", name: "Michael Anthony Sprague" }} />);
     expect(within(screen.getByRole("navigation")).getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Your account" }).getAttribute("href")).toBe("/account");
+    expect(screen.getByRole("link", { name: "Your Account" }).getAttribute("href")).toBe("/account");
     expect(screen.getByRole("link", { name: "Reviewer Console", current: "location" }).getAttribute("href")).toBe("/admin");
     expect(screen.getByText("Admin reviewer")).toBeDefined();
     mocks.pathname = "/practice";

@@ -45,14 +45,14 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
         <p className="field-hint">Your next unpracticed {practiceDifficulties[activeLevel]} scenario</p>
         <p><strong>{recommendation.title}</strong></p>
         <p>{recommendation.summary}</p>
-        <Link href={`/practice/${recommendation.id}`} className="primary-button button-link">Open recommended scenario</Link>
+        <Link href={`/practice/${recommendation.id}`} className="primary-button button-link">Open Recommended Scenario</Link>
       </> : completedPractice && <>
         <p>You submitted every {practiceDifficulties[activeLevel]} practice scenario.</p>
         <LevelContinuationAction continuation={completedPractice} />
       </>}
     </section>}
     <fieldset className="practice-filters" aria-describedby="practice-filter-hint">
-      <legend className="sr-only">Filter scenarios</legend>
+      <legend className="sr-only">Filter Scenarios</legend>
       <div className="form-field">
         <label htmlFor="competency-filter">Competency</label>
         <select ref={firstFilter} id="competency-filter" name="competency" value={competency} onChange={(event) => changeFilter("competency", event.target.value)}>
@@ -61,7 +61,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
         </select>
       </div>
       <div className="form-field">
-        <label htmlFor="level-filter">Scenario difficulty</label>
+        <label htmlFor="level-filter">Scenario Difficulty</label>
         <select id="level-filter" name="level" value={level} onChange={(event) => changeFilter("level", event.target.value)}>
           <option value="ALL">All levels</option>
           {(Object.keys(practiceDifficulties) as LearningLevel[]).map((difficulty) => (
@@ -72,7 +72,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
       {(competency || level !== activeLevel) && <button type="button" className="text-button practice-clear" onClick={() => {
         firstFilter.current?.focus();
         window.history.replaceState(null, "", "/practice");
-      }}>Clear filters</button>}
+      }}>Clear Filters</button>}
     </fieldset>
     <p id="practice-filter-hint" className="field-hint">Changing a filter updates the list below.</p>
     <p className="field-hint" role="status">{matches.length

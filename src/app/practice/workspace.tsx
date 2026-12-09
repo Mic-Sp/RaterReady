@@ -181,7 +181,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
         {!pending && state.inputIssue && <EvaluationChecks issue={state.inputIssue} />}
       </div>
     <AssessmentDraftStatus status={local.status} loginHref={auth.loginHref} />
-    {stale && <p role="status">The server draft changed while this tab was closed. Review your restored answers. <button type="button" className="secondary-button" onClick={() => { setConflictingRevision(null); edit(values, state.revision); }}>Continue with these answers</button> <button type="button" className="text-button" onClick={() => { setConflictingRevision(null); edit(state.values, state.revision); }}>Use server draft</button></p>}
+    {stale && <p role="status">The server draft changed while this tab was closed. Review your restored answers. <button type="button" className="secondary-button" onClick={() => { setConflictingRevision(null); edit(values, state.revision); }}>Continue with These Answers</button> <button type="button" className="text-button" onClick={() => { setConflictingRevision(null); edit(state.values, state.revision); }}>Use Server Draft</button></p>}
     {!showResults && <section className="learning-section" aria-labelledby="evaluation-heading"><h2 id="evaluation-heading">Your Independent Evaluation</h2>
       <form action={action} noValidate className="practice-evaluation-form" aria-busy={pending} onSubmit={(event) => {
         event.preventDefault();
@@ -193,7 +193,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
       }}>
         <input type="hidden" name="scenarioId" value={scenario.id} /><input type="hidden" name="scenarioVersion" value={scenario.version} />
         <input type="hidden" name="rubricVersion" value={scenario.rubric.version} /><input type="hidden" name="revision" value={state.revision} />
-        <fieldset disabled={locking} aria-describedby={`practice-comparison-caption${state.fieldErrors?.judgment ? " judgment-error" : ""}`}><legend>Comparative judgment</legend>
+        <fieldset disabled={locking} aria-describedby={`practice-comparison-caption${state.fieldErrors?.judgment ? " judgment-error" : ""}`}><legend>Comparative Judgment</legend>
           {practiceJudgments.map((item) => <label className="radio-choice" key={item.id}><input type="radio" name="judgment" value={item.id} checked={values.judgment === item.id}
             onChange={() => edit({ ...values, judgment: item.id })} /><span><SyntheticText>{item.label}</SyntheticText></span></label>)}
           <p id="practice-comparison-caption" className="field-hint control-caption">{evaluationControlCaptions.comparison}</p>
@@ -205,7 +205,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
             const error = state.fieldErrors?.[`rating:${criterion.id}`];
             const errorId = error ? `${criterion.id}-error` : undefined;
             return <fieldset disabled={locking} key={criterion.id} aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}>
-              <legend><SyntheticText>{criterion.label}</SyntheticText></legend>
+              <legend><SyntheticText>{headingTitle(criterion.label)}</SyntheticText></legend>
               {hintId && <p id={hintId} className="field-hint">{evaluationControlCaptions.safetyPolicy}</p>}
               {criterion.options.map((option) => <label key={option.id} className="radio-choice"><input type="radio" name={`rating:${criterion.id}`} value={option.id} checked={values.rubricSelections[criterion.id] === option.id}
                 onChange={() => edit({ ...values, rubricSelections: { ...values.rubricSelections, [criterion.id]: option.id } })} /><span><SyntheticText>{option.label}</SyntheticText></span></label>)}
@@ -214,21 +214,21 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
           })}
           <p id="practice-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
         </div>
-        <fieldset disabled={locking}><legend>Factual verification sources</legend><p><SyntheticText rebrand>{controls.verificationInstruction}</SyntheticText></p>
+        <fieldset disabled={locking}><legend>Factual Verification Sources</legend><p><SyntheticText rebrand>{controls.verificationInstruction}</SyntheticText></p>
           {scenario.evidence.map((source) => <label className="radio-choice" key={source.id}><input type="checkbox" name="verifiedSourceIds" value={source.id} checked={values.verifiedSourceIds.includes(source.id)}
             onChange={({ target: { checked } }) => edit({ ...values, verifiedSourceIds: checked
               ? [...values.verifiedSourceIds, source.id] : values.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}
         </fieldset>
-        <div className="form-field"><label htmlFor="written-justification">Written justification</label><p className="field-hint" id="justification-hint">Use only synthetic task information. Name your verdict, compare the responses, and explain which fact and criterion decided it.</p>
+        <div className="form-field"><label htmlFor="written-justification">Written Justification</label><p className="field-hint" id="justification-hint">Use only synthetic task information. Name your verdict, compare the responses, and explain which fact and criterion decided it.</p>
           <textarea id="written-justification" name="writtenJustification" rows={6} maxLength={evaluationJustificationLimit} value={values.writtenJustification} readOnly={locking}
             onChange={({ target: { value } }) => edit({ ...values, writtenJustification: value })}
             aria-invalid={Boolean(state.fieldErrors?.writtenJustification)} aria-describedby={`justification-hint${state.fieldErrors?.writtenJustification ? " justification-error" : ""}`} />
           {state.fieldErrors?.writtenJustification && <p id="justification-error" className="field-error"><SyntheticText>{state.fieldErrors.writtenJustification}</SyntheticText></p>}
         </div>
         <div className="practice-buttons">
-          <div className="evaluation-action"><button type="submit" className="secondary-button" name="intent" value="save" aria-disabled={pending || stale} aria-describedby="practice-save-caption">Save draft</button>
+          <div className="evaluation-action"><button type="submit" className="secondary-button" name="intent" value="save" aria-disabled={pending || stale} aria-describedby="practice-save-caption">Save Draft</button>
             <p id="practice-save-caption" className="field-hint control-caption">Keep your work to finish later.</p></div>
-          <div className="evaluation-action"><button type="submit" className="primary-button" name="intent" value="submit" aria-disabled={pending || stale} aria-describedby="practice-submit-caption">Submit practice evaluation</button>
+          <div className="evaluation-action"><button type="submit" className="primary-button" name="intent" value="submit" aria-disabled={pending || stale} aria-describedby="practice-submit-caption">Submit Practice Evaluation</button>
             <p id="practice-submit-caption" className="field-hint control-caption">Lock this attempt and see practice feedback.</p></div>
         </div>
       </form>
@@ -252,11 +252,11 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
         {next.kind === "advance" && <p>You completed this level’s lessons and practice. Continue at the next level when you’re ready.</p>}
         {next.kind === "exam" && <p>You completed Advanced lessons and practice. Check your readiness for the timed exam.</p>}
         {practiceLevel && <p>Continue with your next unpracticed scenario in {practiceLevel}.</p>}
-        <LevelContinuationAction continuation={next} practiceLabel="Next practice scenario" />
+        <LevelContinuationAction continuation={next} practiceLabel="Next Practice Scenario" />
       </section>}
       {!result?.feedback.rationale.needsRevision && technical && state.nextTechnicalId && <section className="learning-section" aria-labelledby="technical-next-heading">
         <h3 id="technical-next-heading">What’s Next</h3>
-        <Link href={`/technical-preview/${state.nextTechnicalId}`} className="primary-button button-link">Next unpracticed exercise</Link>
+        <Link href={`/technical-preview/${state.nextTechnicalId}`} className="primary-button button-link">Next Unpracticed Exercise</Link>
       </section>}
       {/* Reset uses the acknowledged revision; a stale/failed reset retains this locked result and its feedback. */}
       <form action={action} aria-busy={pending} className="practice-buttons">
@@ -267,24 +267,24 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
           {Object.entries(state.values.rubricSelections).map(([id, value]) => <input key={id} type="hidden" name={`rating:${id}`} value={value} />)}
           {state.values.verifiedSourceIds.map(id => <input key={id} type="hidden" name="verifiedSourceIds" value={id} />)}
           <input type="hidden" name="writtenJustification" value={state.values.writtenJustification} />
-          <button type="submit" name="intent" value="revise" className="primary-button" disabled={pending}>Revise justification</button>
+          <button type="submit" name="intent" value="revise" className="primary-button" disabled={pending}>Revise Justification</button>
         </>}
-        <button type="submit" name="intent" value="reset" className="secondary-button" disabled={pending}><SyntheticText>{pending ? "Preparing new attempt…" : "Start new attempt"}</SyntheticText></button>
+        <button type="submit" name="intent" value="reset" className="secondary-button" disabled={pending}><SyntheticText>{pending ? "Preparing New Attempt…" : "Start New Attempt"}</SyntheticText></button>
       </form>
       </>}
     </section>}
-    <Link href={catalogPath} className="inline-link"><SyntheticText>{technical ? "Browse Technical Preview exercises" : "Browse practice scenarios"}</SyntheticText></Link><Link href="/dashboard" className="inline-link">Return to dashboard</Link>
+    <Link href={catalogPath} className="inline-link"><SyntheticText>{technical ? "Browse Technical Preview Exercises" : "Browse Practice Scenarios"}</SyntheticText></Link><Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
   </article>;
 }
 
 /** Scratchpad is unmounted in Results, so an explicit new attempt starts with empty in-memory notes; nothing is submitted or stored. */
 function PracticeScratchpad() {
   const [notes, setNotes] = useState("");
-  return <details className="reference-panel scratchpad"><summary>Temporary research scratchpad · not saved</summary>
+  return <details className="reference-panel scratchpad"><summary>Temporary Research Scratchpad · Not Saved</summary>
     <p id="scratchpad-notice">Notes stay only in this page’s memory, never in server or browser storage. They are not sent with draft saves or submissions. Submitting, reloading or starting a new attempt clears them. Do not enter personal information, passwords, or sensitive disclosures.</p>
-    <label htmlFor="research-notes">Research scratchpad</label>
+    <label htmlFor="research-notes">Research Scratchpad</label>
     {/* No name/form association or storage API: research notes cannot enter a submission payload. */}
     <textarea id="research-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={12000} rows={5} aria-describedby="scratchpad-notice" />
-    <button type="button" className="text-button" onClick={() => setNotes("")}>Clear research notes</button>
+    <button type="button" className="text-button" onClick={() => setNotes("")}>Clear Research Notes</button>
   </details>;
 }

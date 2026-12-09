@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SyntheticText } from "./demo-badge";
 
 /** Metadata → plain heading → summary → footer. One CTA uses its heading as accessible context, avoiding underlined paragraphs and nested links. */
-export function LearningCard({ headingId, headingLevel = 2, title, metadata, summary, detail, href, action = "Open scenario" }: {
+export function LearningCard({ headingId, headingLevel = 2, title, metadata, summary, detail, href, action = "Open Scenario" }: {
   headingId: string; headingLevel?: 2 | 3; title: string; metadata: ReactNode; summary: ReactNode; detail?: ReactNode; href: string; action?: string;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";

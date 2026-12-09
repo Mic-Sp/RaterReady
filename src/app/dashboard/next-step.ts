@@ -19,12 +19,12 @@ export function getDashboardNextStep({ level, nextLesson, continuation, hasReadL
   opportunitiesUnlocked: boolean;
 }): NextStep {
   if (opportunitiesUnlocked) {
-    return { stage: "Opportunities", label: "Explore opportunities", href: "/opportunities", description: "Your exam result and active credential unlock the curated opportunity queue." };
+    return { stage: "Opportunities", label: "Explore Opportunities", href: "/opportunities", description: "Your exam result and active credential unlock the curated opportunity queue." };
   }
-  const passedAction = { label: "Review your exam result", description: "You passed. An active credential opens the opportunity queue." };
+  const passedAction = { label: "Review Your Exam Result", description: "You passed. An active credential opens the opportunity queue." };
   const examActions: Partial<Record<CapstoneReadinessKind, { label: string; description: string }>> = {
-    ACTIVE: { label: "Resume exam", description: "Your timed exam is in progress." },
-    AWAITING_REVIEW: { label: "Check exam status", description: "Your exam is submitted and waiting for review." },
+    ACTIVE: { label: "Resume Exam", description: "Your timed exam is in progress." },
+    AWAITING_REVIEW: { label: "Check Exam Status", description: "Your exam is submitted and waiting for review." },
     ALREADY_PASSED: passedAction,
   };
   const examAction = exam ? examActions[exam] : undefined;
@@ -34,7 +34,7 @@ export function getDashboardNextStep({ level, nextLesson, continuation, hasReadL
   if (retake) {
     if (exam === "REMEDIATION") return { stage: "Practice", label: "Practice for Form B", href: "/practice",
       description: "Complete a Generalist scenario after your Form A review." };
-    return { stage: "Qualify", label: "View Form B readiness", href: "/capstone",
+    return { stage: "Qualify", label: "View Form B Readiness", href: "/capstone",
       description: "Check your retake status and finalized exam feedback." };
   }
   if (nextLesson) {
@@ -45,18 +45,18 @@ export function getDashboardNextStep({ level, nextLesson, continuation, hasReadL
   }
   switch (continuation.kind) {
     case "practice":
-      return { stage: "Practice", label: "Continue practice", href: `/practice/${continuation.scenarioId}`,
+      return { stage: "Practice", label: "Continue Practice", href: `/practice/${continuation.scenarioId}`,
         description: "Try your next unpracticed scenario at your current level." };
     case "advance":
       return { stage: "Learn", continuation, description: "You completed this level’s lessons and practice. Your next level is ready." };
     case "exam":
-      return { stage: "Qualify", label: "Check exam readiness", href: "/capstone",
+      return { stage: "Qualify", label: "Check Exam Readiness", href: "/capstone",
         description: "You completed Advanced lessons and practice. Review the requirements for the timed exam." };
     case "lesson":
-      return { stage: "Learn", label: "Continue lessons", href: `/learn/${continuation.competency}?level=${continuation.level}`,
+      return { stage: "Learn", label: "Continue Lessons", href: `/learn/${continuation.competency}?level=${continuation.level}`,
         description: "Continue the unfinished lessons at your current level." };
     case "unavailable":
-      return { stage: "Practice", label: "Browse practice", href: `/practice?level=${level}`,
+      return { stage: "Practice", label: "Browse Practice", href: `/practice?level=${level}`,
         description: "Check the practice catalog for available scenarios at your current level." };
   }
 }

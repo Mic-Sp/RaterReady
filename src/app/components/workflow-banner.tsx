@@ -7,7 +7,7 @@ const steps = [
 /** Show the RaterReady credential path in a keyboard-accessible disclosure that starts open. */
 export function WorkflowBanner() {
   return <details className="workflow-banner" open>
-    <summary>Path to a RaterReady credential</summary>
+    <summary>Path to a RaterReady Credential</summary>
     <ol role="list">
       {steps.map((step, index) => <li key={step}>
         <span className="workflow-step-number" aria-hidden="true">{index + 1}</span>

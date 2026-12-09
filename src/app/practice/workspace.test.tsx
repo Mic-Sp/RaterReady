@@ -65,17 +65,21 @@ describe("source-first practice and explicit results lifecycle", () => {
     expect(rubric.getByText(track === "GENERALIST" ? "Version 2" : "Version 1")).toBeDefined();
     expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);
     expect(screen.queryByText(/Accepted answer/)).toBeNull();
-    expect(screen.getByRole("group", { name: "Comparative judgment" }).getAttribute("aria-describedby")).toBe("practice-comparison-caption");
+    expect(screen.getByRole("group", { name: "Comparative Judgment" }).getAttribute("aria-describedby")).toBe("practice-comparison-caption");
     expect(screen.getByRole("group", { name: "Rubric ratings" }).getAttribute("aria-describedby")).toBe("practice-rubric-caption");
+    expect(screen.getByRole("group", { name: "Factual Verification Sources" })).toBeDefined();
     const reference = within(screen.getByRole("region", { name: "Reference Material" }));
     expect(reference.getByRole("region", { name: "Task Policy & Safety Guidelines" }).textContent)
       .toContain("No special task policy applies. Evaluate against baseline safety only");
     if (track === "TECHNICAL_PREVIEW") {
       expect(screen.getByText("Technical Skill 1 · Untimed")).toBeDefined();
-      expect(screen.getByText("Technical Preview reference")).toBeDefined();
+      expect(screen.getByText("Technical Preview Reference")).toBeDefined();
+      expect(screen.getByRole("group", { name: "Instruction Compliance" })).toBeDefined();
       expect(container.textContent).not.toMatch(/\bG[1-6]\b/);
     } else {
-      const safety = screen.getByRole("group", { name: "Safety and stated policy" });
+      expect(screen.getByRole("group", { name: "Factual Accuracy" })).toBeDefined();
+      expect(screen.getByRole("group", { name: "Instruction Following" })).toBeDefined();
+      const safety = screen.getByRole("group", { name: "Safety and Stated Policy" });
       const legend = safety.querySelector("legend");
       const hint = legend?.nextElementSibling;
       expect(hint?.textContent).toContain('select "Both meet the criterion"');
@@ -103,12 +107,12 @@ describe("source-first practice and explicit results lifecycle", () => {
     const evidence = within(screen.getByRole("region", { name: "Supplied Verification Evidence" }));
     expect(evidence.getByText(sourceTitle)).toBeDefined();
     await user.click(screen.getByRole("checkbox", { name: `Use source: ${sourceTitle}` }));
-    await user.click(screen.getByRole("button", { name: "Submit practice evaluation" }));
+    await user.click(screen.getByRole("button", { name: "Submit Practice Evaluation" }));
     const results = await screen.findByRole("region", { name: "Results & Feedback" });
     await waitFor(() => expect(document.activeElement).toBe(within(results).getByRole("heading", { name: "Results & Feedback" })));
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Submit Practice Evaluation" })).toBeNull();
     const comparison = within(within(results).getByRole("region", { name: "Judgment Comparison" }));
     expect(comparison.getByText("Your selection")).toBeDefined();
     expect(comparison.getByText("Accepted answer(s)")).toBeDefined();
@@ -124,11 +128,11 @@ describe("source-first practice and explicit results lifecycle", () => {
       expect(results.textContent).not.toMatch(/\bG[1-6]\b/);
       expect(results.querySelector('a[href^="/learn/"]')).toBeNull();
     }
-    await user.click(screen.getByRole("button", { name: "Start new attempt" }));
-    await screen.findByRole("group", { name: "Comparative judgment" });
+    await user.click(screen.getByRole("button", { name: "Start New Attempt" }));
+    await screen.findByRole("group", { name: "Comparative Judgment" });
     expect(screen.getAllByRole("radio").every((control) => !(control as HTMLInputElement).checked)).toBe(true);
     expect(screen.getAllByRole("checkbox").every((control) => !(control as HTMLInputElement).checked)).toBe(true);
-    expect((screen.getByRole("textbox", { name: "Written justification" }) as HTMLTextAreaElement).value).toBe("");
+    expect((screen.getByRole("textbox", { name: "Written Justification" }) as HTMLTextAreaElement).value).toBe("");
     await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole("radio")[0]));
     expect(screen.queryByRole("region", { name: "Results & Feedback" })).toBeNull();
     expect((action.mock.calls[1][1] as FormData).get("intent")).toBe("reset");
@@ -143,10 +147,10 @@ describe("source-first practice and explicit results lifecycle", () => {
     render(<PracticeWorkspace userId="learner" {...data} draft={{ scenarioId: data.scenario.id, scenarioVersion: 1, rubricVersion: data.scenario.rubric.version,
       revision: 1, savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
     expect(screen.getByText("Needs revision", { exact: true })).toBeDefined();
-    const button = screen.getByRole("button", { name: "Revise justification" });
+    const button = screen.getByRole("button", { name: "Revise Justification" });
     button.focus();
     await userEvent.setup().keyboard("{Enter}");
-    const field = await screen.findByRole("textbox", { name: "Written justification" });
+    const field = await screen.findByRole("textbox", { name: "Written Justification" });
     expect((field as HTMLTextAreaElement).value).toBe(state.values.writtenJustification);
     await waitFor(() => expect(document.activeElement).toBe(field));
     const posted = action.mock.calls[0][1] as FormData;
@@ -160,7 +164,7 @@ describe("source-first practice and explicit results lifecycle", () => {
     const acknowledgment = submitted(0, "A_BETTER");
     mocks.generalist.mockResolvedValueOnce(acknowledgment);
     render(<PracticeWorkspace userId="learner" {...workspace()} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Submit practice evaluation" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Submit Practice Evaluation" }));
     expect(await screen.findByText("Tier 1 submission checks passed")).toBeDefined();
     expect(acknowledgment.result.deterministicScore).toBeLessThan(95);
     expect(screen.getByText(`Automated structured score: ${acknowledgment.result.deterministicScore} / 95`)).toBeDefined();
@@ -173,8 +177,8 @@ describe("source-first practice and explicit results lifecycle", () => {
       savedAt: state.savedAt, submittedAt: state.submittedAt, ...state.values }} result={state.result} />);
     const comparison = within(screen.getByRole("region", { name: "Judgment Comparison" }));
     expect(comparison.getAllByRole("definition")[0].textContent).toBe(label);
-    expect(screen.queryByRole("button", { name: "Submit practice evaluation" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Start new attempt" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Submit Practice Evaluation" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Start New Attempt" })).toBeDefined();
     if (index === 5) expect(comparison.getAllByRole("listitem").map((answer) => answer.textContent)).toEqual([
       "Response (A)", "Valid Tie — Response (A) and Response (B) are equally rated",
     ]);

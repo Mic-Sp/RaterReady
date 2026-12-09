@@ -45,7 +45,7 @@ function Reader({ entry, back }: { entry: ResearchEntry; back: () => void }) {
     return () => controller.abort();
   }, [entry.link]);
   return <section aria-label="Source preview">
-    <button type="button" className="text-button" ref={control} onClick={back}>← Back to results</button>
+    <button type="button" className="text-button" ref={control} onClick={back}>← Back to Results</button>
     <h3>{entry.title}</h3><p>{entry.domain}</p><p role="status">{message}</p>
     {article?.blocks.map((block, index) => block.kind === "heading" ? <h4 key={index}>{block.text}</h4> : <p key={index}>{block.text}</p>)}
     {article?.truncated && <p>End of preview excerpt.</p>}
@@ -124,7 +124,7 @@ export function ResearchDrawer({ attemptId, disclosedAbove = false }: { attemptI
       onClick={() => { dialog.current?.showModal(); input.current?.focus(); }}><IconBadge icon="evidence" /><span>{verifyClaimsLabel}</span></button>
     <dialog ref={dialog} onClose={() => { setSelected(null); trigger.current?.focus(); }} id={id} className="research-drawer" aria-labelledby={id + "-title"}>
       <header><h2 id={id + "-title"}>{verifyClaimsLabel}</h2>
-        <button type="button" className="text-button" onClick={() => dialog.current?.close()}>Close drawer</button></header>
+        <button type="button" className="text-button" onClick={() => dialog.current?.close()}>Close Drawer</button></header>
       {selected && <Reader entry={selected} back={() => {
         setSelected(null);
         requestAnimationFrame(() => previewButton.current?.focus());
@@ -133,7 +133,7 @@ export function ResearchDrawer({ attemptId, disclosedAbove = false }: { attemptI
       <p className="demo-notice">Verify primary sources directly — never rely on Google AI summaries or answer boxes for factual verification.</p>
       <form onSubmit={search}>
         <p id={id + "-scope"} className="field-hint">Look up primary sources using public search terms. Submit your evaluation separately when you are ready.</p>
-        <label htmlFor={id + "-query"}>Web search terms</label>
+        <label htmlFor={id + "-query"}>Web Search Terms</label>
         <input ref={input} id={id + "-query"} type="text" maxLength={300} required autoComplete="off"
           value={q} onChange={(event) => setQuery(event.target.value)} aria-describedby={id + "-scope"} />
         {!attemptId &&
@@ -142,9 +142,9 @@ export function ResearchDrawer({ attemptId, disclosedAbove = false }: { attemptI
               <button key={op} type="button" className="secondary-button research-chip" onClick={() => insert(op)}>{op}</button>)}
           </div>
         }
-        <button type="submit" className="primary-button" disabled={busy || !q.trim()}>Search for verification sources</button>
+        <button type="submit" className="primary-button" disabled={busy || !q.trim()}>Search for Verification Sources</button>
         {!attemptId &&
-          <details ref={operatorGuide}><summary>How to use search operators</summary>
+          <details ref={operatorGuide}><summary>How to Use Search Operators</summary>
             <dl>{Object.entries(operators).map(([op, hint]) => <div key={op}><dt><code>{op}</code></dt><dd>{hint}</dd></div>)}</dl>
           </details>
         }
@@ -157,7 +157,7 @@ export function ResearchDrawer({ attemptId, disclosedAbove = false }: { attemptI
         <button type="button" className="secondary-button" onClick={event => {
           previewButton.current = event.currentTarget;
           setSelected(entry);
-        }}>Preview source</button>
+        }}>Preview Source</button>
         {result.offline ? <small>{entry.link}</small> :
           <a className="inline-link" href={entry.link} target="_blank" rel="noopener noreferrer">Open {entry.title} in a new tab</a>}
       </li>)}</ol>}

@@ -33,7 +33,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
     expect(drawer.open).toBe(false);
     expect(rubric.open).toBe(false);
     expect(rubric.textContent).toContain("Qualification Exam Rubric Version 1");
-    expect(rubric.textContent).toContain("Written justification: 5 points");
+    expect(rubric.textContent).toContain("Written Justification: 5 points");
     expect(screen.getByRole("region", { name: "Supplied Verification Evidence" }).textContent).toContain("Reference Record 1");
     expect((screen.getByRole("checkbox", { name: "Use source: Reference Record 1" }) as HTMLInputElement).value).toBe("demo-private-record");
     expect(container.textContent).not.toMatch(/Scenario version|\bdemo-[a-z0-9-]+/);
@@ -44,7 +44,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
     mocks.autosave.mockImplementation(() => new Promise((resolve) => { acknowledge = resolve; }));
     render(<CapstoneExam userId="learner" initial={initial} />);
     const status = screen.getByRole("status", { name: "Qualification Exam save status" });
-    const input = screen.getByRole("textbox", { name: "Written justification for slot 1" });
+    const input = screen.getByRole("textbox", { name: "Written Justification for Slot 1" });
     fireEvent.change(input, { target: { value: "DEMO - SYNTHETIC: independent reasoning" } });
     expect(status.getAttribute("data-save-state")).toBe("unsaved");
     await act(async () => { await vi.advanceTimersByTimeAsync(750); });
@@ -63,7 +63,7 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
     fireEvent.change(input, { target: { value: "DEMO - SYNTHETIC: revised reasoning" } });
     expect(status.getAttribute("data-save-state")).toBe("unsaved");
     expect(status.textContent).not.toContain("Saved to server at");
-    fireEvent.click(screen.getByRole("button", { name: "Save slot draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Slot Draft" }));
     expect(status.getAttribute("data-save-state")).toBe("saving");
     await act(async () => { acknowledge({ ok: true, code: "SAVED", snapshot: { ...first, revision: 2, savedAt: "2026-11-24T12:00:09.000Z" } }); });
     expect(status.textContent).toContain("Saved to server at 12:00:09 UTC");

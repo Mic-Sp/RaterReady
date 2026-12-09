@@ -7,7 +7,7 @@ const stages = ["Learn the Evaluation Method", "Practice with Feedback", "85%+ Q
 
 /** Compare the trigger against the existing header layout at the current width and text size. */
 async function checkHeaderHeight(page: Page) {
-  const trigger = page.getByRole("button", { name: "How it works", exact: true });
+  const trigger = page.getByRole("button", { name: "How It Works", exact: true });
   const dimensions = await trigger.evaluate((button: HTMLButtonElement) => {
     const header = button.closest("header")!;
     const height = header.getBoundingClientRect().height;
@@ -26,9 +26,9 @@ async function checkHeaderHeight(page: Page) {
 test("public visitors can open, skip through and replay the workflow without navigating", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  const trigger = page.getByRole("button", { name: "How it works", exact: true });
+  const trigger = page.getByRole("button", { name: "How It Works", exact: true });
   const dialog = page.getByRole("dialog", { name: "How RaterReady Works" });
-  await expect(trigger.getByText("How it works")).toBeVisible();
+  await expect(trigger.getByText("How It Works")).toBeVisible();
   const height = await checkHeaderHeight(page);
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Switch to dark theme" }).focus();
@@ -46,7 +46,7 @@ test("public visitors can open, skip through and replay the workflow without nav
   await expect(trigger).toBeFocused();
   await trigger.press("Space");
   await expect(dialog.getByRole("heading", { name: stages[0] })).toBeVisible();
-  await dialog.getByRole("button", { name: "Close walkthrough" }).press("Enter");
+  await dialog.getByRole("button", { name: "Close Walkthrough" }).press("Enter");
   await expect(trigger).toBeFocused();
   await expect(page).toHaveURL("/login");
 });
@@ -63,10 +63,10 @@ test("walkthrough contains keyboard focus and preserves the learner’s workspac
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/(dashboard|onboarding|welcome)$/);
     await page.goto(path);
-    const notes = page.getByLabel("Written justification", { exact: true });
+    const notes = page.getByLabel("Written Justification", { exact: true });
     const draft = "DEMO - SYNTHETIC: My evaluation is still in progress.";
     await notes.fill(draft);
-    const trigger = page.getByRole("button", { name: "How it works", exact: true });
+    const trigger = page.getByRole("button", { name: "How It Works", exact: true });
     const dialog = page.getByRole("dialog", { name: "How RaterReady Works" });
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
@@ -81,7 +81,7 @@ test("walkthrough contains keyboard focus and preserves the learner’s workspac
         await page.keyboard.press("Shift+Tab");
         await expect(dialog.getByRole("button", { name: "Next", exact: true })).toBeFocused();
         await page.keyboard.press("Tab");
-        await expect(dialog.getByRole("button", { name: "Close walkthrough" })).toBeFocused();
+        await expect(dialog.getByRole("button", { name: "Close Walkthrough" })).toBeFocused();
         for (const [index, name] of stages.entries()) {
           await expect(dialog.getByRole("heading", { name, exact: true })).toBeVisible();
           await expect(dialog.locator('[aria-current="step"]')).toHaveAccessibleName(new RegExp(`Step ${index + 1}:`));

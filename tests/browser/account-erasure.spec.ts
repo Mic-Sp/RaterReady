@@ -63,7 +63,7 @@ test("learners can erase their own account and return home signed out", async ({
   try {
     await register(page, email);
     const user = await db.user.findUniqueOrThrow({ where: { email } });
-    await page.getByRole("link", { name: "Your account", exact: true }).click();
+    await page.getByRole("link", { name: "Your Account", exact: true }).click();
     await expect(page).toHaveURL("/account");
     await page.getByText("Delete my account", { exact: true }).click();
     await page.getByLabel("Type DELETE to confirm").fill("DELETE");

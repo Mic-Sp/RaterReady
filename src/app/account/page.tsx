@@ -77,7 +77,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {" · "}{credentialLabels[credential.status]} · Issued <time dateTime={credential.issuedAt}>{dateFormat.format(new Date(credential.issuedAt))}</time>
         </li>)}
       </ul> : <p>Exam status · {examFormLabels[readiness.form]} · <strong>{examReadinessLabels[readiness.kind]}</strong></p>}
-      <Link className="inline-link" href="/capstone">View exam readiness</Link>
+      <Link className="inline-link" href="/capstone">View Exam Readiness</Link>
     </section>}
     {editable && <section className="account-settings-card account-danger-zone" aria-labelledby="account-danger-heading">
       <h2 id="account-danger-heading">Danger Zone</h2>

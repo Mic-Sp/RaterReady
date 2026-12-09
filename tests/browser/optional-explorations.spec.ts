@@ -182,7 +182,7 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     const hide = summary.getByRole("button", { name: "Hide walkthrough steps", expanded: true });
     await expect(complete).toHaveCount(0);
     await expect(practice).toHaveClass("inline-link");
-    await expect(setup.getByRole("link", { name: "Return to dashboard" })).toBeVisible();
+    await expect(setup.getByRole("link", { name: "Return to Dashboard" })).toBeVisible();
 
     await page.reload();
     await expect(finish).toBeEnabled();
@@ -243,7 +243,7 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await accessible(page);
     }
-    await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
+    await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
     await expect(page.getByRole("complementary", { name: "Recommended from your check-in" })).toHaveCount(0);
     expect(await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).toMatchObject({
@@ -288,7 +288,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
       "Technical Skill 1 · Foundations", "Technical Skill 2 · Foundations", "Technical Skill 3 · Intermediate Practice", "Technical Skill 4 · Intermediate Practice", "Technical Skill 5 · Advanced Calibration", "Technical Skill 6 · Advanced Calibration",
     ]);
     await expect(cards.locator(".learning-card-summary")).toHaveText(technicalPreviewCompetencies.map(({ summary }) => summary));
-    const competencyFilter = page.getByLabel("Technical competency");
+    const competencyFilter = page.getByLabel("Technical Competency");
     await competencyFilter.focus();
     await competencyFilter.selectOption("T6");
     await expect(competencyFilter).toBeFocused();
@@ -298,7 +298,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await competencyFilter.selectOption("");
     await expect(cards).toHaveCount(6);
     await expectTechnicalBoundary(page);
-    const catalogReference = page.locator("summary").filter({ hasText: "Technical Preview reference" });
+    const catalogReference = page.locator("summary").filter({ hasText: "Technical Preview Reference" });
     await catalogReference.press("Enter");
     await expect(catalogReference).toBeFocused();
     await expect(catalogReference.locator("..").getByRole("listitem")).toHaveCount(6);
@@ -310,7 +310,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
         expect(positions.every((top, index) => index === 0 || top > positions[index - 1])).toBe(true);
       }
     });
-    const actions = cards.getByRole("link", { name: "Open scenario", exact: true });
+    const actions = cards.getByRole("link", { name: "Open Scenario", exact: true });
     await actions.first().focus();
     for (let index = 0; index < 5; index++) {
       await expect(actions.nth(index)).toBeFocused();
@@ -328,20 +328,20 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expectNoFixtureSlugs(page);
     await expectTechnicalBoundary(page);
     for (const field of ["answerKeyJson", "allowedAlternativesJson", "approvedByAccountCode", scenario.expertExplanation]) expect(await page.content()).not.toContain(field);
-    const judgment = page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "A and B are tied", exact: true });
+    const judgment = page.getByRole("group", { name: "Comparative Judgment" }).getByRole("radio", { name: "A and B are tied", exact: true });
     await judgment.focus(); await page.keyboard.press("Space");
-    for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) {
+    for (const label of ["Behavior or Reported Result Matches the Contract", "Instruction Compliance", "Explanation Matches the Code and Evidence"]) {
       await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     }
     const source = page.getByRole("checkbox", { name: "Use source: Execution Trace Record", exact: true });
     await expect(source).toHaveValue("demo-positive-count-trace");
     await source.check();
     const prose = "DEMO - SYNTHETIC: Both count only positive finite integers, preserve input, and return 2 for the supplied example; a tie meets the primary requirements.";
-    await page.getByLabel("Written justification", { exact: true }).fill(prose);
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await page.getByLabel("Written Justification", { exact: true }).fill(prose);
+    await page.getByRole("button", { name: "Save Draft", exact: true }).click();
     await expect(page.getByRole("main").getByRole("status")).toContainText("Draft saved on the server");
     await page.reload();
-    await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue(prose);
+    await expect(page.getByLabel("Written Justification", { exact: true })).toHaveValue(prose);
     await checkTechnicalLayouts(page, async (mobile) => {
       await expectSourceFirst(page, "Supplied Verification Evidence");
       const a = (await page.getByRole("region", { name: "Response A", exact: true }).boundingBox())!;
@@ -354,14 +354,14 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
       }
     });
     await page.screenshot({ path: test.info().outputPath("technical-preview-desktop.png"), fullPage: true });
-    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
     const comparison = page.getByRole("region", { name: "Judgment Comparison" });
     const selection = comparison.locator("dd").first();
     await expect(selection).toHaveText(/^Valid Tie — Response \(A\) and Response \(B\)/);
     await expect(comparison.getByRole("listitem")).toHaveText(["Response (A)", /^Valid Tie — Response \(A\) and Response \(B\)/]);
     await expect(page.getByRole("radio")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Submit practice evaluation", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Submit Practice Evaluation", exact: true })).toHaveCount(0);
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
     await expect(page.getByText("Skill check complete", { exact: true })).toBeVisible();
@@ -380,21 +380,21 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await accessible(page);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Start new attempt", exact: true }).click();
+    await page.getByRole("button", { name: "Start New Attempt", exact: true }).click();
     await expect(page.locator('input[type="radio"]:checked, input[type="checkbox"]:checked')).toHaveCount(0);
-    await expect(page.getByLabel("Written justification", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("Written Justification", { exact: true })).toHaveValue("");
     await expectSourceFirst(page, "Supplied Verification Evidence");
-    await page.getByRole("group", { name: "Comparative judgment" }).getByRole("radio", { name: "Response A is better", exact: true }).check();
-    for (const label of ["Behavior or reported result matches the contract", "Instruction compliance", "Explanation matches the code and evidence"]) await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
+    await page.getByRole("group", { name: "Comparative Judgment" }).getByRole("radio", { name: "Response A is better", exact: true }).check();
+    for (const label of ["Behavior or Reported Result Matches the Contract", "Instruction Compliance", "Explanation Matches the Code and Evidence"]) await page.getByRole("group", { name: label, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     await source.check();
-    await page.getByLabel("Written justification", { exact: true }).fill(prose);
-    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+    await page.getByLabel("Written Justification", { exact: true }).fill(prose);
+    await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeVisible();
     await expect(selection).toHaveText("Response (A)");
-    await page.getByRole("link", { name: "Browse Technical Preview exercises", exact: true }).click();
+    await page.getByRole("link", { name: "Browse Technical Preview Exercises", exact: true }).click();
     await expect(page.locator(".practice-catalog > li")).toHaveCount(6);
-    await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
-    await expect(page.getByRole("link", { name: "View exam readiness", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
+    await expect(page.getByRole("link", { name: "View Exam Readiness", exact: true })).toBeVisible();
     expect(await db.candidateProfile.findUniqueOrThrow(profileQuery)).toEqual(profile);
     expect(await db.scenarioExposure.findMany({ where: { candidateId: user.id }, orderBy: { familyId: "asc" } })).toEqual(exposures);
     expect(await db.credential.count({ where: { attempt: { candidateId: user.id } } })).toBe(credentials);

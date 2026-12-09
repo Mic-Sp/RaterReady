@@ -37,7 +37,7 @@ describe("optional exploration boundaries and semantics", () => {
     expect(within(panel).getByText("Rushed setup")).toBeDefined();
     expect(within(panel).getByText("Ready workspace")).toBeDefined();
     expect(screen.getByRole("link", { name: "Try these habits in Generalist practice" }).getAttribute("href")).toBe("/practice");
-    expect(screen.getByRole("link", { name: "Return to dashboard" }).getAttribute("href")).toBe("/dashboard");
+    expect(screen.getByRole("link", { name: "Return to Dashboard" }).getAttribute("href")).toBe("/dashboard");
     const reference = screen.getByText("Reference: The Seven-Step Evaluation Method (taught in the lessons)");
     expect(container.querySelector("article")?.lastElementChild).toBe(reference.closest("details"));
     expect(reference.closest("details")?.open).toBe(false);
@@ -73,11 +73,11 @@ describe("optional exploration boundaries and semantics", () => {
     expect(cards.map((card) => card.querySelector(".competency-tag")?.textContent)).toEqual([
       "Technical Skill 1 · Foundations", "Technical Skill 2 · Foundations", "Technical Skill 3 · Intermediate Practice", "Technical Skill 4 · Intermediate Practice", "Technical Skill 5 · Advanced Calibration", "Technical Skill 6 · Advanced Calibration",
     ]);
-    const options = within(screen.getByLabelText("Technical competency")).getAllByRole<HTMLOptionElement>("option");
+    const options = within(screen.getByLabelText("Technical Competency")).getAllByRole<HTMLOptionElement>("option");
     expect(options.map(({ value }) => value)).toEqual(["", "T1", "T2", "T3", "T4", "T5", "T6"]);
     for (const [index, { familyCode, summary }] of technicalPreviewCompetencies.entries()) {
       expect(within(cards[index]).getByText(summary, { exact: true })).toBeDefined();
-      expect(within(cards[index]).getByRole("link", { name: "Open scenario" }).getAttribute("href")).toBe(`/technical-preview/${familyCode}`);
+      expect(within(cards[index]).getByRole("link", { name: "Open Scenario" }).getAttribute("href")).toBe(`/technical-preview/${familyCode}`);
     }
     expect(container.textContent).not.toMatch(/\b[GT][1-6]\b/);
   });

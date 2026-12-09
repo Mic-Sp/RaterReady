@@ -57,7 +57,7 @@ for (const workspace of ["Practice", "Technical Preview", "Exam"] as const) {
         await page.goto("/capstone");
         await page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ }).check();
         await page.getByRole("button", { name: "Start Qualification Exam", exact: true }).click();
-        await page.getByRole("button", { name: "Resume active attempt", exact: true }).click();
+        await page.getByRole("button", { name: "Resume Active Attempt", exact: true }).click();
       } else {
         const technical = workspace === "Technical Preview";
         const scenario = await db.scenario.findFirstOrThrow({ where: { bank: "PRACTICE", status: "PUBLISHED",
@@ -70,7 +70,7 @@ for (const workspace of ["Practice", "Technical Preview", "Exam"] as const) {
       const form = page.locator(".practice-evaluation-form");
       const judgment = form.getByRole("radio", { name: "Response A is better", exact: true });
       const source = form.getByRole("checkbox").first();
-      const save = form.getByRole("button", { name: exam ? "Save slot draft" : "Save draft", exact: true });
+      const save = form.getByRole("button", { name: exam ? "Save Slot Draft" : "Save Draft", exact: true });
       const status = page.locator(exam ? '.capstone-exam [role="status"][aria-label="Qualification Exam save status"]' : ".practice-status");
       const original = await form.elementHandle();
       await page.setViewportSize({ width: 320, height: 900 });
@@ -96,7 +96,7 @@ for (const workspace of ["Practice", "Technical Preview", "Exam"] as const) {
       await page.keyboard.press("Tab");
       await expectRevealed(judgment);
 
-      const explanation = form.getByRole("textbox", { name: /Written justification/ });
+      const explanation = form.getByRole("textbox", { name: /Written Justification/ });
       const draft = "DEMO - SYNTHETIC: The supplied record supports this comparison.";
       await explanation.fill(draft);
       if (exam) {
@@ -120,7 +120,7 @@ for (const workspace of ["Practice", "Technical Preview", "Exam"] as const) {
       await expect(source).toBeChecked();
       await expect(explanation).toHaveValue(exam ? `${draft} I saved this edit manually.` : draft);
       if (!exam) {
-        await form.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+        await form.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
         await expect(status).toContainText("Complete the highlighted evaluation fields");
         await expect(status).toBeFocused();
         await expect(judgment).toBeChecked();

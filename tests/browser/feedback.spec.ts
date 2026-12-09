@@ -43,7 +43,7 @@ test("learner feedback survives mail failure, stays off the active exam and reac
     await page.goto("/capstone");
     await page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ }).check();
     await page.getByRole("button", { name: "Start Qualification Exam", exact: true }).click();
-    await page.getByRole("button", { name: "Resume active attempt" }).click();
+    await page.getByRole("button", { name: "Resume Active Attempt" }).click();
     await expect(page.getByRole("timer")).toBeVisible();
     await expect(trigger).toHaveCount(0);
 

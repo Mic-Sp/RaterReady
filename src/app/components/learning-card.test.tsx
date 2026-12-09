@@ -23,7 +23,7 @@ describe("learning card hierarchy", () => {
     const heading = within(card).getByRole("heading", { level: 2 });
     expect(heading.querySelector("a")).toBeNull();
     expect(within(card).getAllByRole("link")).toHaveLength(1);
-    const action = within(card).getByRole("link", { name: "Open scenario" });
+    const action = within(card).getByRole("link", { name: "Open Scenario" });
     expect(action.getAttribute("href")).toBe("/practice/example");
     expect(action.getAttribute("aria-describedby")).toBe(heading.id);
     expect(card.firstElementChild?.textContent).toContain("DEMO - SYNTHETIC");

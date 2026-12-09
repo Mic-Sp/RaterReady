@@ -23,8 +23,8 @@ test("returning to selected workspace feedback preserves the exact scroll positi
 
     await page.getByRole("radio", { name: "A and B are tied", exact: true }).check();
     for (const rating of await page.getByRole("radio", { name: "Both meet the criterion", exact: true }).all()) await rating.check();
-    await page.getByLabel("Written justification", { exact: true }).fill("DEMO - SYNTHETIC: Both responses are supported by the reference record.");
-    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).press("Enter");
+    await page.getByLabel("Written Justification", { exact: true }).fill("DEMO - SYNTHETIC: Both responses are supported by the reference record.");
+    await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).press("Enter");
 
     const heading = page.getByRole("heading", { name: "Results & Feedback", exact: true });
     await expect(heading).toBeFocused();

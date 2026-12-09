@@ -39,7 +39,7 @@ describe("candidate written grading status privacy and accessibility", () => {
     const { container } = render(<CapstoneExam userId="learner" initial={{ ...initial, snapshot: { ...initial.snapshot, writtenGrading: stage } }} />);
     expect(screen.getByText(message).getAttribute("aria-live")).toBe("polite");
     expect(screen.getByRole("region", { name: "Written Grading Status" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Refresh grading status" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Refresh Grading Status" })).toBeTruthy();
     expect(screen.getByText("Automated structured score: 95 / 95")).toBeTruthy();
     expect(screen.getByText("Tier 1 submission checks passed")).toBeTruthy();
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);

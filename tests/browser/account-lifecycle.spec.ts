@@ -20,8 +20,8 @@ test("a provisioned live candidate has Closed Alpha account labels and separate 
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
     await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
-    const account = page.getByRole("link", { name: "Your account" });
-    const signOut = page.getByRole("button", { name: "Sign out" });
+    const account = page.getByRole("link", { name: "Your Account" });
+    const signOut = page.getByRole("button", { name: "Sign Out" });
     await expect(account).toHaveAttribute("href", "/account");
     await expect(account).toHaveCSS("text-decoration-line", "none");
     for (const theme of ["light", "dark"] as const) {
@@ -58,7 +58,7 @@ test("a provisioned live candidate has Closed Alpha account labels and separate 
     expect(accessibility.violations).toEqual([]);
     expect((await page.goto("/admin"))?.status()).toBe(403);
     await page.goto("/dashboard");
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await expect(page).toHaveURL("/login");
   } finally {
     await db.candidateProfile.delete({ where: { userId: live.id } });

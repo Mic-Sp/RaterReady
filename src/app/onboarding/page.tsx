@@ -43,6 +43,6 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         suggested={completed && diagnosticSuggestedLevelSchema.parse(completed.suggestedLevel)} />
     </section>
     <EvaluationReference />
-    {profile.onboardingCompletedAt && <Link href="/dashboard" className="inline-link">Return to dashboard</Link>}
+    {profile.onboardingCompletedAt && <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>}
   </section>;
 }

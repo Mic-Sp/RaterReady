@@ -21,7 +21,7 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
     const feedback = diagnosticFeedbackSchema.parse(session.feedbackJson);
     return <section className="page-card learning-page" aria-labelledby="diagnostic-heading">
       <p className="eyebrow"><DemoBadge /> · Generalist learning</p><h1 id="diagnostic-heading">Optional Skills Check Complete</h1>
-      <Link href="/dashboard" className="primary-button button-link">Return to dashboard</Link>
+      <Link href="/dashboard" className="primary-button button-link">Return to Dashboard</Link>
       {/* The completed form renders no inputs and cleans up the browser draft. */}
       <DiagnosticForm userId={user.id} version={session.version} initialRevision={session.revision} initialAnswers={{}} completed />
       <AdvisoryScorecard feedback={feedback} />
@@ -44,6 +44,6 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
     {session?.status === "IN_PROGRESS" && <form action={skipSkillsCheck}><button type="submit" className="text-button">Skip the diagnostic without submitting</button></form>}
     <EvaluationReference />
     <Link href="/onboarding" className="inline-link">Choose any level without finishing this check</Link>
-    {profile.onboardingCompletedAt && <Link href="/dashboard" className="inline-link">Return to dashboard</Link>}
+    {profile.onboardingCompletedAt && <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>}
   </section>;
 }

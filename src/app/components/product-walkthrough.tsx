@@ -41,7 +41,7 @@ export function ProductWalkthrough() {
   }, [index]);
 
   return <>
-    <button type="button" ref={trigger} className="walkthrough-trigger" aria-label="How it works" title="How it works"
+    <button type="button" ref={trigger} className="walkthrough-trigger" aria-label="How It Works" title="How It Works"
       aria-haspopup="dialog" aria-controls={id} onClick={() => {
         dialog.current?.showModal();
         title.current?.focus();
@@ -51,7 +51,7 @@ export function ProductWalkthrough() {
         <circle cx="12" cy="12" r="9" />
         <path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1.1.9-1.6 1.3-1.6 2.6m0 2.7h.01" />
       </svg>
-      <span className="walkthrough-trigger-label">How it works</span>
+      <span className="walkthrough-trigger-label">How It Works</span>
     </button>
     <dialog ref={dialog} id={id} className="product-walkthrough" aria-labelledby={`${id}-title`}
       onClose={() => {
@@ -72,7 +72,7 @@ export function ProductWalkthrough() {
       }}>
       <div className="walkthrough-heading">
         <h2 id={`${id}-title`} ref={title} tabIndex={-1}>How RaterReady Works</h2>
-        <button type="button" className="walkthrough-close" onClick={() => dialog.current?.close()} aria-label="Close walkthrough">
+        <button type="button" className="walkthrough-close" onClick={() => dialog.current?.close()} aria-label="Close Walkthrough">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
             aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>

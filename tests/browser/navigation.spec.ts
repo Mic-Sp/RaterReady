@@ -111,7 +111,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
               await expect(preview).toHaveAccessibleDescription("Review code and explain what the evidence supports.");
               const exam = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
               const opportunity = page.getByRole("region", { name: "Remote Opportunity Access" });
-              const examAction = exam.getByRole("link", { name: "View exam readiness", exact: true });
+              const examAction = exam.getByRole("link", { name: "View Exam Readiness", exact: true });
               const opportunityAction = opportunity.getByRole("link", { name: "Check curated opportunity queue", exact: true });
               await expect(opportunityAction).toHaveAttribute("href", "/opportunities");
               for (const action of [diagnosticAction, examAction, opportunityAction]) {
@@ -224,7 +224,7 @@ test("candidate navigation persists across all learning views with a keyboard ru
         await expect(page).toHaveTitle("Generalist Qualification Exam Readiness | RaterReady");
       }
       await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
-      await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Sign Out", exact: true })).toHaveCount(1);
       await expect(page.getByRole("banner")).toContainText("Marcus Vance");
       await expect(page.getByRole("banner")).toContainText("Candidate");
       await expect(page.getByRole("banner")).toContainText("DEMO - SYNTHETIC");
@@ -248,12 +248,12 @@ test("candidate navigation persists across all learning views with a keyboard ru
     for (const path of ["/onboarding", "/diagnostic", "/learn/G1", `/technical-preview/${technical.id}`, "/opportunities/referral-demo", `/practice/${scenario.id}`]) {
       await page.goto(path);
       await expect(nav).toBeVisible();
-      await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Sign Out", exact: true })).toHaveCount(1);
       if (path === "/learn/G1") await expect(nav.getByRole("link", { name: "Learn", exact: true })).toHaveAttribute("aria-current", "location");
     }
     expect((await page.locator(".app-shell").boundingBox())!.width).toBe(1152);
     await expect(nav.getByRole("link", { name: "Practice", exact: true })).toHaveAttribute("aria-current", "location");
-    await page.getByText("Quick reference", { exact: true }).press("Enter");
+    await page.getByText("Quick Reference", { exact: true }).press("Enter");
     const reference = page.locator("summary", { hasText: "Seven-Step Independent Evaluation Method" });
     await reference.focus(); await page.keyboard.press("Enter");
     const guide = page.getByRole("region", { name: "Understanding Rubrics & Evaluation Criteria" });
@@ -273,7 +273,7 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
     await page.keyboard.press("Enter"); await expect(page.getByRole("main")).toBeFocused();
-    await page.getByRole("button", { name: "Sign out", exact: true }).focus(); await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Sign Out", exact: true }).focus(); await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/login");
     await expect(nav).toHaveCount(0);
     const practicePath = `/practice/${scenario.id}`;
@@ -321,7 +321,7 @@ test("reviewer header offers only the console, wide metrics, mobile reflow and s
   await expect(page.getByRole("main")).not.toContainText("NO_FORMAL_PARTNERSHIP");
   await expect(page.getByRole("main")).not.toContainText("example.org");
   await noOverflow(page); await accessible(page);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Sign Out", exact: true }).click();
   await expect(page).toHaveURL("/login");
   await page.goto("/admin"); await expect(page).toHaveURL("/login");
 });
@@ -332,7 +332,7 @@ test("reviewer pills remain compact and admin tabs share the header rhythm", asy
   await signIn(page, "admin-michael");
   const header = page.getByRole("banner");
   const pills = header.locator(".account-controls").locator(".role-badge, .demo-badge, .account-action");
-  await expect(pills).toHaveText(["Admin reviewer", "DEMO - SYNTHETIC", "Your account", "Sign out"]);
+  await expect(pills).toHaveText(["Admin reviewer", "DEMO - SYNTHETIC", "Your Account", "Sign Out"]);
   const consoleLink = header.getByRole("link", { name: "Reviewer Console", exact: true });
   const adminNav = page.getByRole("navigation", { name: "Admin control panel" });
   const tabs = adminNav.getByRole("link");
@@ -369,9 +369,9 @@ test("reviewer pills remain compact and admin tabs share the header rhythm", asy
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
   }
 
-  await header.getByRole("link", { name: "Your account", exact: true }).focus();
+  await header.getByRole("link", { name: "Your Account", exact: true }).focus();
   await page.keyboard.press("Tab");
-  await expect(header.getByRole("button", { name: "Sign out", exact: true })).toBeFocused();
+  await expect(header.getByRole("button", { name: "Sign Out", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(consoleLink).toBeFocused();
   await expect(consoleLink).toHaveCSS("outline-width", "3px");

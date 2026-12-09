@@ -94,7 +94,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
     <p>{remainingPractice ? "Send a practice submission to check off a skill area." : "You’ve submitted practice in all six skill areas."} You can revisit any exercise.</p>
     {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="inline-link">Open saved draft: <SyntheticText rebrand>{catalogHeading(activeDraft.scenario.title)}</SyntheticText></Link></p>}
-    <Link href="/practice?level=ALL" className="inline-link">Browse all Generalist practice scenarios</Link>
+    <Link href="/practice?level=ALL" className="inline-link">Browse All Generalist Practice Scenarios</Link>
     <ul className="competency-grid learning-card-grid" role="list">{competencies.map(({ code }) => {
       const submissions = levelPractice.filter((item) => item.competency === code).reduce((sum, item) => sum + item.submissionCount, 0);
       return <li key={code}><LearningCard headingId={`practice-area-${code}`} headingLevel={3} title={generalistPracticeCompetencies[code]}
@@ -156,7 +156,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
           <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View Form A feedback</Link></p>}
         <RetakePractice remediation={readiness?.remediation ?? null} />
         {readiness?.kind === "COOLDOWN" && readiness.cooldownUntil && <p>Your waiting period ends <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
-        <div className="dashboard-card-action"><Link href="/capstone" className="secondary-button button-link">View exam readiness</Link></div>
+        <div className="dashboard-card-action"><Link href="/capstone" className="secondary-button button-link">View Exam Readiness</Link></div>
       </section>
       <section className="learning-section dashboard-action-card" aria-labelledby="opportunity-access-heading">
         <IconHeading as="h2" id="opportunity-access-heading" corner icon="opportunity" tone={opportunities?.unlocked ? "emerald" : "slate"}>Remote Opportunity Access</IconHeading>

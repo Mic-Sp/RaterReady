@@ -96,12 +96,12 @@ test("eight-character password registration, versioned consent and unverified le
     await expect(page.getByRole("heading", { name: "Your Candidate Dashboard" })).toBeVisible();
     await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
     await page.getByRole("link", { name: "Practice", exact: true }).click();
-    await page.getByRole("link", { name: "Open scenario", exact: true }).first().click();
+    await page.getByRole("link", { name: "Open Scenario", exact: true }).first().click();
     await expect(page.getByRole("heading", { name: "Your Independent Evaluation" })).toBeVisible();
     await expect(page.locator("main [data-synthetic-badge]").first()).toBeVisible();
     expect((await page.goto("/admin"))?.status()).toBe(403);
     await page.goto("/dashboard");
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await expect(page).toHaveURL("/login");
     // A matching password resumes the onboarded learner at the dashboard.
     await fillRegistration(page, email);
@@ -184,7 +184,7 @@ test("duplicate emails with the wrong password get a generic sign-in fallback an
     await fillRegistration(page, email);
     await page.getByRole("button", { name: "Create learner account" }).click();
     await expect(page).toHaveURL("/welcome");
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await expect(page).toHaveURL("/login");
     const original = await db.user.findUniqueOrThrow({ where: { email } });
     for (let count = 2; count <= 5; count += 1) {

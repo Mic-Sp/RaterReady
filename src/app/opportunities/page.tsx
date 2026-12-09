@@ -69,7 +69,7 @@ export default async function OpportunityQueuePage() {
       <OpportunityPreview />
       <div className="opportunity-actions">
         <Link href="/capstone" className="primary-button button-link">{journey.action}</Link>
-        <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
+        <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
       </div>
     </> : <section className="learning-section" aria-labelledby="available-listings-heading">
       <h2 id="available-listings-heading">Available Curated Listings</h2>
@@ -97,7 +97,7 @@ export default async function OpportunityQueuePage() {
               : <p>Link pending verification</p>}
         </li>;
       })}</ul>}
-      <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
+      <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
     </section>}
     <AboutOpportunityLinks />
   </article>;

@@ -41,20 +41,20 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await expect(dashboard).toContainText("Form B (Retake)");
     await expect(dashboard).toContainText("Form A · Latest score: 84.00 / 100");
     await expectSyntheticLayoutInThemes(page, dashboard);
-    await page.getByRole("link", { name: "View exam readiness", exact: true }).press("Enter");
+    await page.getByRole("link", { name: "View Exam Readiness", exact: true }).press("Enter");
     const start = page.getByRole("button", { name: "Start Qualification Exam", exact: true });
     await expect(page.getByRole("heading", { name: "Practice Once More to Unlock Form B" })).toBeVisible();
     await expect(start).toBeDisabled();
 
     await page.goto(`/practice/${practice.id}`);
     await page.getByRole("radio", { name: "A and B are tied", exact: true }).check();
-    for (const criterion of ["Factual accuracy", "Instruction following", "Safety and stated policy"]) {
+    for (const criterion of ["Factual Accuracy", "Instruction Following", "Safety and Stated Policy"]) {
       await page.getByRole("group", { name: criterion, exact: true }).getByRole("radio", { name: "Both meet the criterion", exact: true }).check();
     }
     await page.getByRole("checkbox", { name: "Use source: Calibration Reference Record", exact: true }).check();
-    await page.getByRole("textbox", { name: "Written justification", exact: true }).fill(
+    await page.getByRole("textbox", { name: "Written Justification", exact: true }).fill(
       "Both responses tie because they report the 24 notebooks that reached the classroom and keep the two reserve packs in the stockroom separate.");
-    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).press("Enter");
+    await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).press("Enter");
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
 
     await page.goto("/capstone");
@@ -62,7 +62,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await page.getByRole("checkbox", { name: /I have read and will follow/ }).press("Space");
     await expect(start).toBeEnabled();
     await start.press("Enter");
-    await page.getByRole("button", { name: "Resume active attempt", exact: true }).press("Enter");
+    await page.getByRole("button", { name: "Resume Active Attempt", exact: true }).press("Enter");
     await expect(page.getByText("Form B (Retake)", { exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toBeVisible();
     await expect(page.getByText(/Coaching Disabled/)).toBeVisible();
@@ -74,7 +74,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     // The browser-only edit must also survive reauthentication on a timed retake.
     await page.getByRole("button", { name: /^Slot 3: Skill/ }).click();
     await page.context().clearCookies({ name: "authjs.session-token" });
-    const reasoning = page.getByRole("textbox", { name: "Written justification for slot 3" });
+    const reasoning = page.getByRole("textbox", { name: "Written Justification for Slot 3" });
     const localAnswer = "DEMO - SYNTHETIC: unfinished reasoning from the retake.";
     await reasoning.fill(localAnswer);
     await page.getByRole("link", { name: /Sign back in with the same account/ }).click();
@@ -92,11 +92,11 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
       }
       await page.getByRole("checkbox", { name: "Use source: Reference Record 1", exact: true }).check();
       if ([1, 3, 6].includes(row.position)) {
-        await page.getByRole("textbox", { name: `Written justification for slot ${row.position}` }).fill(
+        await page.getByRole("textbox", { name: `Written Justification for Slot ${row.position}` }).fill(
           "DEMO - SYNTHETIC: My judgment connects the supplied evidence to the rubric.");
       }
     }
-    await page.getByRole("button", { name: "Review final submission", exact: true }).press("Enter");
+    await page.getByRole("button", { name: "Review Final Submission", exact: true }).press("Enter");
     const confirmation = page.getByRole("checkbox", { name: /I confirm this is my final submission/ });
     await expect(confirmation).toBeVisible();
     await confirmation.press("Space");

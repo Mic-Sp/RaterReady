@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.no
 vi.mock("./login/google-action", () => ({ startGoogleSignIn: vi.fn() }));
 vi.mock("./login/sign-in-form", () => ({ SignInForm: () => <form aria-label="Sign in to RaterReady" /> }));
 vi.mock("./register/registration-form", () => ({ RegistrationForm: () => null }));
-vi.mock("./components/account-link-forms", () => ({ VerificationRequestForm: () => <button>Send / resend verification link</button> }));
+vi.mock("./components/account-link-forms", () => ({ VerificationRequestForm: () => <button>Send / Resend Verification Link</button> }));
 
 const candidate: AuthIdentity = { id: "demo-marcus", accountCode: "demo-marcus", name: "Marcus Vance", role: "CANDIDATE", sessionVersion: 0, isSyntheticFixture: true, emailVerifiedAt: "2026-11-20T00:00:00.000Z", demoLabel: "DEMO - SYNTHETIC" };
 const admin: AuthIdentity = { ...candidate, id: "admin-michael", accountCode: "admin-michael", name: "Michael Anthony Sprague", role: "ADMIN_REVIEWER" };
@@ -100,7 +100,7 @@ describe("protected role-routing shell", () => {
     expect(html).toContain(identity.name);
     expect(html).toContain(identity.role === "CANDIDATE" ? "Candidate" : "Admin reviewer");
     expect(html).toContain("DEMO - SYNTHETIC");
-    expect(html).toContain("Sign out");
+    expect(html).toContain("Sign Out");
     expect(html).not.toContain("passwordHash");
     expect(html).not.toMatch(/<select|type="radio"|href=".*(?:signup|register)/);
   });
@@ -112,7 +112,7 @@ describe("protected role-routing shell", () => {
     expect(html).toContain(identity.name);
     expect(html).toContain(identity.role === "CANDIDATE" ? "authenticated-shell learner-shell" : "authenticated-shell operator-shell");
     expect(html.indexOf('aria-label="Main navigation"')).toBeLessThan(html.indexOf('<main id="main-content"'));
-    expect(html.match(/>Sign out</g)).toHaveLength(1);
+    expect(html.match(/>Sign Out</g)).toHaveLength(1);
     expect(html.match(/<main /g)).toHaveLength(1);
     expect(html.match(/data-synthetic-badge="true"/g)).toHaveLength(1);
     expect(html).not.toContain("demo-notice");
@@ -125,7 +125,7 @@ describe("protected role-routing shell", () => {
     const html = renderToStaticMarkup(await RootLayout({ children: <h1>Sign in</h1> }));
     expect(html).toMatch(/<head><script>[\s\S]*prefers-color-scheme[\s\S]*<\/script><\/head><body>/);
     expect(html.match(/class="theme-switcher"/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="How it works"');
+    expect(html).toContain('aria-label="How It Works"');
     expect(html).toContain('class="product-walkthrough"');
     expect(html).toContain('aria-label="Switch to dark theme"');
     expect(html).toContain('aria-pressed="false"');
@@ -135,7 +135,7 @@ describe("protected role-routing shell", () => {
     expect(html).toContain('<footer class="site-footer">RaterReady · Free, independent AI evaluation training</footer>');
     expect(html).not.toContain('aria-label="Main navigation"');
     expect(html).not.toContain("authenticated-shell");
-    expect(html).not.toContain("Sign out");
+    expect(html).not.toContain("Sign Out");
   });
 
   it("separates the verified live account badge from synthetic scenario content", async () => {

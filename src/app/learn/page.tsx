@@ -42,6 +42,6 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
         summary={<p>{lesson.summary}</p>} />
     </li>)}</ol>
     <p className="learning-independence-note">{learningIndependenceNote}</p>
-    <EvaluationReference /><Link href="/dashboard" className="inline-link">Return to dashboard</Link>
+    <EvaluationReference /><Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
   </section>;
 }

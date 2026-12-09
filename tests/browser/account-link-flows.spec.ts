@@ -63,7 +63,7 @@ test("the initial inbox link and manual resend keep the exam gated until verific
     await expect(gate).toBeVisible();
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
     await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeDisabled();
-    await gate.getByRole("button", { name: "Send / resend verification link", exact: true }).click();
+    await gate.getByRole("button", { name: "Send / Resend Verification Link", exact: true }).click();
     await expect(gate.getByRole("status", { name: "Verification link request" })).toContainText("Check your email");
     await expect(gate.getByRole("link", { name: "Open one-time verification link" })).toHaveCount(0);
     expect(await db.authToken.count({ where: { userId: user.id, purpose: "EMAIL_VERIFICATION" } })).toBe(2);
@@ -82,7 +82,7 @@ test("public reset is generic, owner-authorized preview recovers a signed-out te
     await register(page, email);
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     const oldCookies = await page.context().cookies();
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await page.getByRole("link", { name: "Forgot your password?", exact: true }).click();
     for (const target of [email, `unknown-${randomUUID()}@example.invalid`]) {
       await page.getByLabel("Email address", { exact: true }).fill(target);
@@ -97,7 +97,7 @@ test("public reset is generic, owner-authorized preview recovers a signed-out te
     await page.locator("summary").filter({ hasText: "Manage account" }).first().click();
     await page.getByRole("button", { name: "Generate password reset link" }).first().click();
     const href = await page.getByLabel("Password reset URL").first().inputValue();
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await page.goto(href);
     await expect(page.getByLabel("One-time code", { exact: true })).not.toHaveValue("");
     await expect(page).toHaveURL("/reset-password");

@@ -45,11 +45,11 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
       <IconHeading as="h2" id="practice-showcase-heading" icon="evidence" corner>{headingTitle(catalogHeading(showcase.title))}</IconHeading>
       <CompetencyTag codes={showcase.competencies}>{showcase.competencies.map(skillLabel).join(" · ")} · {practiceDifficulties[showcase.difficulty]}</CompetencyTag>
       <p>Compare two answers against White House records, then see your rubric scores and rationale coaching. This optional demo sits outside the 18 core scenarios.</p>
-      <Link href={`/practice/${showcase.id}`} className="primary-button button-link">Launch showcase</Link>
+      <Link href={`/practice/${showcase.id}`} className="primary-button button-link">Launch Showcase</Link>
     </section>}
     <PracticeCatalog cards={cards} activeLevel={profile.selectedLevel} continuation={continuation} />
     <p className="learning-independence-note">Practice is untimed.</p>
     <EvaluationReference />
-    <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
+    <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
   </section>;
 }

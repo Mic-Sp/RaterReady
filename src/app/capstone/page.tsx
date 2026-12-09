@@ -53,7 +53,7 @@ function duration(seconds: number) {
 function ExamDetails({ view }: { view: CapstoneReadiness }) {
   const { blueprint, attempt } = view;
   return <details className="reference-panel exam-details">
-    <summary>Exam details</summary>
+    <summary>Exam Details</summary>
     {blueprint && <>
       <h2>Scoring and Retakes</h2>
       <p className="exam-threshold">Passing threshold: {blueprint.scoringPolicy.passingThreshold}%</p>
@@ -126,7 +126,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
           <div>
             <PracticeReadiness view={view} />
             <Link className="inline-link" href={practiceTarget ? `/practice?competency=${practiceTarget.competency}&level=${practiceTarget.level}` : "/practice"}>
-              {practiceTarget ? `Practice ${skillLabel(practiceTarget.competency)}` : "Browse Generalist practice"}
+              {practiceTarget ? `Practice ${skillLabel(practiceTarget.competency)}` : "Browse Generalist Practice"}
             </Link>
           </div>
         </li>
@@ -143,10 +143,10 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
               <p>{examFormLabels[view.latestFinalized.form]} finalized score · {view.latestFinalized.finalScore.toFixed(2)} / 100.</p>
               <p>Judgment, rubric ratings and verification · {view.latestFinalized.deterministicScore.toFixed(2)} / 95.
                 Written justifications · {view.latestFinalized.writtenScore.toFixed(2)} / 5.</p>
-              <Link className="inline-link" href={`/capstone/${view.latestFinalized.attemptId}`}>View score and competency feedback</Link>
+              <Link className="inline-link" href={`/capstone/${view.latestFinalized.attemptId}`}>View Score and Competency Feedback</Link>
             </div>}
             {view.earlierFormA && <p>Earlier Form A score · {view.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
-              <Link className="inline-link" href={`/capstone/${view.earlierFormA.attemptId}`}>View Form A feedback</Link></p>}
+              <Link className="inline-link" href={`/capstone/${view.earlierFormA.attemptId}`}>View Form A Feedback</Link></p>}
           </div>
         </li>
       </CapstoneStartForm>
@@ -155,12 +155,12 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
     {view.kind === "EMAIL_UNVERIFIED" && <section className="learning-section readiness-summary-card" aria-label="Generalist Qualification Exam email verification">
       <h2>Confirm Your Email Address</h2>
       <p>While you verify your email, you can keep learning and practicing at your own pace.</p>
-      <VerificationRequestForm /><Link href="/verify-email" className="inline-link">Manage email verification</Link>
+      <VerificationRequestForm /><Link href="/verify-email" className="inline-link">Manage Email Verification</Link>
     </section>}
     {attempt && <section className="exam-resume" aria-labelledby="active-attempt-heading">
       <h2 id="active-attempt-heading">Your Exam Deadline</h2>
       <p><time dateTime={attempt.expiresAt}>{timestamp(attempt.expiresAt)}</time>. Your timer keeps running while you’re away.</p>
-      <form action={resumeCapstoneAction}><button className="primary-button" type="submit">Resume active attempt</button></form>
+      <form action={resumeCapstoneAction}><button className="primary-button" type="submit">Resume Active Attempt</button></form>
     </section>}
 
     <section className="exam-after-submit" aria-labelledby="after-submit-heading">
@@ -169,8 +169,8 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
     </section>
     <ExamDetails view={view} />
     <div className="exam-entry-links">
-      <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
-      {!ready && !attempt && <form action="/capstone" method="get"><button type="submit" className="text-button">Check eligibility again</button></form>}
+      <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
+      {!ready && !attempt && <form action="/capstone" method="get"><button type="submit" className="text-button">Check Eligibility Again</button></form>}
     </div>
     <ServerStatusRefresh active={view.kind === "ACTIVE"} />
   </article>;

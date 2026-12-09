@@ -81,9 +81,9 @@ export async function expectSourceFirst(page: Page, evidence: string) {
 /** Open both disclosures by keyboard and check each track's pinned rubric and optional theme/reflow audit. */
 export async function expectPinnedRubric(page: Page, title: string, version: string, auditLayout: boolean) {
   const bar = page.getByRole("region", { name: "Evaluation workspace status" });
-  const toggle = bar.getByText("Quick reference", { exact: true });
+  const toggle = bar.getByText("Quick Reference", { exact: true });
   const panel = bar.locator(".workspace-rubric-reference");
-  const summary = panel.getByText("Evaluation rubric & scoring weights", { exact: true });
+  const summary = panel.getByText("Evaluation Rubric & Scoring Weights", { exact: true });
   const name = panel.getByText(title, { exact: true });
   await expect(summary).toBeHidden();
   await toggle.press("Enter");
@@ -94,7 +94,7 @@ export async function expectPinnedRubric(page: Page, title: string, version: str
   await expect(name).toBeVisible();
   await expect(panel.getByText(version, { exact: true })).toBeVisible();
   await expect(panel.getByRole("listitem")).toHaveCount(3);
-  for (const [label, points] of [["Evaluation judgment:", 40], ["Rubric application:", 30], ["Factual verification:", 25], ["Written justification:", 5]] as const) {
+  for (const [label, points] of [["Evaluation Judgment:", 40], ["Rubric Application:", 30], ["Factual Verification:", 25], ["Written Justification:", 5]] as const) {
     const weight = panel.locator("strong").filter({ hasText: label });
     await expect(weight).toBeVisible();
     await expect(weight.locator("..")).toContainText(`${label} ${points} points`);

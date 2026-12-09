@@ -15,7 +15,7 @@ test("an expired practice submission survives reload and same-account sign-in", 
     await signInCapstone(page, "demo-marcus");
     await page.goto(path);
     const prose = "DEMO - SYNTHETIC: Both responses use the supplied reference record.";
-    const written = page.getByLabel("Written justification", { exact: true });
+    const written = page.getByLabel("Written Justification", { exact: true });
     await page.getByRole("radio", { name: "A and B are tied", exact: true }).check();
     for (const rating of await page.getByRole("radio", { name: "Both meet the criterion", exact: true }).all()) await rating.check();
     await written.fill(prose);
@@ -36,7 +36,7 @@ test("an expired practice submission survives reload and same-account sign-in", 
       await route.fulfill({ response: denial });
     });
     await written.fill(prose + " This is the final edit.");
-    await page.getByRole("button", { name: "Submit practice evaluation" }).click();
+    await page.getByRole("button", { name: "Submit Practice Evaluation" }).click();
     const back = page.getByRole("link", { name: /Sign back in with the same account/ });
     await expect(back).toBeVisible();
     await expect(written).toHaveValue(prose + " This is the final edit.");
@@ -48,7 +48,7 @@ test("an expired practice submission survives reload and same-account sign-in", 
     await expect(page).toHaveURL(path);
     await expect(written).toHaveValue(prose + " This is the final edit.");
     await expect(page.getByRole("radio", { name: "A and B are tied", exact: true })).toBeChecked();
-    await page.getByRole("button", { name: "Submit practice evaluation" }).click();
+    await page.getByRole("button", { name: "Submit Practice Evaluation" }).click();
     await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("raterready:draft:")))).toEqual([]);
   } finally { await db.$disconnect(); }
@@ -68,12 +68,12 @@ test("diagnostic selections survive explicit sign-out and stay scoped to their l
     await page.goto("/diagnostic");
     const choice = page.locator('input[name="G1"][value="2"]');
     await choice.check();
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Sign Out" }).click();
     await expect(page).toHaveURL("/login");
     await signInCapstone(page, "demo-elena");
     await page.goto("/diagnostic");
     await expect(choice).not.toBeChecked();
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Sign Out" }).click();
     await expect(page).toHaveURL("/login");
     await signInCapstone(page, "demo-marcus");
     await page.goto("/diagnostic");

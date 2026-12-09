@@ -67,7 +67,7 @@ test("direct advanced entry, optional reference and progress-preserving level sw
     await page.getByRole("region", { name: "Six-Module Curriculum" }).getByRole("link", { name: "Read lesson 1", exact: true }).click();
     await page.getByRole("button", { name: "Complete & continue", exact: true }).click();
     await expect(page).toHaveURL("/learn/G2?level=ADVANCED");
-    await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
+    await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
     await expect(page.getByText("Advanced Calibration · 1 of 6 lessons marked complete", { exact: false })).toBeVisible();
     await expect(page.getByRole("region", { name: "What’s Next" }).getByRole("link", { name: "Resume Lesson 2", exact: true })).toBeVisible();
     await page.getByLabel("Learning level", { exact: true }).selectOption("FOUNDATIONS");
@@ -82,7 +82,7 @@ test("direct advanced entry, optional reference and progress-preserving level sw
     await expect(page.getByText("Advanced Calibration · 1 of 6 lessons marked complete", { exact: false })).toBeVisible();
     expect(await db.moduleProgress.count({ where: { candidateId } })).toBe(1);
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Readiness", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "View exam readiness", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View Exam Readiness", exact: true })).toBeVisible();
     await checkAccessibility(page);
     await page.screenshot({ path: test.info().outputPath("learning-dashboard.png"), fullPage: true });
     await page.setViewportSize({ width: 320, height: 740 });
@@ -219,7 +219,7 @@ for (const [correctCount, expectedLevel] of [
       const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
       await expect(summary.getByText(expectedLevel, { exact: true })).toBeVisible();
       await expect(page.getByText("Strong signal", { exact: true })).toHaveCount(correctCount);
-      await expect(page.getByRole("link", { name: "Return to dashboard" })).toHaveAttribute("href", "/dashboard");
+      await expect(page.getByRole("link", { name: "Return to Dashboard" })).toHaveAttribute("href", "/dashboard");
       await expect(page.locator("main form")).toHaveCount(0);
       const profile = await db.candidateProfile.findUniqueOrThrow({ where: { userId: candidateId }, include: { diagnostic: true } });
       expect(profile.selectedLevel).toBe("FOUNDATIONS");
@@ -255,7 +255,7 @@ for (const [correctCount, expectedLevel] of [
       if (correctCount === 6) {
         await summary.getByRole("link", { name: "browse advanced scenarios in Practice" }).click();
         await expect(page).toHaveURL("/practice?level=ADVANCED");
-        await expect(page.getByLabel("Scenario difficulty")).toHaveValue("ADVANCED");
+        await expect(page.getByLabel("Scenario Difficulty")).toHaveValue("ADVANCED");
         await page.goto("/diagnostic");
         await page.getByRole("link", { name: "Choose your starting level", exact: true }).click();
         await page.getByRole("button", { name: "Choose Advanced Calibration", exact: true }).click();

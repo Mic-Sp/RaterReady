@@ -10,7 +10,7 @@ test("practice and Workflow Skills Lab teach operators and display accessible in
     const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
     await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date() } });
     await page.goto("/practice");
-    await page.getByRole("link", { name: "Open recommended scenario" }).click();
+    await page.getByRole("link", { name: "Open Recommended Scenario" }).click();
     await expect(page).toHaveURL(/\/practice\/[^/]+$/);
     const practicePath = page.url();
     for (const path of [practicePath, "/workflow-lab"]) {
@@ -19,10 +19,10 @@ test("practice and Workflow Skills Lab teach operators and display accessible in
       await expect(trigger.locator('svg[aria-hidden="true"]')).toBeVisible();
       await trigger.press("Enter");
       const drawer = page.getByRole("dialog", { name: "Verify Claims (Live Web Check)" });
-      const query = drawer.getByLabel("Web search terms");
-      const search = drawer.getByRole("button", { name: "Search for verification sources", exact: true });
+      const query = drawer.getByLabel("Web Search Terms");
+      const search = drawer.getByRole("button", { name: "Search for Verification Sources", exact: true });
       const chips = drawer.getByRole("group", { name: "Insert a search operator" });
-      const guide = drawer.getByText("How to use search operators");
+      const guide = drawer.getByText("How to Use Search Operators");
       await expect(query).toBeFocused();
       await expect(chips.getByRole("button")).toHaveCount(5);
       await expect(chips).toHaveCSS("flex-wrap", "wrap");

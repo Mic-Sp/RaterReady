@@ -21,7 +21,7 @@ export function TechnicalCatalog({ catalog }: { catalog: readonly {
   return <>
     <div className="practice-filters">
       <div className="form-field">
-        <label htmlFor="technical-competency-filter">Technical competency</label>
+        <label htmlFor="technical-competency-filter">Technical Competency</label>
         <select id="technical-competency-filter" value={selected} onChange={({ target: { value } }) => {
           const params = new URLSearchParams(value ? { competency: value } : {});
           window.history.replaceState(null, "", params.size ? `/technical-preview?${params}` : "/technical-preview");

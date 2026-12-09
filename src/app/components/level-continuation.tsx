@@ -4,7 +4,7 @@ import type { LevelContinuation } from "../../lib/learning-progression";
 import { advanceLearningLevel } from "../learning/actions";
 
 /** Render a progression destination with an authorized mutation only for a verified level transition. */
-export function LevelContinuationAction({ continuation, practiceLabel = "Continue practice" }: {
+export function LevelContinuationAction({ continuation, practiceLabel = "Continue Practice" }: {
   continuation: LevelContinuation; practiceLabel?: string;
 }) {
   switch (continuation.kind) {
@@ -16,10 +16,10 @@ export function LevelContinuationAction({ continuation, practiceLabel = "Continu
     case "practice":
       return <Link className="primary-button button-link" href={`/practice/${continuation.scenarioId}`}>{practiceLabel}</Link>;
     case "lesson":
-      return <Link className="primary-button button-link" href={`/learn/${continuation.competency}?level=${continuation.level}`}>Continue lessons</Link>;
+      return <Link className="primary-button button-link" href={`/learn/${continuation.competency}?level=${continuation.level}`}>Continue Lessons</Link>;
     case "exam":
-      return <Link className="primary-button button-link" href="/capstone">Check exam readiness</Link>;
+      return <Link className="primary-button button-link" href="/capstone">Check Exam Readiness</Link>;
     case "unavailable":
-      return <Link className="primary-button button-link" href={`/practice?level=${continuation.level}`}>Browse practice</Link>;
+      return <Link className="primary-button button-link" href={`/practice?level=${continuation.level}`}>Browse Practice</Link>;
   }
 }

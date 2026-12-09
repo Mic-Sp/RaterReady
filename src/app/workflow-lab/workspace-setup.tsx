@@ -57,7 +57,7 @@ function WalkthroughLinks({ finished = false, children }: { finished?: boolean; 
   return (
     <div className="workflow-actions">
       <Link href="/practice" className={finished ? "primary-button button-link" : "inline-link"}>Try these habits in Generalist practice</Link>
-      <Link href="/dashboard" className="inline-link">Return to dashboard</Link>
+      <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
       {children}
     </div>
   );

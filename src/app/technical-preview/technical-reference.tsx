@@ -7,7 +7,7 @@ export function TechnicalReference({ id, competencies = technicalPreviewCompeten
   competencies?: readonly TechnicalPreviewCompetency[];
 }) {
   return <details className="reference-panel" id={id}>
-    <summary>Technical Preview reference</summary>
+    <summary>Technical Preview Reference</summary>
     <ul>{competencies.map(({ code, title, habit }) => <li key={code}><strong>{skillLabel(code)} · {title}</strong><p>{habit}</p></li>)}</ul>
   </details>;
 }

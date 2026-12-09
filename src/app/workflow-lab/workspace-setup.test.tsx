@@ -177,7 +177,7 @@ describe("Workflow Skills Lab", () => {
     const practice = screen.getByRole("link", { name: "Try these habits in Generalist practice" });
     expect(practice.getAttribute("href")).toBe("/practice");
     expect(practice.classList.contains("inline-link")).toBe(true);
-    expect(screen.getByRole("link", { name: "Return to dashboard" }).getAttribute("href")).toBe("/dashboard");
+    expect(screen.getByRole("link", { name: "Return to Dashboard" }).getAttribute("href")).toBe("/dashboard");
 
     const finish = screen.getByRole("button", { name: "Finish walkthrough" });
     const updates = screen.getByRole("status", { name: "Walkthrough updates" });

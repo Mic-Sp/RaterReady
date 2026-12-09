@@ -183,7 +183,7 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await placement.getByRole("button", { name: "Save learning level" }).click();
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
     await expect(placement).toContainText("Diagnostic suggestion · Foundations");
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await expect(page).toHaveURL("/login");
     await signIn(page, "admin-michael");
     expect((await page.goto("/welcome"))?.status()).toBe(403);

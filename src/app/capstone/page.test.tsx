@@ -13,7 +13,7 @@ vi.mock("../../server/auth/page-access", () => ({ requirePageRole: mocks.guard }
 vi.mock("../../server/capstone/service", () => ({ getCapstoneReadiness: mocks.readiness }));
 vi.mock("./actions", () => ({ resumeCapstoneAction: vi.fn(), startCapstoneAction: mocks.start }));
 vi.mock("./server-status-refresh", () => ({ ServerStatusRefresh: () => null }));
-vi.mock("../components/account-link-forms", () => ({ VerificationRequestForm: () => <button>Send / resend verification link</button> }));
+vi.mock("../components/account-link-forms", () => ({ VerificationRequestForm: () => <button>Send / Resend Verification Link</button> }));
 
 const base: CapstoneReadiness = {
   form: "A", remediation: null, earlierFormA: null, kind: "MISSING_PRACTICE", serverNow: "2026-11-20T12:00:00.000Z", timeMultiplier: 1.5, grantedSeconds: 5400,
@@ -48,7 +48,7 @@ describe("Generalist Qualification Exam Readiness page", () => {
     const { container } = await renderEntry();
     expect(screen.getByRole("heading", { name: "Verify Your Email to Start" })).toBeDefined();
     expect(screen.getByText(/you can keep learning and practicing/)).toBeDefined();
-    expect(screen.getByRole("button", { name: "Send / resend verification link" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Send / Resend Verification Link" })).toBeDefined();
     expect((screen.getByRole("button", { name: "Start Qualification Exam" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
     expect(container.querySelector('[name="blueprintId"]')).toBeNull();
@@ -75,7 +75,7 @@ describe("Generalist Qualification Exam Readiness page", () => {
     expect(screen.queryByText("PRIVATE_MESSAGE")).toBeNull();
     expect(container.querySelector('[role="progressbar"], .threshold-track')).toBeNull();
 
-    const summary = screen.getByText("Exam details");
+    const summary = screen.getByText("Exam Details");
     expect(summary.closest("details")?.open).toBe(false);
     await userEvent.setup().click(summary);
     expect(summary.closest("details")?.open).toBe(true);
@@ -91,8 +91,8 @@ describe("Generalist Qualification Exam Readiness page", () => {
     await renderEntry();
     expect(screen.getByText("Form B (Retake)", { exact: true })).toBeDefined();
     expect(screen.getByText(/Form A finalized score · 84.00/)).toBeDefined();
-    expect(screen.getByRole("link", { name: "View score and competency feedback" }).getAttribute("href")).toBe("/capstone/reviewed");
-    expect(screen.getByRole("link", { name: "Open Generalist practice" }).getAttribute("href")).toBe("/practice");
+    expect(screen.getByRole("link", { name: "View Score and Competency Feedback" }).getAttribute("href")).toBe("/capstone/reviewed");
+    expect(screen.getByRole("link", { name: "Open Generalist Practice" }).getAttribute("href")).toBe("/practice");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Start Qualification Exam" }).disabled).toBe(true);
   });
 
@@ -104,7 +104,7 @@ describe("Generalist Qualification Exam Readiness page", () => {
     const browserUser = userEvent.setup();
     expect(screen.getByRole("heading", { name: "You're Eligible to Start" })).toBeDefined();
     expect(screen.getByText("12 of 18 scenarios practiced")).toBeDefined();
-    expect(screen.getByRole("link", { name: "Browse Generalist practice" }).getAttribute("href")).toBe("/practice");
+    expect(screen.getByRole("link", { name: "Browse Generalist Practice" }).getAttribute("href")).toBe("/practice");
     expect(screen.getByText("Skill 5 · Safety & Policy Awareness").parentElement?.textContent).toContain("1 submission");
     expect(start.previousElementSibling).toBe(screen.getByText(/timer starts immediately and cannot be paused/).parentElement);
     expect(start.disabled).toBe(true);

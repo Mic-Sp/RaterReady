@@ -77,7 +77,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(page.locator(".independent-rubric-card")).toHaveCount(3);
       await expect(page.locator(".judge-comparison-card")).toHaveCount(0);
       await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Reviewer Console", exact: true })).toHaveAttribute("aria-current", "location");
-      await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Sign Out", exact: true })).toHaveCount(1);
       await page.goto(`${path}?stage=ADJUDICATION`);
       await expect(page.getByRole("heading", { name: "Stage 1: Independent Rubric Evaluation", exact: true })).toBeVisible();
       const lockedHtml = await page.content();
@@ -271,7 +271,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(candidate.getByRole("heading", { name: passed ? "You've Passed the Exam" : "Your Next Attempt Opens Soon", exact: true })).toBeVisible();
       await accessible(candidate);
       if (!passed) {
-        const practice = candidate.getByRole("link", { name: "Open Generalist practice" });
+        const practice = candidate.getByRole("link", { name: "Open Generalist Practice" });
         await expect(practice).toHaveAttribute("href", "/practice");
         await expect(candidate.getByText("Form B (Retake)", { exact: true })).toBeVisible();
         await expect(candidate.getByText(/Form A finalized score · 84.00/)).toBeVisible();

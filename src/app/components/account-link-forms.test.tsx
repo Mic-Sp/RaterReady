@@ -15,7 +15,7 @@ describe("accessible domain-free auth link forms", () => {
     vi.mocked(sendVerificationLink).mockResolvedValue({ sequence: 1, status: "received", message: "Link requested.", preview: {
       url: "http://localhost/verify-email#token=" + "x".repeat(43), expiresAt: "2026-11-26T00:00:00Z", purpose: "EMAIL_VERIFICATION" } });
     render(<VerificationRequestForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Send / resend verification link" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send / Resend Verification Link" }));
     const preview = await screen.findByRole("region", { name: "Closed-Alpha Verification Link Preview" });
     expect(preview.textContent).toContain("No email was sent");
     expect(preview.textContent).toContain("does not prove access to an email inbox");

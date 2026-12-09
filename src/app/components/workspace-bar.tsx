@@ -26,8 +26,8 @@ export function WorkspaceBar({ title, metadata, status, reference }: { title: st
     <details className="workspace-quick-reference" ref={disclosure} onKeyDown={(event) => {
       if (event.key === "Escape" && disclosure.current?.open) { event.preventDefault(); disclosure.current.open = false; toggle.current?.focus(); }
     }} onBlur={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
-      <summary ref={toggle}>Quick reference</summary>
-      <div className="workspace-reference-content">{reference}<button type="button" className="text-button" onClick={() => { disclosure.current!.open = false; toggle.current?.focus(); }}>Close quick reference</button></div>
+      <summary ref={toggle}>Quick Reference</summary>
+      <div className="workspace-reference-content">{reference}<button type="button" className="text-button" onClick={() => { disclosure.current!.open = false; toggle.current?.focus(); }}>Close Quick Reference</button></div>
     </details>
   </section>;
 }

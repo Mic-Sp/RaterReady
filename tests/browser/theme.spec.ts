@@ -143,7 +143,7 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     await checkAccessibility(page, path);
   }
   await page.goto("/technical-preview");
-  await page.getByRole("link", { name: "Open scenario", exact: true }).first().click();
+  await page.getByRole("link", { name: "Open Scenario", exact: true }).first().click();
   await expect(page.locator(".code-response").first()).toBeVisible();
   await checkAccessibility(page, "Technical preview workspace");
   await page.goto("/learn");

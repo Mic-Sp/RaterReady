@@ -21,7 +21,7 @@ describe("dashboard next action", () => {
 
   it("routes directly to practice or the next level even when early exam access is available", () => {
     expect(getDashboardNextStep({ ...beginner, exam: "READY", nextLesson: undefined })).toMatchObject({
-      stage: "Practice", label: "Continue practice", href: "/practice/scenario-2",
+      stage: "Practice", label: "Continue Practice", href: "/practice/scenario-2",
     });
     const continuation = { kind: "advance", level: "FOUNDATIONS", nextLevel: "INTERMEDIATE" } as const;
     expect(getDashboardNextStep({ ...beginner, exam: "READY", nextLesson: undefined, continuation })).toMatchObject({ stage: "Learn", continuation });
@@ -36,8 +36,8 @@ describe("dashboard next action", () => {
   });
 
   it("uses actual exam and credential access states before suggesting earlier activities", () => {
-    expect(getDashboardNextStep({ ...beginner, exam: "ACTIVE" })).toMatchObject({ label: "Resume exam" });
-    expect(getDashboardNextStep({ ...beginner, exam: "AWAITING_REVIEW" })).toMatchObject({ label: "Check exam status" });
+    expect(getDashboardNextStep({ ...beginner, exam: "ACTIVE" })).toMatchObject({ label: "Resume Exam" });
+    expect(getDashboardNextStep({ ...beginner, exam: "AWAITING_REVIEW" })).toMatchObject({ label: "Check Exam Status" });
     expect(getDashboardNextStep({ ...beginner, examPassed: true })).toMatchObject({ href: "/capstone" });
     expect(getDashboardNextStep({ ...beginner, examPassed: true, opportunitiesUnlocked: true })).toMatchObject({
       stage: "Opportunities", href: "/opportunities",

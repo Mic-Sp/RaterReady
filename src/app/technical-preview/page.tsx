@@ -23,5 +23,5 @@ export default async function TechnicalPreviewPage() {
     <p className="page-intro">Start with any JavaScript exercise. You can save a draft and retry as often as you like.</p>
     <TechnicalPreviewNotice />
     {catalog.length ? <TechnicalCatalog catalog={catalog} /> : <p role="status">No Technical Preview exercises are available yet. Check back later.</p>}
-    <TechnicalReference /><Link href="/dashboard" className="inline-link">Return to dashboard</Link></article>;
+    <TechnicalReference /><Link href="/dashboard" className="inline-link">Return to Dashboard</Link></article>;
 }

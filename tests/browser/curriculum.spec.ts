@@ -180,13 +180,13 @@ test("completes each level in sequence, then preserves reading across reloads an
       const lastLessonDestination = page.url();
       const scenario = await db.scenario.findUniqueOrThrow({ where: { id: new URL(page.url()).pathname.split("/").pop()! } });
       expect(scenario.difficulty).toBe(level.code);
-      await page.getByRole("link", { name: "Return to dashboard", exact: true }).click();
+      await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
       if (level.code === "ADVANCED") {
         expect(await db.moduleProgress.count({ where: { candidateId: id, level: "ADVANCED" } })).toBe(6);
         await expect(page.getByLabel("Learning level", { exact: true })).toHaveValue("INTERMEDIATE");
       } else {
         await expect(page.getByRole("progressbar", { name: "Lessons marked complete at the current level" })).toHaveAttribute("value", "6");
-        await expect(next.getByRole("link", { name: "Continue practice" })).toHaveAttribute("href", new URL(lastLessonDestination).pathname);
+        await expect(next.getByRole("link", { name: "Continue Practice" })).toHaveAttribute("href", new URL(lastLessonDestination).pathname);
       }
       await expect(next.locator('[aria-current="step"]')).toContainText("Practice");
       await expect(page.getByRole("progressbar", { name: "Competency areas with submitted practice" })).toHaveAttribute("value", "0");
@@ -209,7 +209,7 @@ test("completes each level in sequence, then preserves reading across reloads an
       await expect(page).toHaveURL(`/learn/G2?level=${level.code}`);
       await page.goto(`/learn/G6?level=${level.code}`);
       await expect(page.locator(".lesson-marked")).toHaveText("✓ Completed");
-      const dashboard = page.getByRole("region", { name: "Your Reading Progress" }).getByRole("link", { name: "Return to dashboard", exact: true });
+      const dashboard = page.getByRole("region", { name: "Your Reading Progress" }).getByRole("link", { name: "Return to Dashboard", exact: true });
       await dashboard.press("Enter");
       await expect(page).toHaveURL("/dashboard");
     }
@@ -314,7 +314,7 @@ test("reader and catalog pass accessibility, keyboard disclosures and 320px/200%
       await reference.focus(); await page.keyboard.press("Enter");
       await expect(page.getByText("Read the task and identify the requested outcome.", { exact: true })).toBeVisible();
       await page.keyboard.press("Tab");
-      await expect(page.getByRole("link", { name: "Return to dashboard", exact: true })).toBeFocused();
+      await expect(page.getByRole("link", { name: "Return to Dashboard", exact: true })).toBeFocused();
       for (const [width, fontSize] of [[1440, "100%"], [720, "100%"], [320, "100%"], [320, "200%"]] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
@@ -409,7 +409,7 @@ test("curriculum pages inherit candidate authorization and reject invalid lesson
     for (const path of ["/learn?level=EXPERT", "/learn/G7?level=FOUNDATIONS", "/learn/G1?level=EXPERT"]) {
       expect((await page.goto(path))?.status()).toBe(404);
     }
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await page.getByLabel("Email address or account identifier", { exact: true }).fill("admin-michael");
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["admin-michael"]);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();

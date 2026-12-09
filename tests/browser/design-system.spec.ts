@@ -54,8 +54,8 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
     expect(new Set(await nav.getByRole("link").evaluateAll((links) => links.map((link) => link.getBoundingClientRect().y))).size).toBe(1);
     await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("aria-current", "page");
     expect(await nav.getByRole("link", { name: "Dashboard", exact: true }).evaluate((link) => getComputedStyle(link).textDecorationLine)).toBe("underline");
-    await page.getByRole("button", { name: "Sign out", exact: true }).focus();
-    expect(await page.getByRole("button", { name: "Sign out", exact: true }).evaluate((button) => getComputedStyle(button).outlineWidth)).toBe("3px");
+    await page.getByRole("button", { name: "Sign Out", exact: true }).focus();
+    expect(await page.getByRole("button", { name: "Sign Out", exact: true }).evaluate((button) => getComputedStyle(button).outlineWidth)).toBe("3px");
     await expect(page.getByRole("region", { name: "Generalist Practice Progress", exact: true }).getByRole("article")).toHaveCount(6);
     await cardHierarchy(page); await accessible(page);
     await expectPageDemoBadge(page);
@@ -64,7 +64,7 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
     for (const path of ["/practice", "/technical-preview", "/welcome", "/onboarding", "/dashboard"]) {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto(path);
-      await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "Sign Out", exact: true })).toHaveCount(1);
       await accessible(page);
       if (["/practice", "/technical-preview"].includes(path)) {
         await cardHierarchy(page);
@@ -72,7 +72,7 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
         await expectPageDemoBadge(page);
         expect(await cards.getByRole("heading").evaluateAll((headings) => headings.every((heading) => !heading.textContent?.startsWith("DEMO - SYNTHETIC")))).toBe(true);
         await cards.first().screenshot({ path: test.info().outputPath(`${path.slice(1)}-card.png`) });
-        const action = cards.first().getByRole("link", { name: "Open scenario", exact: true });
+        const action = cards.first().getByRole("link", { name: "Open Scenario", exact: true });
         const destination = await action.getAttribute("href");
         await action.focus(); await page.keyboard.press("Enter");
         await expect(page).toHaveURL(destination!);

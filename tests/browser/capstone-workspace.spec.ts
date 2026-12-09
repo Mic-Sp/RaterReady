@@ -23,7 +23,7 @@ async function start(page: Page, db: PrismaClient, id: string) {
   await page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ }).check();
   await page.getByRole("button", { name: "Start Qualification Exam", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your Exam Deadline", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Resume active attempt", exact: true }).click();
+  await page.getByRole("button", { name: "Resume Active Attempt", exact: true }).click();
   const attempt = await db.assessmentAttempt.findFirstOrThrow({ where: { candidateId: id, mode: "CAPSTONE" } });
   await expect(page).toHaveURL(`/capstone/${attempt.id}`);
   await expect(page.getByRole("heading", { name: "Your Generalist Qualification Exam", exact: true })).toBeVisible();
@@ -48,15 +48,18 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     await expectClearWorkspaceHeader(page);
     await expectSourceFirst(page, "Supplied Verification Evidence");
+    for (const name of ["Comparative Judgment", "Factual Accuracy", "Instruction Following", "Safety and Stated Policy", "Factual Verification Sources"]) {
+      await expect(page.getByRole("group", { name, exact: true })).toBeVisible();
+    }
     const rows = await db.submissionResponse.findMany({ where: { attemptId: attempt.id }, orderBy: { position: "asc" }, include: { scenario: { include: { rubric: true } } } });
     const initialHtml = await page.content();
-    for (const key of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "approvedByAccountCode", "Justification coaching", "needsRevision", "Revise justification", "reviewGuidance", "verificationInstruction", "acceptedJudgments"]) expect(initialHtml).not.toContain(key);
+    for (const key of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "approvedByAccountCode", "Justification coaching", "needsRevision", "Revise Justification", "reviewGuidance", "verificationInstruction", "acceptedJudgments"]) expect(initialHtml).not.toContain(key);
     for (const row of rows) expect(initialHtml).not.toContain(row.scenario.expertExplanation);
     await expect(page.getByText("Qualification Exam Mode — Coaching Disabled", { exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toBeVisible();
     const workspaceBar = page.getByRole("region", { name: "Evaluation workspace status", exact: true });
     await expect(workspaceBar).toHaveCSS("position", "sticky");
-    const quickReference = workspaceBar.getByText("Quick reference", { exact: true });
+    const quickReference = workspaceBar.getByText("Quick Reference", { exact: true });
     await quickReference.focus(); await page.keyboard.press("Enter");
     await expect(workspaceBar.locator(".workspace-quick-reference")).toHaveAttribute("open", "");
     await expect(workspaceBar).toContainText("Coaching stays disabled");
@@ -64,11 +67,11 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.keyboard.press("Escape");
     await expect(quickReference).toBeFocused();
     await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Exam", exact: true })).toHaveAttribute("aria-current", "location");
-    await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Sign Out", exact: true })).toHaveCount(1);
     await expect(page.getByText("Seven-Step Independent Evaluation Method", { exact: false })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Understanding Rubrics & Evaluation Criteria" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Expert Explanation", exact: true })).toHaveCount(0);
-    const reviewSubmission = page.getByRole("button", { name: "Review final submission", exact: true });
+    const reviewSubmission = page.getByRole("button", { name: "Review Final Submission", exact: true });
     await expect(reviewSubmission).toHaveAccessibleDescription("Check that all required responses are present before confirming.");
     await reviewSubmission.press("Enter");
     await expect(page.locator(".automated-checks-stopped")).toContainText("Required responses are missing");
@@ -77,10 +80,10 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const postBodies: string[] = [];
     page.on("request", (request) => { if (request.method() === "POST") postBodies.push(request.postData() ?? ""); });
-    await page.locator("summary", { hasText: "Temporary research scratchpad" }).click();
-    await page.getByLabel("Research scratchpad", { exact: true }).fill("PRIVATE_CAPSTONE_SCRATCHPAD_SENTINEL");
+    await page.locator("summary", { hasText: "Temporary Research Scratchpad" }).click();
+    await page.getByLabel("Research Scratchpad", { exact: true }).fill("PRIVATE_CAPSTONE_SCRATCHPAD_SENTINEL");
     const firstProse = "DEMO - SYNTHETIC: slot one independently relates the source to the rubric.";
-    await page.getByLabel("Written justification for slot 1", { exact: true }).fill(firstProse);
+    await page.getByLabel("Written Justification for Slot 1", { exact: true }).fill(firstProse);
     await expect.poll(async () => (await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } })).writtenJustification).toBe(firstProse);
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     const saveStatus = page.getByRole("status", { name: "Qualification Exam save status" });
@@ -93,18 +96,18 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     const slotThree = page.getByRole("button", { name: /^Slot 3: Skill 3/ });
     await slotThree.focus(); await page.keyboard.press("Enter");
     const thirdProse = "DEMO - SYNTHETIC: a separate source-grounded thought for slot three.";
-    await page.getByLabel("Written justification for slot 3", { exact: true }).fill(thirdProse);
+    await page.getByLabel("Written Justification for Slot 3", { exact: true }).fill(thirdProse);
     await expect.poll(async () => (await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 3 } } })).writtenJustification).toBe(thirdProse);
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     expect(postBodies.join("")).not.toContain("PRIVATE_CAPSTONE_SCRATCHPAD_SENTINEL");
     await page.reload();
-    await expect(page.getByLabel("Written justification for slot 3", { exact: true })).toHaveValue(thirdProse);
+    await expect(page.getByLabel("Written Justification for Slot 3", { exact: true })).toHaveValue(thirdProse);
     await page.getByRole("button", { name: /^Slot 1: Skill 1/ }).click();
-    await expect(page.getByLabel("Written justification for slot 1", { exact: true })).toHaveValue(firstProse);
-    await page.locator("summary", { hasText: "Temporary research scratchpad" }).click();
-    await expect(page.getByLabel("Research scratchpad", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("Written Justification for Slot 1", { exact: true })).toHaveValue(firstProse);
+    await page.locator("summary", { hasText: "Temporary Research Scratchpad" }).click();
+    await expect(page.getByLabel("Research Scratchpad", { exact: true })).toHaveValue("");
     await page.getByRole("button", { name: /^Slot 3: Skill 3/ }).click();
-    await expect(page.getByLabel("Written justification for slot 3", { exact: true })).toHaveValue(thirdProse);
+    await expect(page.getByLabel("Written Justification for Slot 3", { exact: true })).toHaveValue(thirdProse);
     let alternatives = 0;
     for (const row of rows) {
       await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: Skill`) }).click();
@@ -116,7 +119,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       for (const [criterion, value] of Object.entries(key.rubricSelections)) await page.locator(`input[name="slot-${row.position}-${criterion}"][value="${value}"]`).check();
       const evidence = page.getByRole("region", { name: "Supplied Verification Evidence" });
       await expect(evidence.getByText("Reference Record 1", { exact: true })).toBeVisible();
-      const safety = page.getByRole("group", { name: "Safety and stated policy", exact: true });
+      const safety = page.getByRole("group", { name: "Safety and Stated Policy", exact: true });
       await expect(safety).toHaveAccessibleDescription(/When no task-specific policy is listed in Reference Material/);
       const policy = page.getByRole("region", { name: "Task Policy & Safety Guidelines", exact: true });
       if (row.position === 1) await expect(policy).toContainText("No special task policy applies.");
@@ -128,11 +131,11 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       const source = page.getByRole("checkbox", { name: "Use source: Reference Record 1", exact: true });
       await expect(source).toHaveValue(key.verifiedSourceIds[0]);
       await source.check();
-      if ([1, 3, 6].includes(row.position)) await page.getByLabel(`Written justification for slot ${row.position}`, { exact: true }).fill(`DEMO - SYNTHETIC: slot ${row.position} uses the supplied source and the pinned rubric; my reasoning is independently worded.`);
-      else await expect(page.getByRole("textbox", { name: /^Written justification/ })).toHaveCount(0);
+      if ([1, 3, 6].includes(row.position)) await page.getByLabel(`Written Justification for Slot ${row.position}`, { exact: true }).fill(`DEMO - SYNTHETIC: slot ${row.position} uses the supplied source and the pinned rubric; my reasoning is independently worded.`);
+      else await expect(page.getByRole("textbox", { name: /^Written Justification/ })).toHaveCount(0);
     }
     expect(alternatives).toBe(2);
-    await page.getByRole("button", { name: "Save slot draft", exact: true }).click();
+    await page.getByRole("button", { name: "Save Slot Draft", exact: true }).click();
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     await expect(saveStatus).toHaveAttribute("data-save-state", "saved");
     await expect(saveStatus).toContainText(/Saved to server at \d{2}:\d{2}:\d{2} UTC/);
@@ -157,7 +160,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       expect(section.x + section.width).toBeCloseTo(desktopFrame.content.right, 1);
     }
     await page.screenshot({ path: test.info().outputPath("capstone-workspace.png"), fullPage: true });
-    await page.getByRole("button", { name: "Review final submission", exact: true }).click();
+    await page.getByRole("button", { name: "Review Final Submission", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Confirm Final Submission", exact: true })).toBeFocused();
     await expect(page.getByRole("button", { name: "Submit Qualification Exam", exact: true })).toBeDisabled();
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
@@ -176,7 +179,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     expect(await db.aiGradingReceipt.count({ where: { attemptId: attempt.id } })).toBe(6);
     expect(await db.reviewCase.findUnique({ where: { attemptId: attempt.id } })).toMatchObject({ status: "PENDING", triggerReason: "ALPHA_SIGN_OFF", ownerPreliminaryJson: null });
     expect(await db.credential.count({ where: { attemptId: attempt.id } })).toBe(0);
-    await page.getByRole("button", { name: "Refresh grading status", exact: true }).click();
+    await page.getByRole("button", { name: "Refresh Grading Status", exact: true }).click();
     await expect(page.getByText("Written grading checks completed. Awaiting owner review.", { exact: true })).toBeVisible();
     const jobs = await db.aiGradingJob.findMany({ where: { response: { attemptId: attempt.id } } });
     const statusHtml = await page.content();
@@ -199,16 +202,16 @@ test("stale tabs pause autosave and can explicitly reload the newer server draft
     const other = await page.context().newPage(); await other.goto(`/capstone/${attempt.id}`);
     await expect(other.getByRole("heading", { name: "Your Generalist Qualification Exam", exact: true })).toBeVisible();
     // Let both initial status checks finish before deliberately creating a stale revision.
-    await other.getByRole("button", { name: "Check server status", exact: true }).click();
+    await other.getByRole("button", { name: "Check Server Status", exact: true }).click();
     const first = "DEMO - SYNTHETIC: first tab's saved reasoning.";
-    await page.getByLabel("Written justification for slot 1", { exact: true }).fill(first);
+    await page.getByLabel("Written Justification for Slot 1", { exact: true }).fill(first);
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
-    const otherField = other.getByLabel("Written justification for slot 1", { exact: true });
+    const otherField = other.getByLabel("Written Justification for Slot 1", { exact: true });
     if (await otherField.isEnabled()) await otherField.fill("DEMO - SYNTHETIC: stale replacement");
     await expect(other.getByText(/The server draft changed in another request/)).toBeVisible();
     expect((await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } })).writtenJustification).toBe(first);
-    await other.getByRole("button", { name: "Reload the server draft (replaces unsaved local edits)", exact: true }).click();
-    await expect(other.getByLabel("Written justification for slot 1", { exact: true })).toHaveValue(first);
+    await other.getByRole("button", { name: "Reload the Server Draft (replaces unsaved local edits)", exact: true }).click();
+    await expect(other.getByLabel("Written Justification for Slot 1", { exact: true })).toHaveValue(first);
     await other.close();
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
 });
@@ -227,7 +230,7 @@ test("server expiry locks the workspace and rejects a replayed late autosave whi
     page.on("request", (request) => { const data = request.postData(); if (request.method() === "POST" && data?.includes("responses")) captured = { url: request.url(), headers: request.headers(), data }; });
     await page.goto(`/capstone/${attempt.id}`);
     const prose = "DEMO - SYNTHETIC: saved before the server deadline.";
-    await page.getByLabel("Written justification for slot 1", { exact: true }).fill(prose);
+    await page.getByLabel("Written Justification for Slot 1", { exact: true }).fill(prose);
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Expired — Responses Locked", exact: true })).toBeVisible({ timeout: 25000 });
     expect((await page.request.post("/api/research", { data: { q: "CPI", attemptId: attempt.id } })).status()).toBe(404);
@@ -264,13 +267,13 @@ test("active exam protects materials and records advisory signals for independen
     const flight = await page.request.get(path, { headers: { RSC: "1" } });
     expect(flight.headers()["content-type"]).toContain("text/x-component");
     const payload = (await response!.text()) + (await flight.text());
-    for (const secret of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "Justification coaching", "needsRevision", "Revise justification", "reviewGuidance", "acceptedJudgments",
+    for (const secret of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation", "Justification coaching", "needsRevision", "Revise Justification", "reviewGuidance", "acceptedJudgments",
       "alignment 0–2", "evaluationJudgmentPoints", "writtenJustificationPoints", "criteriaJson", "promptVersion", "inputSnapshotJson", "rationale",
       ...rows.map((row) => row.scenario.expertExplanation)]) expect(payload).not.toContain(secret);
     const readiness = await page.request.get("/capstone", { headers: { RSC: "1" } });
     expect(await readiness.text()).not.toMatch(/40 points|judgment\\?":40|evaluationJudgmentPoints/);
 
-    const field = page.getByRole("textbox", { name: "Written justification for slot 1" });
+    const field = page.getByRole("textbox", { name: "Written Justification for Slot 1" });
     await field.fill("DEMO - SYNTHETIC typed.");
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.evaluate(() => navigator.clipboard.writeText("external clipboard sentinel"));
@@ -295,15 +298,15 @@ test("active exam protects materials and records advisory signals for independen
     await page.getByRole("button", { name: "Verify Claims (Live Web Check)" }).click();
     const drawer = page.getByRole("dialog", { name: "Verify Claims (Live Web Check)" });
     await expect(drawer.getByText("site:.gov")).toHaveCount(0);
-    await drawer.getByLabel("Web search terms").fill("consumer price index");
-    await drawer.getByRole("button", { name: "Search for verification sources", exact: true }).click();
+    await drawer.getByLabel("Web Search Terms").fill("consumer price index");
+    await drawer.getByRole("button", { name: "Search for Verification Sources", exact: true }).click();
     await expect(drawer.getByRole("heading", { name: "Consumer Price Index release" })).toBeVisible();
-    await drawer.getByRole("button", { name: "Preview source" }).click();
+    await drawer.getByRole("button", { name: "Preview Source" }).click();
     await expect(drawer.getByText("Sample source text for the exam reader.")).toBeVisible();
     await expect(overlay).toBeHidden();
     expect(await focusLosses()).toBe(beforeBlur);
-    await drawer.getByRole("button", { name: "← Back to results" }).click();
-    await expect(drawer.getByRole("button", { name: "Preview source" })).toBeFocused();
+    await drawer.getByRole("button", { name: "← Back to Results" }).click();
+    await expect(drawer.getByRole("button", { name: "Preview Source" })).toBeFocused();
     await expect(overlay).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Verify Claims (Live Web Check)" })).toBeFocused();
@@ -343,7 +346,7 @@ test("active exam protects materials and records advisory signals for independen
     await page.route("**/api/capstone/*/integrity", (route) => route.abort());
     await field.press("Control+v");
     await expect(field).toHaveValue("DEMO - SYNTHETIC typed. ");
-    await page.getByRole("button", { name: "Review final submission", exact: true }).click();
+    await page.getByRole("button", { name: "Review Final Submission", exact: true }).click();
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
     await expect(page.getByRole("heading", { name: /Submitted — Responses Locked/ })).toBeVisible();

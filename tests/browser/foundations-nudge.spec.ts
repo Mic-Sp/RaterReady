@@ -55,13 +55,13 @@ async function submitPractice(page: Page, revise: boolean) {
   await expect(groups.first()).toBeVisible();
   for (const group of await groups.all()) await group.locator("input[type=radio]").first().check();
   const evidence = await page.getByRole("region", { name: "Supplied Verification Evidence" }).locator("li p").first().innerText();
-  await page.getByLabel("Written justification", { exact: true }).fill(revise
+  await page.getByLabel("Written Justification", { exact: true }).fill(revise
     ? "I think this response is better than the other response."
     : `I prefer A over B because A matches this record: ${evidence}`);
-  await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+  await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();
   if (revise) await expect(page.getByText("Needs revision", { exact: true })).toBeVisible();
-  else await expect(page.getByRole("button", { name: "Revise justification" })).toHaveCount(0);
+  else await expect(page.getByRole("button", { name: "Revise Justification" })).toHaveCount(0);
 }
 
 /** Verify viewport anchoring and clear click targets in the header and feedback corner. */
@@ -103,13 +103,13 @@ test("the seeded demo sees the nudge immediately after a second failed submissio
     await expect(page.getByRole("banner")).toContainText("DEMO - SYNTHETIC");
     await page.goto(path);
     for (let revision = 1; revision <= 2; revision++) {
-      await page.getByRole("button", { name: "Save draft", exact: true }).click();
+      await page.getByRole("button", { name: "Save Draft", exact: true }).click();
       await expect(page.locator(".practice-status")).toContainText(`revision ${revision}`);
     }
     const nudge = page.getByRole("complementary", { name: "Foundations recommendation" });
     await submitPractice(page, true);
     await expect(nudge).toHaveCount(0);
-    await page.getByRole("button", { name: "Revise justification" }).click();
+    await page.getByRole("button", { name: "Revise Justification" }).click();
     await submitPractice(page, true);
     await expect(nudge).toBeVisible();
     await expect(nudge).toContainText("Stepping back to review the Foundations track");
@@ -153,7 +153,7 @@ test("the seeded demo sees the nudge immediately after a second failed submissio
     const receipts = await db.assessmentAttempt.findMany({ where: newReceipts, select: { practiceFailureCount: true } });
     expect(receipts).toEqual([{ practiceFailureCount: 1 }, { practiceFailureCount: 1 }]);
 
-    await page.getByRole("button", { name: "Start new attempt" }).click();
+    await page.getByRole("button", { name: "Start New Attempt" }).click();
     await expect(page.getByRole("region", { name: "Your Independent Evaluation" })).toBeVisible();
     await expectPopupPosition(nudge);
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Learn", exact: true }).click();
@@ -200,10 +200,10 @@ test("recommends Foundations after two revisions on one Intermediate exercise an
   await page.goto(path);
   await submitPractice(page, false);
   await expect(nudge).toHaveCount(0);
-  await page.getByRole("button", { name: "Start new attempt" }).click();
+  await page.getByRole("button", { name: "Start New Attempt" }).click();
   await submitPractice(page, true);
   await expect(nudge).toHaveCount(0);
-  await page.getByRole("button", { name: "Revise justification" }).click();
+  await page.getByRole("button", { name: "Revise Justification" }).click();
   await submitPractice(page, true);
   await expect(nudge).toContainText("Because you skipped ahead via the Optional Skills Check");
   await page.reload();

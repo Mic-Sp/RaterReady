@@ -20,7 +20,7 @@ export function FinalizedResult({ result, compact = false }: { result: Finalized
     <p>Finalized: <time dateTime={result.finalizedAt}><SyntheticText>{reviewTimestamp(result.finalizedAt)}</SyntheticText></time></p>
     {!result.passed && result.retakeAvailableAfter && <p>Retake policy: cooldown ends <time dateTime={result.retakeAvailableAfter}><SyntheticText>{reviewTimestamp(result.retakeAvailableAfter)}</SyntheticText></time>. To unlock Form B, complete one Generalist practice submission after this review. Revise and resubmit any work marked “Needs revision.”</p>}
     {!result.passed && result.form === "B" && <p>You’ve completed both exam forms. Your feedback and practice links remain available.</p>}
-    {compact ? <Link href={`/capstone/${result.attemptId}`} className="inline-link">View finalized result and competency guidance</Link> : <>
+    {compact ? <Link href={`/capstone/${result.attemptId}`} className="inline-link">View Finalized Result and Competency Guidance</Link> : <>
       <p><SyntheticText>{result.passed ? "You met the Generalist Qualification Exam standard. You can keep practicing any competency area." : "You can build on this attempt. Use the focused practice links below."}</SyntheticText></p>
       <section className="learning-section" aria-labelledby="result-guidance-heading"><h3 id="result-guidance-heading">Competency Practice Guidance</h3>
         <p>These practice suggestions are not item-level Generalist Qualification Exam answer explanations.</p>
@@ -28,7 +28,7 @@ export function FinalizedResult({ result, compact = false }: { result: Finalized
           <h3>{skillLabel(code)} · {generalistPracticeCompetencies[code]}</h3><p><SyntheticText>{competencyResultGuidance[code]}</SyntheticText></p>
           <Link href={`/practice?competency=${code}`} className="inline-link">Practice {skillLabel(code)}: {generalistPracticeCompetencies[code]}</Link></li>)}</ul>
       </section>
-      <Link href="/capstone" className="inline-link">View exam readiness</Link>
+      <Link href="/capstone" className="inline-link">View Exam Readiness</Link>
       {result.credential && <CandidateCredentials records={[result.credential]} />}
       <CandidateAppeals attemptId={result.attemptId} appeals={result.appeals ?? []} />
     </>}

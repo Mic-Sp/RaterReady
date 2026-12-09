@@ -13,25 +13,25 @@ async function submitEvaluation(page: Page, exerciseRevision = false) {
     await group.locator("input[type=radio]").first().check();
   }
   const evidence = await page.getByRole("region", { name: "Supplied Verification Evidence" }).locator("li p").first().innerText();
-  const justification = page.getByLabel("Written justification", { exact: true });
+  const justification = page.getByLabel("Written Justification", { exact: true });
   if (exerciseRevision) {
     const weak = "I think this response is better than the other response.";
     await justification.fill(weak);
-    await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+    await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
     await expect(page.getByText("Needs revision", { exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "What’s Next" })).toHaveCount(0);
     await expectSyntheticLayoutInThemes(page, page.getByRole("region", { name: "Results & Feedback" }), async () => {
-      await expect(page.getByRole("button", { name: "Revise justification" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Revise Justification" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Justification Coaching" })).toBeVisible();
     });
     await page.reload();
-    await page.getByRole("button", { name: "Revise justification" }).press("Enter");
+    await page.getByRole("button", { name: "Revise Justification" }).press("Enter");
     await expect(justification).toBeFocused();
     await expect(justification).toHaveValue(weak);
     await expect(form.locator("input[type=radio]:checked")).toHaveCount(await form.locator("fieldset:has(input[type=radio])").count());
   }
   await justification.fill(`I prefer A over B because A matches this record: ${evidence}`);
-  await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).click();
+  await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
 }
 
 test("Generalist and Technical practice progress in competency order and only Advanced recommends the exam", async ({ page }) => {
@@ -55,10 +55,10 @@ test("Generalist and Technical practice progress in competency order and only Ad
 
     for (const [index, level] of learningLevels.entries()) {
       await page.goto("/practice");
-      await expect(page.getByLabel("Scenario difficulty")).toHaveValue(level.code);
+      await expect(page.getByLabel("Scenario Difficulty")).toHaveValue(level.code);
       await expect(page.getByRole("article")).toHaveCount(6);
       await expect(page.getByRole("region", { name: "Recommended Next" })).toContainText("Your next unpracticed");
-      const recommended = await page.getByRole("link", { name: "Open recommended scenario" }).getAttribute("href");
+      const recommended = await page.getByRole("link", { name: "Open Recommended Scenario" }).getAttribute("href");
       expect(recommended).toMatch(/^\/practice\/[^/]+$/);
       // Earlier reading is seeded in the local test DB. The final lesson exercises the real Server Action.
       const earlier = await db.curriculumLesson.findMany({ where: { level: level.code, competency: { not: "G6" } }, select: { competency: true } });
@@ -68,7 +68,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
       await expect(page).toHaveURL(recommended!);
       await page.goto("/dashboard");
       const dashboardNext = page.getByRole("region", { name: "What’s Next" });
-      const continuePractice = dashboardNext.getByRole("link", { name: "Continue practice", exact: true });
+      const continuePractice = dashboardNext.getByRole("link", { name: "Continue Practice", exact: true });
       await expect(continuePractice).toHaveAttribute("href", recommended!);
       await continuePractice.click();
       const visited = new Set<string>();
@@ -82,8 +82,8 @@ test("Generalist and Technical practice progress in competency order and only Ad
         const next = page.getByRole("region", { name: "What’s Next" });
         await expect(next).toBeVisible();
         if (count < 5) {
-          await expect(next.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
-          await next.getByRole("link", { name: "Next practice scenario", exact: true }).click();
+          await expect(next.getByRole("link", { name: "Check Exam Readiness" })).toHaveCount(0);
+          await next.getByRole("link", { name: "Next Practice Scenario", exact: true }).click();
         }
       }
       const lastPractice = page.url();
@@ -94,7 +94,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
         if (index === 0) await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
         await page.goto("/dashboard");
         await expect(dashboardNext.getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
-        await expect(dashboardNext.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
+        await expect(dashboardNext.getByRole("link", { name: "Check Exam Readiness" })).toHaveCount(0);
         await page.goto("/practice");
         await expect(page.getByRole("region", { name: "Recommended Next" }).getByRole("button", { name: `Continue to ${upcoming.title}` })).toBeVisible();
         // Access and eligibility at the direct exam route remain independent of guidance.
@@ -106,11 +106,11 @@ test("Generalist and Technical practice progress in competency order and only Ad
         await resultNext.getByRole("button", { name: `Continue to ${upcoming.title}` }).press("Enter");
         await expect(page).toHaveURL(`/learn?level=${upcoming.code}`);
       } else {
-        await expect(resultNext.getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
+        await expect(resultNext.getByRole("link", { name: "Check Exam Readiness" })).toHaveAttribute("href", "/capstone");
         await page.goto("/dashboard");
-        await expect(dashboardNext.getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
+        await expect(dashboardNext.getByRole("link", { name: "Check Exam Readiness" })).toHaveAttribute("href", "/capstone");
         await page.goto("/practice");
-        await expect(page.getByRole("region", { name: "Recommended Next" }).getByRole("link", { name: "Check exam readiness" })).toHaveAttribute("href", "/capstone");
+        await expect(page.getByRole("region", { name: "Recommended Next" }).getByRole("link", { name: "Check Exam Readiness" })).toHaveAttribute("href", "/capstone");
       }
     }
     expect(await db.moduleProgress.count({ where: { candidateId: learner.id } })).toBe(18);
@@ -120,8 +120,8 @@ test("Generalist and Technical practice progress in competency order and only Ad
     expect(await db.assessmentAttempt.count({ where: { ...generalist, status: "NEEDS_REVISION" } })).toBe(1);
 
     await page.goto("/technical-preview");
-    await page.locator(".practice-catalog").getByRole("link", { name: "Open scenario" }).first().click();
-    const technicalNext = page.getByRole("link", { name: "Next unpracticed exercise" });
+    await page.locator(".practice-catalog").getByRole("link", { name: "Open Scenario" }).first().click();
+    const technicalNext = page.getByRole("link", { name: "Next Unpracticed Exercise" });
     for (let number = 1; number <= 6; number++) {
       await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText(`Technical Skill ${number} · Untimed`);
       await expect(page.getByRole("region", { name: "Your Independent Evaluation" })).toBeVisible();
@@ -136,7 +136,7 @@ test("Generalist and Technical practice progress in competency order and only Ad
       if (number < 6) await technicalNext.press("Enter");
     }
     await expect(technicalNext).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Check exam readiness" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Check Exam Readiness" })).toHaveCount(0);
     expect(await db.assessmentAttempt.count({ where: { ...generalist, track: "TECHNICAL_PREVIEW" } })).toBe(6);
     expect(await db.assessmentAttempt.count({ where: { ...generalist, status: "SUBMITTED" } })).toBe(18);
   } finally {

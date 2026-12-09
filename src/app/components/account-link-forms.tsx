@@ -26,7 +26,7 @@ function LinkPreview({ preview }: { preview: AccountLinkState["preview"] }) {
 export function VerificationRequestForm() {
   const [state, action, pending] = useActionState(sendVerificationLink, initial);
   return <form action={action} className="auth-link-form" aria-label="Request your verification link" aria-busy={pending}>
-    <button type="submit" className="secondary-button" disabled={pending}>{pending ? "Requesting verification link…" : "Send / resend verification link"}</button>
+    <button type="submit" className="secondary-button" disabled={pending}>{pending ? "Requesting Verification Link…" : "Send / Resend Verification Link"}</button>
     <div role="status" aria-label="Verification link request" aria-live="polite" aria-atomic="true">{state.message && <p key={state.sequence}>{state.message}</p>}</div>
     <LinkPreview preview={state.preview} />
   </form>;

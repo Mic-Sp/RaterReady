@@ -80,7 +80,7 @@ test("practice and preview sticky references remain keyboard operable without ob
       await page.goto(`${root}/${scenario.id}`);
       const bar = page.getByRole("region", { name: "Evaluation workspace status", exact: true });
       await expect(bar).toHaveCSS("position", "sticky");
-      const toggle = bar.getByText("Quick reference", { exact: true });
+      const toggle = bar.getByText("Quick Reference", { exact: true });
       const learningReference = bar.locator("#workspace-learning-reference");
       const evidence = page.getByRole("region", { name: "Supplied Verification Evidence", exact: true });
       const evidenceHeight = (await evidence.boundingBox())!.height;
@@ -104,7 +104,7 @@ test("practice and preview sticky references remain keyboard operable without ob
         await page.setViewportSize({ width, height: 900 });
         await accessible(page);
         if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-        const control = page.getByRole("group", { name: "Comparative judgment", exact: true }).getByRole("radio").first();
+        const control = page.getByRole("group", { name: "Comparative Judgment", exact: true }).getByRole("radio").first();
         await control.focus();
         await expect(control).toBeFocused();
         expect((await control.boundingBox())!.y).toBeGreaterThanOrEqual((await bar.boundingBox())!.y + (await bar.boundingBox())!.height);

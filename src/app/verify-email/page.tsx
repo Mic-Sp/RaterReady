@@ -19,6 +19,6 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       {!viewer && <p>Sign in to request a verification link. If you already have a link, enter its code below.</p>}
       <CompleteAccountLinkForm purpose="EMAIL_VERIFICATION" />
     </>}
-    <p className="form-note"><Link href="/login">Sign in</Link> · <Link href="/dashboard">Return to dashboard</Link></p>
+    <p className="form-note"><Link href="/login">Sign in</Link> · <Link href="/dashboard">Return to Dashboard</Link></p>
   </section>;
 }

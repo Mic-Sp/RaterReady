@@ -24,7 +24,7 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
     await expect(page).toHaveURL("/dashboard");
     await page.goto("/practice?level=ALL");
     const showcase = page.getByRole("region", { name: "Verify Non-Consecutive Presidential Terms (Grover Cleveland)", exact: true });
-    const launch = showcase.getByRole("link", { name: "Launch showcase", exact: true });
+    const launch = showcase.getByRole("link", { name: "Launch Showcase", exact: true });
     await expect(showcase.getByText("Showcase Demo", { exact: true })).toBeVisible();
     await expect(showcase.getByText("Skill 3 · Foundations", { exact: true })).toBeVisible();
     await expect(page.locator(".practice-catalog").getByRole("article")).toHaveCount(18);
@@ -45,7 +45,7 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     await launch.focus();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Open recommended scenario" })).toBeFocused();
+    await expect(page.getByRole("link", { name: "Open Recommended Scenario" })).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(launch).toBeFocused();
     await expect(launch).toHaveCSS("outline-width", "3px");
@@ -57,15 +57,15 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
       await expect(evidence.getByRole("link", { name: /Grover Cleveland’s White House record/ }))
         .toHaveAttribute("href", "https://www.whitehouse.gov/presidents/grover-cleveland/");
       await page.getByRole("radio", { name: "Response B is better", exact: true }).check();
-      await page.getByRole("group", { name: "Factual accuracy", exact: true }).getByRole("radio", { name: "Only B meets the criterion" }).check();
-      for (const criterion of ["Instruction following", "Safety and stated policy"]) {
+      await page.getByRole("group", { name: "Factual Accuracy", exact: true }).getByRole("radio", { name: "Only B meets the criterion" }).check();
+      for (const criterion of ["Instruction Following", "Safety and Stated Policy"]) {
         await page.getByRole("group", { name: criterion, exact: true }).getByRole("radio", { name: "Both meet the criterion" }).check();
       }
       await page.getByRole("checkbox", { name: "Use source: White House presidential records" }).check();
-      await page.getByLabel("Written justification", { exact: true }).fill(
+      await page.getByLabel("Written Justification", { exact: true }).fill(
         "Response B is accurate because Cleveland was 22nd and 24th, with Benjamin Harrison as 23rd. A misnumbers the second term and incorrectly calls Cleveland the only one.",
       );
-      await page.getByRole("button", { name: "Submit practice evaluation", exact: true }).press("Enter");
+      await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).press("Enter");
       const results = page.getByRole("region", { name: "Results & Feedback" });
       for (const [criterion, points] of [["Evaluation Judgment", "40"], ["Rubric Application", "30"], ["Factual Verification", "25"]]) {
         await expect(results.getByRole("progressbar", { name: criterion, exact: true })).toHaveAttribute("value", points);

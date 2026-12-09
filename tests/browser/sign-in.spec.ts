@@ -109,7 +109,7 @@ for (const [accountCode, destination, name, heading] of [
     const denial = await page.goto(wrongRolePath);
     expect(denial?.status()).toBe(403);
     await page.goto(destination);
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await expect(page).toHaveURL("/login");
     await page.goto(destination);
     await expect(page).toHaveURL("/login");
@@ -188,7 +188,7 @@ test("optional Google sign-in respects configuration, keyboard order, themes and
     const account = await db.user.findUniqueOrThrow({ where: { googleSubject: sub } });
     expect(account.id).toBe(session.user.id);
   } finally { await db.$disconnect(); }
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign Out" }).click();
   await expect(page).toHaveURL("/login");
 
   const assessment = "/diagnostic?resume=yes#diagnostic-heading";
@@ -203,7 +203,7 @@ test("optional Google sign-in respects configuration, keyboard order, themes and
   expect(resumed.headers().location).toBe(`${baseURL}${assessment}`);
   expect((await (await page.request.get("/api/auth/session")).json()).user.id).toBe(session.user.id);
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign Out" }).click();
   await expect(page).toHaveURL("/login");
 
   await button.click();

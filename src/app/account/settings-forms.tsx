@@ -92,7 +92,7 @@ export function OtherSessionsForm() {
   return <form action={submit} aria-labelledby="other-sessions-heading" aria-busy={pending}>
     <h3 id="other-sessions-heading">Session Security</h3>
     <p>Sign out other browsers and devices. This browser stays signed in.</p>
-    <button className="secondary-button" type="submit" disabled={pending}>Sign out of other sessions</button>
+    <button className="secondary-button" type="submit" disabled={pending}>Sign Out of Other Sessions</button>
     <SettingsMessage state={state} />
   </form>;
 }
