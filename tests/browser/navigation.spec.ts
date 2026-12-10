@@ -61,18 +61,13 @@ test("learner routes share one header and card frame at desktop and mobile text 
         await page.goto("/dashboard");
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
         await expect(page.getByRole("banner").getByText("RLHF Training Simulator")).toBeVisible();
-        const workflow = page.locator(".workflow-banner");
-        const toggle = workflow.locator("summary");
-        await expect(workflow).toHaveAttribute("open", "");
-        await expect(workflow.getByRole("listitem")).toHaveText([
-          "1Practice on Calibration Scenarios",
-          "2Pass the Timed 85%+ Qualification Exam",
-          "3Earn Verified AI Rater Credentials",
-        ]);
-        await toggle.press("Enter");
-        await expect(workflow.getByRole("list")).toBeHidden();
-        await toggle.press("Space");
-        await expect(workflow.getByRole("list")).toBeVisible();
+        const next = page.getByRole("region", { name: "What’s Next" });
+        const journey = next.getByRole("list", { name: "Your Generalist journey" });
+        await expect(journey.getByRole("listitem")).toHaveCount(4);
+        await expect(journey.locator('[aria-current="step"]')).toHaveCount(1);
+        await expect(journey.getByText("Qualify · 85%+ Score")).toBeVisible();
+        await expect(next.getByText("Credentials are issued after owner review confirms a passing score.")).toBeVisible();
+        await expect(page.getByText("Path to a RaterReady Credential", { exact: true })).toHaveCount(0);
         await accessible(page);
         const header = page.getByRole("banner");
         const viewportWidth = await page.evaluate(() => document.documentElement.getBoundingClientRect().width);

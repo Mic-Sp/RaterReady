@@ -21,7 +21,6 @@ import { reviewTimestamp } from "../../lib/review-presentation";
 import { RubricGuide } from "../components/rubric-guide";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { CandidateCredentials } from "../components/candidate-credentials";
-import { WorkflowBanner } from "../components/workflow-banner";
 import { WorkflowLabNotice, WorkflowLabStatus } from "../components/workflow-lab-promotion";
 import { trackSubtitles } from "../components/track-subtitles";
 import { LearningCard } from "../components/learning-card";
@@ -89,12 +88,33 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     examPassed,
     opportunitiesUnlocked: Boolean(opportunities?.unlocked),
   });
+  const completedStages = {
+    Learn: readingComplete,
+    Practice: !remainingPractice,
+    Qualify: examPassed || readiness?.kind === "ALREADY_PASSED",
+    Opportunities: Boolean(opportunities?.unlocked),
+  };
+  const draftTitle = activeDraft && headingTitle(catalogHeading(activeDraft.scenario.title));
+  const destination = "href" in next ? next.href : undefined;
+  let nextActivity = "label" in next ? `to ${next.label.toLowerCase()}` : nextLevel?.title ?? "the next learning level";
+  let destinationHint = next.description;
+  if (next.stage === "Learn" && destination && unread) {
+    nextActivity = headingTitle(unread.title);
+    destinationHint = `Next up: ${nextActivity}`;
+  } else if (activeDraft && draftTitle && destination === `/practice/${activeDraft.scenarioId}`) {
+    // A different open draft keeps its own link and does not change the recommended destination.
+    nextActivity = `to resume ${draftTitle}`;
+    destinationHint = `Resumes saved draft: ${draftTitle}`;
+  } else if (remainingPractice && continuation.kind === "practice" && destination === `/practice/${continuation.scenarioId}`) {
+    nextActivity = `${skillLabel(remainingPractice)} · ${generalistPracticeCompetencies[remainingPractice]}`;
+    destinationHint = `Next up: ${nextActivity}`;
+  }
+
   function lessonCard(index: number, complete: boolean) {
     const lesson = profile.curriculum[index];
-    return <li>
+    return <li className={complete ? undefined : "dashboard-up-next"}>
       <LearningCard headingId={`lesson-${lesson.competency}`} headingLevel={3} title={headingTitle(lesson.title)}
         href={`/learn/${lesson.competency}?level=${profile.selectedLevel}`} action={`${complete ? "Review" : "Read"} Lesson ${index + 1}`}
-        actionVariant={complete ? "secondary" : "primary"}
         metadata={<><span className="competency-tag">Lesson {index + 1}</span>
           {complete ? <StatusBadge tone="success"><span aria-hidden="true" className="me-1">✓</span>Last Completed</StatusBadge> : <StatusBadge>Up Next</StatusBadge>}
         </>}
@@ -103,32 +123,34 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   }
 
   function practiceCard(code: Competency, submissions?: number) {
-    return <li><LearningCard headingId={`practice-area-${code}`} headingLevel={3} title={generalistPracticeCompetencies[code]}
+    return <li className={submissions === undefined ? "dashboard-up-next" : undefined}><LearningCard headingId={`practice-area-${code}`} headingLevel={3} title={generalistPracticeCompetencies[code]}
       metadata={<><CompetencyTag codes={[code]}>{skillLabel(code)} · {level.title}</CompetencyTag>
         <StatusBadge>{submissions === undefined ? "Up Next" : "Last Practiced"}</StatusBadge>
       </>}
       summary={<p>{competencySummaries[code]}</p>}
       detail={submissions === undefined ? undefined : `${submissions} practice ${submissions === 1 ? "submission" : "submissions"}`}
       href={`/practice?competency=${code}&level=${profile.selectedLevel}`}
-      actionVariant={submissions === undefined ? "primary" : "secondary"}
       action={`${submissions === undefined ? "Practice" : "Revisit"} ${skillLabel(code)}`} /></li>;
   }
 
-  const curriculum = <section className="learning-section dashboard-wide" aria-labelledby="curriculum-heading">
-    <h2 id="curriculum-heading">Learning Curriculum</h2>
-    <p className="progress-metric"><strong>{level.title}</strong> · {completedLessons} of {profile.curriculum.length} lessons marked complete</p>
-    <progress max={profile.curriculum.length || 6} value={completedLessons} aria-label="Lessons marked complete at the current level" />
-    <Link href={lessonsHref} className="inline-link">Browse All Lessons in {level.title}</Link>
-    {profile.curriculum.length > 0 && <ul className="learning-card-grid dashboard-focus-grid" role="list">
-      {lastCompletedIndex >= 0 && lessonCard(lastCompletedIndex, true)}
-      {readingComplete
-        ? <li><LearningCard headingId="level-curriculum-complete" headingLevel={3} title="Level Curriculum Complete"
-          metadata={<span className="competency-tag">{level.title}</span>}
-          summary={<p>All {profile.curriculum.length} lessons in {level.title} are complete.</p>}
-          href={lessonsHref} action="Browse All Lessons" actionVariant="primary" /></li>
-        : lessonCard(unreadIndex, false)}
-    </ul>}
-  </section>;
+  const curriculum = readingComplete
+    ? <section className="learning-section dashboard-wide dashboard-curriculum-complete" aria-labelledby="curriculum-heading">
+      <div>
+        <h2 id="curriculum-heading">Learning Curriculum</h2>
+        <p><span aria-hidden="true">✓ </span><strong>{level.title} Complete</strong> · {completedLessons} of {profile.curriculum.length} lessons marked complete</p>
+      </div>
+      <Link href={lessonsHref} className="secondary-button button-link">Browse All Lessons<span aria-hidden="true"> →</span></Link>
+    </section>
+    : <section className="learning-section dashboard-wide" aria-labelledby="curriculum-heading">
+      <h2 id="curriculum-heading">Learning Curriculum</h2>
+      <p className="progress-metric"><strong>{level.title}</strong> · {completedLessons} of {profile.curriculum.length} lessons marked complete</p>
+      <progress max={profile.curriculum.length || 6} value={completedLessons} aria-label="Lessons marked complete at the current level" />
+      <Link href={lessonsHref} className="inline-link">Browse All Lessons in {level.title}</Link>
+      {unread && <ul className="learning-card-grid dashboard-focus-grid" role="list">
+        {lastCompletedIndex >= 0 && lessonCard(lastCompletedIndex, true)}
+        {lessonCard(unreadIndex, false)}
+      </ul>}
+    </section>;
 
   const practice = <section className="learning-section dashboard-wide" aria-labelledby="practice-progress-heading">
     <h2 id="practice-progress-heading">Generalist Practice Progress</h2>
@@ -136,7 +158,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <p className="progress-metric">{practiceAreas.size} of 6 competency areas practiced</p>
     <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
     {remainingPractice && <p>Send a practice submission to check off a skill area. You can revisit any exercise.</p>}
-    {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="inline-link">Open Saved Draft: <SyntheticText rebrand>{headingTitle(catalogHeading(activeDraft.scenario.title))}</SyntheticText></Link></p>}
+    {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="inline-link">Open Saved Draft: <SyntheticText rebrand>{draftTitle}</SyntheticText></Link></p>}
     <Link href="/practice?level=ALL" className="inline-link">Browse All Generalist Practice Scenarios</Link>
     <ul className="learning-card-grid dashboard-focus-grid" role="list">
       {lastPracticed && practiceCard(lastPracticed.competency, lastPracticed.submissionCount)}
@@ -153,27 +175,33 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <div className="pointer-events-none absolute -inset-x-2 -top-4 -z-10 h-[min(24rem,100vw)]" aria-hidden="true">
       <BrandBackdrop showDots={false} />
     </div>
-    <header className="dashboard-header">
+    <header className="dashboard-header relative isolate overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-12 -right-12 -z-10 size-56 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/20" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-45 [background-image:radial-gradient(rgb(99_102_241/0.28)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_right,black_25%,transparent_75%)] dark:opacity-30" />
       <p className="eyebrow"><DemoBadge /> · Practice and Exam Scenarios</p>
       <IconHeading id="landing-heading" icon="dashboard">Your Candidate Dashboard</IconHeading>
-      <p className="page-intro">Welcome, <SyntheticText disclosedAbove>{user.name}</SyntheticText>.</p>
+      <p className="page-intro">Welcome back, <SyntheticText disclosedAbove>{user.name}</SyntheticText>. Your next step is <SyntheticText disclosedAbove rebrand>{nextActivity}</SyntheticText>.</p>
     </header>
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
-
-    <WorkflowBanner />
 
     <section className="dashboard-next" aria-labelledby="dashboard-next-heading">
       <h2 id="dashboard-next-heading">What’s Next</h2>
       <ol className="dashboard-journey" aria-label="Your Generalist journey" role="list">
-        {journey.map((stage, index) => <li key={stage} aria-current={next.stage === stage ? "step" : undefined}>
-          <span><span aria-hidden="true">{index + 1}. </span>{stage}</span>
-          {next.stage === stage && <strong>You Are Here</strong>}
-        </li>)}
+        {journey.map((stage, index) => {
+          const current = next.stage === stage;
+          const state = current ? "current" : completedStages[stage] ? "done" : "locked";
+          return <li key={stage} data-state={state} aria-current={current ? "step" : undefined}>
+            <span><span aria-hidden="true">{index + 1}. </span>{stage}{stage === "Qualify" && " · 85%+ Score"}</span>
+            {state === "done" && <span><span aria-hidden="true"> ✓</span><span className="sr-only"> Complete</span></span>}
+            {current && <strong>You Are Here</strong>}
+          </li>;
+        })}
       </ol>
-      <p>{next.description}</p>
+      <p className="mb-3 text-sm text-(--muted)">Credentials are issued after owner review confirms a passing score.</p>
       {"continuation" in next
         ? <LevelContinuationAction continuation={next.continuation} />
-        : <Link href={next.href} className="primary-button button-link">{next.label}</Link>}
+        : <Link href={next.href} className="primary-button button-link" aria-describedby="dashboard-next-destination">{next.label}<span aria-hidden="true"> →</span></Link>}
+      <p id="dashboard-next-destination" className="mt-2 text-sm text-(--muted)"><SyntheticText disclosedAbove rebrand>{destinationHint}</SyntheticText></p>
     </section>
     <WorkflowLabNotice {...workflowLab} placement="dashboard" />
 
