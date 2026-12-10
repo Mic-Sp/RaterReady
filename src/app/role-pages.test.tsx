@@ -59,14 +59,18 @@ describe("protected role-routing shell", () => {
     mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
     const landing = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
     for (const text of [
-      "Learn to Evaluate AI Responses", "practical skills for remote AI evaluation work", "Justice-Impacted &amp; Nontraditional Talent",
-      "Learn, Practice, and Show What You Know", "Ready to Prove Your AI Evaluation Skills?", "Pilot &amp; Transparency",
-      "Early access is open to sign-ups", "independent human review", "third-party endorsement",
+      "100% Free Forever", "Learn to Evaluate AI Responses", "Built for justice-impacted and nontraditional talent",
+      "No Resume Required · No Fees · Earn a Pilot Credential", "✕ Math Error", "✓ Verified &amp; Accurate",
+      "9 a.m. to 1 p.m. is 4 hours, so Response B is correct.", "Factual Accuracy · Rubric-First Grading",
+      "Learn, Practice, and Show What You Know", "Reinforcement Learning from Human Feedback (RLHF)",
+      "Pass the timed Generalist Qualification Exam to earn a pilot credential after human review.",
+      "Ready to Start Building Your AI Evaluation Skills?", "Pilot &amp; Transparency",
+      "Early access is open to sign-ups", "third-party endorsement",
       "Generalist skill areas are specific to RaterReady", "A pilot credential does not guarantee employment",
     ]) {
       expect(landing).toContain(text);
     }
-    expect(landing.match(/href="\/register">Create a Free Learner Account<\/a>/g)).toHaveLength(2);
+    expect(landing.match(/href="\/register">Create a Free Learner Account</g)).toHaveLength(2);
     expect(landing).toContain('href="/login">Sign In</a>');
     expect(landing.match(/data-synthetic-badge="true">DEMO - SYNTHETIC<\/span>/g)).toHaveLength(2);
     expect(renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({ error: "private account details" }) })) ).not.toContain("private account details");

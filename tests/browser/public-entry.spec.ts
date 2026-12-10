@@ -20,7 +20,7 @@ test("public landing explains the mission and gives keyboard access to registrat
   await expect(register).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("banner").getByText("Closed Alpha", { exact: true })).toBeVisible();
   await expect(page.locator(".site-header > aside")).toHaveCount(0);
-  await expect(page.getByRole("main")).toContainText("Justice-Impacted & Nontraditional Talent");
+  await expect(page.getByRole("main")).toContainText("Built for justice-impacted and nontraditional talent.");
   await expect(page.getByRole("main").getByText("DEMO - SYNTHETIC", { exact: true })).toHaveCount(2);
   const header = page.getByRole("banner");
   await expect(header).toHaveAttribute("data-sticky", "true");
