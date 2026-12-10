@@ -1,5 +1,4 @@
 import { skillLabel } from "../../lib/skill-labels";
-import { examFormLabels } from "../../lib/capstone-results";
 import { PracticeReadiness } from "./practice-readiness";
 import { RetakePractice } from "./retake-practice";
 import { IconHeading } from "../components/icon-badge";
@@ -23,12 +22,12 @@ const eligibility = {
   READY: { title: "You're Eligible to Start" },
   ACTIVE: { title: "Your Exam Is in Progress" },
   MISSING_PRACTICE: { title: "Complete the Required Practice", detail: "Submit your practice and resolve any feedback marked “Needs revision” for it to count." },
-  REMEDIATION: { title: "Practice Once More to Unlock Form B" },
-  RETAKE_COMPLETE: { title: "You’ve Used Your Form B Retake", detail: "You can keep practicing all six areas." },
+  REMEDIATION: { title: "Practice Once More to Unlock Your Retake" },
+  RETAKE_COMPLETE: { title: "You’ve Used Your Retake", detail: "You can keep practicing all six areas." },
   COOLDOWN: { title: "Your Next Attempt Opens Soon" },
   AWAITING_REVIEW: { title: "Your Exam Is Being Reviewed", detail: "You can see your result here after human review." },
   ALREADY_PASSED: { title: "You've Passed the Exam" },
-  CAPACITY: { title: "You've Used All the Available Exam Forms", detail: "Check back when new scenarios are available." },
+  CAPACITY: { title: "The Exam Is Temporarily Unavailable", detail: "Please check back later." },
   UNAVAILABLE: { title: "The Exam Is Temporarily Unavailable", detail: "Please check back later." },
   EMAIL_UNVERIFIED: { title: "Verify Your Email to Start" },
 } satisfies Record<CapstoneReadiness["kind"], { title: string; detail?: string }>;
@@ -64,8 +63,8 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
         <div><dt>Factual verification</dt><dd>{blueprint.scoringPolicy.verification} points</dd></div>
         <div><dt>Written justifications</dt><dd>{blueprint.scoringPolicy.written} points</dd></div>
       </dl>}
-      <p><strong>Wait time between attempts</strong> · Form B is available once after a reviewed Form A score below 85%.</p>
-      <p>Complete one Generalist practice submission after your Form A review and allow {blueprint.retakeCooldownHours} hours from finalization. You can practice during the wait. A submission marked “Needs revision” counts once you revise it and submit successfully.</p>
+      <p><strong>Wait Time Between Attempts</strong> · One retake is available after a reviewed first attempt score below {blueprint.scoringPolicy.passingThreshold}%.</p>
+      <p>Complete one Generalist practice submission after your first attempt is reviewed and allow {blueprint.retakeCooldownHours} hours from finalization. You can practice during the wait. A submission marked “Needs revision” counts once you revise it and submit successfully.</p>
     </>}
     <h2>Practice by Area</h2>
     <p>Lessons, the diagnostic, Workflow Skills Lab and Technical Preview don’t count toward exam practice coverage.</p>
@@ -78,7 +77,6 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
     <h2>Exam Setup</h2>
     <dl className="timing-grid">
       <div><dt>Last checked</dt><dd><time dateTime={view.serverNow}>{timestamp(view.serverNow)}</time></dd></div>
-      <div><dt>Unused scenario sets for {examFormLabels[view.form]}</dt><dd>{view.remainingForms}</dd></div>
       {blueprint && <>
         <div><dt>Independent-Work Policy version</dt><dd>{blueprint.independentWorkPolicyVersion}</dd></div>
         <div><dt>Timing multiplier</dt><dd>{attempt?.appliedTimeMultiplier ?? view.timeMultiplier}×</dd></div>
@@ -109,7 +107,6 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
       <p className="eyebrow"><DemoBadge /></p>
       <IconHeading id="capstone-heading" icon="exam">Generalist Qualification Exam</IconHeading>
       <p className="track-subtitle">{trackSubtitles.exam}</p>
-      <p><strong>{examFormLabels[view.form]}</strong></p>
     </header>
     {blueprint && <div className="exam-overview">
       <p>{duration(blueprint.baseDurationSeconds)} · {blueprint.questionCount} scenarios ({blueprint.writtenPromptCount} with short written answers) · Pass at {blueprint.scoringPolicy.passingThreshold}%.</p>
@@ -140,13 +137,13 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
             {view.kind === "COOLDOWN" && view.lastExpiredAt && <p>Your previous timer ended at <time dateTime={view.lastExpiredAt}>{timestamp(view.lastExpiredAt)}</time>.</p>}
             <RetakePractice remediation={view.remediation} />
             {view.latestFinalized && <div>
-              <p>{examFormLabels[view.latestFinalized.form]} finalized score · {view.latestFinalized.finalScore.toFixed(2)} / 100.</p>
+              <p>Latest finalized score · {view.latestFinalized.finalScore.toFixed(2)} / 100.</p>
               <p>Judgment, rubric ratings and verification · {view.latestFinalized.deterministicScore.toFixed(2)} / 95.
                 Written justifications · {view.latestFinalized.writtenScore.toFixed(2)} / 5.</p>
               <Link className="inline-link" href={`/capstone/${view.latestFinalized.attemptId}`}>View Score and Competency Feedback</Link>
             </div>}
-            {view.earlierFormA && <p>Earlier Form A score · {view.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
-              <Link className="inline-link" href={`/capstone/${view.earlierFormA.attemptId}`}>View Form A Feedback</Link></p>}
+            {view.earlierFormA && <p>First attempt score · {view.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
+              <Link className="inline-link" href={`/capstone/${view.earlierFormA.attemptId}`}>View First Attempt Feedback</Link></p>}
           </div>
         </li>
       </CapstoneStartForm>

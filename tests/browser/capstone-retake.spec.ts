@@ -38,12 +38,12 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
 
     await signInCapstone(page, "demo-marcus");
     const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
-    await expect(dashboard).toContainText("Form B (Retake)");
-    await expect(dashboard).toContainText("Form A · Latest score: 84.00 / 100");
+    await expect(dashboard).toContainText("Latest score: 84.00 / 100");
+    await expect(dashboard).not.toContainText(/\bForm\s+[AB]\b|unused scenario sets/i);
     await expectSyntheticLayoutInThemes(page, dashboard);
     await page.getByRole("link", { name: "View Exam Readiness", exact: true }).press("Enter");
     const start = page.getByRole("button", { name: "Start Qualification Exam", exact: true });
-    await expect(page.getByRole("heading", { name: "Practice Once More to Unlock Form B" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Practice Once More to Unlock Your Retake" })).toBeVisible();
     await expect(start).toBeDisabled();
 
     await page.goto(`/practice/${practice.id}`);
@@ -63,7 +63,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await expect(start).toBeEnabled();
     await start.press("Enter");
     await page.getByRole("button", { name: "Resume Active Attempt", exact: true }).press("Enter");
-    await expect(page.getByText("Form B (Retake)", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/\bForm\s+[AB]\b|unused scenario sets/i);
     await expect(page.getByRole("timer")).toBeVisible();
     await expect(page.getByText(/Coaching Disabled/)).toBeVisible();
     await expectNoFixtureSlugs(page);

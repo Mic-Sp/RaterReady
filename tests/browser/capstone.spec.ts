@@ -34,15 +34,14 @@ test("readiness shows the start checklist and keeps policy and exam details acce
     await expect(page.getByRole("checkbox", { name: /I have read and will follow the Independent-Work Policy/ })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Start Qualification Exam", exact: true })).toBeDisabled();
     await expect(page.getByRole("heading", { name: "What Happens After You Submit" })).toBeVisible();
-    const forms = page.getByText("Unused scenario sets for Form A", { exact: true });
-    await expect(forms).toBeHidden();
     const examDetails = page.locator("summary", { hasText: "Exam Details" });
     await examDetails.focus();
     await page.keyboard.press("Enter");
-    await expect(forms).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Exam Setup", exact: true })).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/\bForm\s+[AB]\b|unused scenario sets/i);
     await expectNoFixtureSlugs(page);
     await expect(page.getByText("Passing threshold: 85%", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Complete one Generalist practice submission after your Form A review/)).toBeVisible();
+    await expect(page.getByText(/Complete one Generalist practice submission after your first attempt is reviewed/)).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveCount(0);
     const policy = page.locator("summary", { hasText: "Read the Independent-Work Policy" });
     await policy.click();
@@ -63,7 +62,7 @@ test("readiness shows the start checklist and keeps policy and exam details acce
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
 });
 
-test("Intermediate diagnostic placement opens Form A with six accepted scenarios", async ({ page }) => {
+test("Intermediate diagnostic placement opens the first attempt with six accepted scenarios", async ({ page }) => {
   test.setTimeout(90_000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   let id: string | undefined;
@@ -83,7 +82,7 @@ test("Intermediate diagnostic placement opens Form A with six accepted scenarios
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
     await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
-    await expect(dashboard).toContainText("6 of 12 required completions for Form A");
+    await expect(dashboard).toContainText("6 of 12 required practice completions");
     await page.goto("/diagnostic");
     await page.getByRole("button", { name: "Start Optional Skills Check" }).click();
     for (const [index, choice] of [2, 1, 3, 0].entries()) {
@@ -93,7 +92,7 @@ test("Intermediate diagnostic placement opens Form A with six accepted scenarios
     await expect(page.getByRole("region", { name: "Suggested Starting Level" })).toContainText("Intermediate");
     await page.goto("/dashboard");
     await expect(dashboard).toContainText("Diagnostic placement: Intermediate.");
-    await expect(dashboard).toContainText("6 of 6 required completions for Form A");
+    await expect(dashboard).toContainText("6 of 6 required practice completions");
     await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await dashboard.getByRole("link", { name: "View Exam Readiness" }).press("Enter");
     await expect(page.getByRole("heading", { name: "You're Eligible to Start" })).toBeVisible();

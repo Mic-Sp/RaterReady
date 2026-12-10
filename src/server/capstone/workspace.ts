@@ -1,5 +1,5 @@
 import "server-only";
-import { Prisma, type ExamForm, type PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { integrityReport } from "../domain/capstone-integrity";
 import { saveIntegrityCheckpoint } from "./integrity";
@@ -39,7 +39,7 @@ const publicRubricSchema = z.object({
 });
 const evidenceSchema = z.object({ sources: z.array(z.object({ id: z.string(), text: z.string() })) });
 
-export type CapstoneSnapshot = { form: ExamForm; id: string; status: string; revision: number; serverNow: string; startedAt: string; expiresAt: string;
+export type CapstoneSnapshot = { id: string; status: string; revision: number; serverNow: string; startedAt: string; expiresAt: string;
   savedAt: string | null; submittedAt: string | null; deterministicScore: number | null; blueprintVersion: number; scoringPolicyVersion: number;
   result?: FinalizedCapstoneResult | null;
   writtenGrading?: "QUEUED" | "EVALUATING" | "AWAITING_OWNER_REVIEW" | "NOT_STARTED" };
@@ -50,19 +50,19 @@ export type CapstoneMutationResult = { ok: boolean; code: CapstoneMutationCode; 
 /** Unknown/other-owned/unpinned attempts share one unavailable behavior and cannot disclose scenario content. */
 export class CapstoneWorkspaceError extends Error { constructor() { super("This capstone attempt is unavailable."); this.name = "CapstoneWorkspaceError"; } }
 
-/** Freeze-state metadata only; no answer details or criterion-level correctness leave the scoring boundary. */
+/** Project freeze-state metadata while keeping the form identifier and scoring details server-side. */
 function snapshot(a: Meta, now: Date): CapstoneSnapshot {
   const effective = effectiveResult(a);
   // Candidate projection deliberately selects statuses only, never votes, rationales, routing reasons or raw receipts.
   const jobs = a.responses.flatMap((r) => r.gradingJobs);
   const writtenGrading = jobs.some((j) => j.status === "RUNNING") ? "EVALUATING" : jobs.some((j) => j.status === "QUEUED") ? "QUEUED"
     : jobs.length === 6 || a.reviewCase ? "AWAITING_OWNER_REVIEW" : "NOT_STARTED";
-  return { form: a.capstoneBlueprint!.form, id: a.id, status: a.status, revision: a.revision, serverNow: now.toISOString(), startedAt: a.startedAt.toISOString(), expiresAt: a.expiresAt!.toISOString(),
+  return { id: a.id, status: a.status, revision: a.revision, serverNow: now.toISOString(), startedAt: a.startedAt.toISOString(), expiresAt: a.expiresAt!.toISOString(),
     savedAt: a.revision > 0 && a.responses.length ? new Date(Math.max(...a.responses.map((r) => r.savedAt.getTime()))).toISOString() : null,
     submittedAt: a.submittedAt?.toISOString() ?? null, deterministicScore: a.status === "FINALIZED" ? effective.deterministicScore : a.deterministicScore?.toNumber() ?? null,
     // Only a finalized summary leaves the server: no question/key, judge vote or review rationale is selected for results.
     result: a.status === "FINALIZED" && a.finalizedAt && a.deterministicScore !== null && a.writtenScore !== null && a.finalScore !== null && a.passed !== null
-      ? { form: a.capstoneBlueprint!.form, attemptId: a.id, deterministicScore: effective.deterministicScore!, writtenScore: effective.writtenScore!, finalScore: effective.finalScore!,
+      ? { attemptId: a.id, deterministicScore: effective.deterministicScore!, writtenScore: effective.writtenScore!, finalScore: effective.finalScore!,
         passed: effective.passed, finalizedAt: a.finalizedAt.toISOString(), credential: a.credential ? credentialPrivateView(a.credential) : null,
         originalFinalScore: effective.adjusted ? a.finalScore.toNumber() : null, appeals: a.appeals.map(appealView),
         retakeAvailableAfter: effective.passed || a.capstoneBlueprint!.form === "B" ? null : new Date(a.finalizedAt.getTime() + a.capstoneBlueprint!.retakeCooldownHours * 3600000).toISOString() } : null,

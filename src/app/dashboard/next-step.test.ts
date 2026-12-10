@@ -30,9 +30,13 @@ describe("dashboard next action", () => {
     });
   });
 
-  it("prioritizes post-review practice and the unlocked Form B over unfinished lessons", () => {
-    expect(getDashboardNextStep({ ...beginner, exam: "REMEDIATION", retake: true })).toMatchObject({ stage: "Practice", href: "/practice" });
-    expect(getDashboardNextStep({ ...beginner, exam: "READY", retake: true })).toMatchObject({ stage: "Qualify", href: "/capstone" });
+  it("prioritizes post-review practice and the unlocked retake over unfinished lessons", () => {
+    expect(getDashboardNextStep({ ...beginner, exam: "REMEDIATION", retake: true })).toMatchObject({
+      stage: "Practice", label: "Practice for Your Retake", href: "/practice",
+    });
+    expect(getDashboardNextStep({ ...beginner, exam: "READY", retake: true })).toMatchObject({
+      stage: "Qualify", label: "View Retake Readiness", href: "/capstone",
+    });
   });
 
   it("uses actual exam and credential access states before suggesting earlier activities", () => {

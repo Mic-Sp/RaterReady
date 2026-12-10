@@ -5,7 +5,7 @@ import type { CapstoneReadiness } from "../../server/capstone/service";
 export function RetakePractice({ remediation }: Pick<CapstoneReadiness, "remediation">) {
   if (!remediation) return null;
   if (remediation === "COMPLETE") return <p>Post-review practice complete.</p>;
-  return <p>Submit one Generalist practice scenario after your Form A review. You can repeat a familiar scenario.
+  return <p>Submit one Generalist practice scenario after your first attempt is reviewed. You can repeat a familiar scenario.
     If you receive “Needs revision,” revise it and submit again.{" "}
     <Link href="/practice" className="inline-link">Open Generalist Practice</Link></p>;
 }

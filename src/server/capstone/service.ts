@@ -42,7 +42,7 @@ export type CapstoneReadiness = {
   attempt: { id: string; status: string; startedAt: string; expiresAt: string; acknowledgedAt: string; appliedTimeMultiplier: number;
     remainingSeconds: number; blueprintVersion: number; scoringPolicyVersion: number } | null;
   lastExpiredAt: string | null;
-  latestFinalized?: FinalizedCapstoneResult | null;
+  latestFinalized?: (FinalizedCapstoneResult & { form: ExamForm }) | null;
   earlierFormA: Pick<FinalizedCapstoneResult, "attemptId" | "finalScore"> | null;
 };
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "../../lib/prisma";
-import { examFormLabels, examReadinessLabels } from "../../lib/capstone-results";
+import { examReadinessLabels } from "../../lib/capstone-results";
 import { optionalPageIdentity } from "../../server/auth/page-access";
 import { googleCredentials } from "../../server/auth/google";
 import { getCapstoneReadiness } from "../../server/capstone/service";
@@ -76,7 +76,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {credential.isDemo && <DemoBadge />} <Link className="inline-link" href={`/capstone/${credential.attemptId}`}>Generalist Qualification Exam credential</Link>
           {" · "}{credentialLabels[credential.status]} · Issued <time dateTime={credential.issuedAt}>{dateFormat.format(new Date(credential.issuedAt))}</time>
         </li>)}
-      </ul> : <p>Exam status · {examFormLabels[readiness.form]} · <strong>{examReadinessLabels[readiness.kind]}</strong></p>}
+      </ul> : <p>Exam status · <strong>{examReadinessLabels[readiness.kind]}</strong></p>}
       <Link className="inline-link" href="/capstone">View Exam Readiness</Link>
     </section>}
     {editable && <section className="account-settings-card account-danger-zone" aria-labelledby="account-danger-heading">

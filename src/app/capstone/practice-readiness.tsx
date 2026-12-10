@@ -1,6 +1,6 @@
 import type { CapstoneReadiness } from "../../server/capstone/service";
 
-/** Explain the saved placement and Form A requirement alongside overall catalog participation. */
+/** Explain the saved placement and first-attempt practice requirement alongside catalog participation. */
 export function PracticeReadiness({ view }: { view: Pick<CapstoneReadiness, "form" | "practice"> }) {
   const { practice } = view;
   return <>
@@ -9,7 +9,7 @@ export function PracticeReadiness({ view }: { view: Pick<CapstoneReadiness, "for
       <p>{practice.accelerated
         ? `Diagnostic placement: ${practice.placement === "ADVANCED" ? "Advanced" : "Intermediate"}. Complete one Intermediate or Advanced scenario for each skill.`
         : "Complete one Foundations and one Intermediate scenario for each skill."}</p>
-      <p>{practice.completed} of {practice.required} required completions for Form A
+      <p>{practice.completed} of {practice.required} required practice completions
         {practice.accelerated ? "." : ` (${practice.required} of ${practice.total} catalog scenarios required).`}</p>
     </>}
   </>;

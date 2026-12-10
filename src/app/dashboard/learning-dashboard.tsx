@@ -1,6 +1,6 @@
 import { headingTitle } from "../../lib/heading-title";
 import { skillLabel } from "../../lib/skill-labels";
-import { examFormLabels, examReadinessLabels } from "../../lib/capstone-results";
+import { examReadinessLabels } from "../../lib/capstone-results";
 import { RetakePractice } from "../capstone/retake-practice";
 import { LevelContinuationAction } from "../components/level-continuation";
 import type { LevelContinuation } from "../../lib/learning-progression";
@@ -152,11 +152,11 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
       <section className="learning-section readiness-card dashboard-action-card" aria-labelledby="readiness-heading">
         <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam Readiness</IconHeading>
         <p className="track-subtitle">{trackSubtitles.exam}</p>
-        <p>{readiness && <>{examFormLabels[readiness.form]} · </>}<strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examReadinessLabels[readiness.kind] : "Not yet assessed"}</strong></p>
+        <p><strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam access is open" : readiness ? examReadinessLabels[readiness.kind] : "Not yet assessed"}</strong></p>
         {readiness?.practice && <PracticeReadiness view={readiness} />}
-        {readiness?.latestFinalized && <p>{examFormLabels[readiness.latestFinalized.form]} · Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View Score and Feedback</Link></p>}
-        {readiness?.earlierFormA && <p>Earlier Form A score · {readiness.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
-          <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View Form A Feedback</Link></p>}
+        {readiness?.latestFinalized && <p>Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View Score and Feedback</Link></p>}
+        {readiness?.earlierFormA && <p>First attempt score · {readiness.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
+          <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View First Attempt Feedback</Link></p>}
         <RetakePractice remediation={readiness?.remediation ?? null} />
         {readiness?.kind === "COOLDOWN" && readiness.cooldownUntil && <p>Your waiting period ends <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
         <div className="dashboard-card-action"><Link href="/capstone" className="secondary-button button-link">View Exam Readiness</Link></div>

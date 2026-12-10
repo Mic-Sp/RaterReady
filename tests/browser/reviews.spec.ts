@@ -159,8 +159,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await candidate.evaluate(() => { document.documentElement.style.fontSize = ""; }); await candidate.setViewportSize({ width: 1280, height: 900 });
       await candidate.goto("/dashboard");
       const dashboardReadiness = candidate.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
-      await expect(dashboardReadiness).toContainText(passed ? "Form A" : "Form B (Retake)");
-      await expect(dashboardReadiness).toContainText(`Form A · Latest score: ${total.toFixed(2)} / 100 · ${passed ? "Passed" : "Not yet passed"}.`);
+      await expect(dashboardReadiness).not.toContainText(/\bForm\s+[AB]\b|unused scenario sets/i);
+      await expect(dashboardReadiness).toContainText(`Latest score: ${total.toFixed(2)} / 100 · ${passed ? "Passed" : "Not yet passed"}.`);
       await expect(dashboardReadiness.getByRole("link", { name: "View Score and Feedback", exact: true })).toHaveAttribute("href", `/capstone/${fixture.attempt.id}`);
       await accessible(candidate);
       if (passed) {
@@ -273,8 +273,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       if (!passed) {
         const practice = candidate.getByRole("link", { name: "Open Generalist Practice" });
         await expect(practice).toHaveAttribute("href", "/practice");
-        await expect(candidate.getByText("Form B (Retake)", { exact: true })).toBeVisible();
-        await expect(candidate.getByText(/Form A finalized score · 84.00/)).toBeVisible();
+        await expect(candidate.getByRole("main")).not.toContainText(/\bForm\s+[AB]\b|unused scenario sets/i);
+        await expect(candidate.getByText("Latest finalized score · 84.00 / 100.")).toBeVisible();
         await expectSyntheticLayoutInThemes(candidate, practice);
         await practice.focus();
         await candidate.keyboard.press("Enter");

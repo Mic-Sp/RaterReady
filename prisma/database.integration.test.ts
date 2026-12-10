@@ -2077,9 +2077,10 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       const [started, duplicate] = await Promise.all([startCapstoneAttempt(prisma, id, input), startCapstoneAttempt(prisma, id, input)]);
       const attemptId = started.attempt!.id;
       expect(duplicate.attempt?.id).toBe(attemptId);
+      expect(started.form).toBe("B");
       expect(started.attempt?.expiresAt).toBe(new Date(now.getTime() + 3600000).toISOString());
       const workspace = await loadCapstoneWorkspace(prisma, id, attemptId);
-      expect(workspace.snapshot.form).toBe("B");
+      expect(workspace.snapshot).not.toHaveProperty("form");
       expect(workspace.slots).toHaveLength(6);
       for (const field of ["answerKeyJson", "allowedAlternativesJson", "expertExplanation"]) expect(JSON.stringify(workspace)).not.toContain(field);
       const responses = await completedCapstoneResponses(attemptId);
@@ -2099,6 +2100,10 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       if (passRetake) expect(result.finalScore).toBe(100);
       const terminal = passRetake ? "ALREADY_PASSED" : "RETAKE_COMPLETE";
       expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: terminal, earlierFormA: { attemptId: formA, finalScore: 84 }, latestFinalized: { form: "B", retakeAvailableAfter: null } });
+      const candidateSnapshot = await getCapstoneSnapshot(prisma, id, attemptId);
+      expect(candidateSnapshot).not.toHaveProperty("form");
+      expect(candidateSnapshot.result).toMatchObject({ passed: passRetake, retakeAvailableAfter: null });
+      expect(candidateSnapshot.result).not.toHaveProperty("form");
       await expect(startCapstoneAttempt(prisma, id, input)).rejects.toMatchObject({ reason: terminal });
       expect(await prisma.credential.count({ where: { attemptId, status: "ACTIVE", publicShareEnabled: false } })).toBe(passRetake ? 1 : 0);
       if (passRetake) {

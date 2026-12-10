@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generalistCompetencyOrder } from "../../lib/generalist-competencies";
+import { LearningDashboard } from "../dashboard/learning-dashboard";
 import CapstoneReadinessPage from "./page";
 import type { CapstoneReadiness } from "../../server/capstone/service";
 
@@ -14,6 +15,10 @@ vi.mock("../../server/capstone/service", () => ({ getCapstoneReadiness: mocks.re
 vi.mock("./actions", () => ({ resumeCapstoneAction: vi.fn(), startCapstoneAction: mocks.start }));
 vi.mock("./server-status-refresh", () => ({ ServerStatusRefresh: () => null }));
 vi.mock("../components/account-link-forms", () => ({ VerificationRequestForm: () => <button>Send / Resend Verification Link</button> }));
+vi.mock("../credentials/actions", () => ({ updateCredentialSharingAction: vi.fn() }));
+vi.mock("../learning/actions", () => ({ advanceLearningLevel: vi.fn(), beginSkillsCheck: vi.fn(), chooseLevel: vi.fn() }));
+
+const internalExamLabels = /\bForm\s+[AB]\b|unused scenario sets|remainingForms/i;
 
 const base: CapstoneReadiness = {
   form: "A", remediation: null, earlierFormA: null, kind: "MISSING_PRACTICE", serverNow: "2026-11-20T12:00:00.000Z", timeMultiplier: 1.5, grantedSeconds: 5400,
@@ -30,6 +35,10 @@ const ready: CapstoneReadiness = {
   ...base, kind: "READY", practice: { ...base.practice, practiced: 12, completed: 12, missing: [] },
   practiceSubmissionCounts: { G1: 2, G2: 1, G3: 2, G4: 2, G5: 1, G6: 2 },
 };
+const firstResult = {
+  form: "A", passed: false, finalScore: 84, deterministicScore: 79, writtenScore: 5, attemptId: "reviewed",
+  finalizedAt: base.serverNow, retakeAvailableAfter: "2026-11-22T12:00:00.000Z",
+} as const;
 
 async function renderEntry(notice?: string) {
   return render(await CapstoneReadinessPage({ searchParams: Promise.resolve({ notice }) }));
@@ -68,7 +77,7 @@ describe("Generalist Qualification Exam Readiness page", () => {
     const readiness = within(screen.getByRole("region", { name: "Before You Start" }));
     expect(container.querySelectorAll(".exam-checklist > li")).toHaveLength(3);
     expect(readiness.getByText("0 of 18 scenarios practiced")).toBeDefined();
-    expect(readiness.getByText(/0 of 12 required/)).toBeDefined();
+    expect(readiness.getByText("0 of 12 required practice completions (12 of 18 catalog scenarios required).")).toBeDefined();
     expect(readiness.getByRole("link", { name: "Practice Skill 1" }).getAttribute("href")).toBe("/practice?competency=G1&level=FOUNDATIONS");
     expect(readiness.getByRole("heading", { name: "Complete the Required Practice" })).toBeDefined();
     expect((readiness.getByRole("button", { name: "Start Qualification Exam" }) as HTMLButtonElement).disabled).toBe(true);
@@ -79,18 +88,21 @@ describe("Generalist Qualification Exam Readiness page", () => {
     expect(summary.closest("details")?.open).toBe(false);
     await userEvent.setup().click(summary);
     expect(summary.closest("details")?.open).toBe(true);
-    for (const text of ["Passing threshold: 85%", "Unused scenario sets for Form A", "1.5×", "independent-work-v1", "40 points", "30 points", "25 points", "5 points"]) {
+    for (const text of ["Passing threshold: 85%", "1.5×", "independent-work-v1", "40 points", "30 points", "25 points", "5 points"]) {
       expect(screen.getByText(text, { exact: true })).toBeDefined();
     }
-    expect(screen.getByText(/Complete one Generalist practice submission after your Form A review/)).toBeDefined();
+    expect(screen.getByText(/One retake is available after a reviewed first attempt score below 85%/)).toBeDefined();
+    expect(screen.getByText(/Complete one Generalist practice submission after your first attempt is reviewed and allow 48 hours from finalization/)).toBeDefined();
+    expect(container.innerHTML).not.toMatch(internalExamLabels);
   });
 
-  it("shows the reviewed Form A score and a keyboard-accessible practice path before Form B", async () => {
+  it("shows the latest finalized score and a keyboard-accessible practice path before a retake", async () => {
     mocks.readiness.mockResolvedValue({ ...ready, form: "B", kind: "REMEDIATION", remediation: "NEEDED",
-      latestFinalized: { form: "A", finalScore: 84, deterministicScore: 79, writtenScore: 5, attemptId: "reviewed" } });
-    await renderEntry();
-    expect(screen.getByText("Form B (Retake)", { exact: true })).toBeDefined();
-    expect(screen.getByText(/Form A finalized score · 84.00/)).toBeDefined();
+      latestFinalized: firstResult });
+    const { container } = await renderEntry();
+    expect(screen.getByRole("heading", { name: "Practice Once More to Unlock Your Retake" })).toBeDefined();
+    expect(screen.getByText("Latest finalized score · 84.00 / 100.")).toBeDefined();
+    expect(container.innerHTML).not.toMatch(internalExamLabels);
     expect(screen.getByRole("link", { name: "View Score and Competency Feedback" }).getAttribute("href")).toBe("/capstone/reviewed");
     expect(screen.getByRole("link", { name: "Open Generalist Practice" }).getAttribute("href")).toBe("/practice");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Start Qualification Exam" }).disabled).toBe(true);
@@ -126,4 +138,35 @@ describe("Generalist Qualification Exam Readiness page", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Start Qualification Exam" }).disabled).toBe(true);
     expect(mocks.start).not.toHaveBeenCalled();
   });
+});
+
+it("shows candidate dashboard readiness and both result links without form names or pool counts", () => {
+  const userId = "dashboard-learner";
+  const now = new Date(base.serverNow);
+  function dashboard(readiness: CapstoneReadiness) {
+    return <LearningDashboard
+      user={{ id: userId, name: "Demo Learner", accountCode: "demo-learner", role: "CANDIDATE",
+        sessionVersion: 0, isSyntheticFixture: true, emailVerifiedAt: null, demoLabel: "DEMO - SYNTHETIC" }}
+      profile={{
+        userId, selectedLevel: "FOUNDATIONS", track: "GENERALIST", diagnosticStatus: "NOT_STARTED",
+        onboardingCompletedAt: now, startedIntermediateFromDiagnostic: false, workflowLabRecommended: false,
+        workflowLabProgress: "NOT_STARTED", firstLessonOpenedAt: null, lastActiveAt: null, timeMultiplier: 1,
+        createdAt: now, updatedAt: now, moduleProgress: [], practiceProgress: [], diagnostic: null, curriculum: [],
+      }}
+      readiness={readiness} continuation={{ kind: "unavailable", level: "FOUNDATIONS" }} activeDraft={null}
+    />;
+  }
+  const { container, rerender } = render(dashboard({ ...base, kind: "EMAIL_UNVERIFIED" }));
+  expect(screen.getByText("Verify your email before starting the exam")).toBeDefined();
+  expect(screen.getByText("0 of 12 required practice completions (12 of 18 catalog scenarios required).")).toBeDefined();
+  expect(container.innerHTML).not.toMatch(internalExamLabels);
+
+  rerender(dashboard({
+    ...ready, form: "B", kind: "RETAKE_COMPLETE",
+    latestFinalized: { ...firstResult, form: "B", attemptId: "retake", retakeAvailableAfter: null },
+    earlierFormA: { attemptId: firstResult.attemptId, finalScore: firstResult.finalScore },
+  }));
+  expect(screen.getByRole("link", { name: "View Score and Feedback" }).getAttribute("href")).toBe("/capstone/retake");
+  expect(screen.getByRole("link", { name: "View First Attempt Feedback" }).getAttribute("href")).toBe("/capstone/reviewed");
+  expect(container.innerHTML).not.toMatch(internalExamLabels);
 });

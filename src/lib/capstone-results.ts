@@ -10,11 +10,11 @@ export const examReadinessLabels = {
   ACTIVE: "Exam in progress",
   MISSING_PRACTICE: "Practice needed before the exam",
   REMEDIATION: "Post-review practice needed",
-  RETAKE_COMPLETE: "You’ve used your Form B retake",
+  RETAKE_COMPLETE: "You’ve used your retake",
   COOLDOWN: "Waiting period before your next attempt",
   AWAITING_REVIEW: "Your exam is in review",
   ALREADY_PASSED: "Exam passed",
-  CAPACITY: "A new exam form isn’t available yet",
+  CAPACITY: "The exam is temporarily unavailable",
   UNAVAILABLE: "Exam readiness is currently unavailable",
   EMAIL_UNVERIFIED: "Verify your email before starting the exam",
 } satisfies Record<CapstoneReadinessKind, string>;
@@ -29,10 +29,10 @@ export const competencyResultGuidance: Record<Competency, string> = {
   G6: "Connect a clear judgment to specific response evidence and the rubric in your own words.",
 };
 
-/** Safe finalized summary shared by status polls and the dashboard; values originate in persisted server records. */
+/** Learner-safe finalized summary. A null retake time on a nonpassing result means the retake was used. */
 export type FinalizedCapstoneResult = {
-  form: ExamForm; attemptId: string; deterministicScore: number; writtenScore: number; finalScore: number; passed: boolean; finalizedAt: string;
-  retakeAvailableAfter?: string | null;
+  attemptId: string; deterministicScore: number; writtenScore: number; finalScore: number; passed: boolean; finalizedAt: string;
+  retakeAvailableAfter: string | null;
   credential?: CandidateCredential | null;
   originalFinalScore?: number | null;
   appeals?: AppealView[];

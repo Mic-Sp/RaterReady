@@ -32,9 +32,9 @@ export function getDashboardNextStep({ level, nextLesson, continuation, hasReadL
     return { stage: "Qualify", href: "/capstone", ...(examAction ?? passedAction) };
   }
   if (retake) {
-    if (exam === "REMEDIATION") return { stage: "Practice", label: "Practice for Form B", href: "/practice",
-      description: "Complete a Generalist scenario after your Form A review." };
-    return { stage: "Qualify", label: "View Form B Readiness", href: "/capstone",
+    if (exam === "REMEDIATION") return { stage: "Practice", label: "Practice for Your Retake", href: "/practice",
+      description: "Complete a Generalist practice scenario after your first attempt is reviewed." };
+    return { stage: "Qualify", label: "View Retake Readiness", href: "/capstone",
       description: "Check your retake status and finalized exam feedback." };
   }
   if (nextLesson) {
