@@ -19,7 +19,7 @@ describe("accessible sign-in form", () => {
     expect(screen.getByLabelText("Email address or account identifier").hasAttribute("aria-describedby")).toBe(false);
     expect(screen.getByLabelText("Password").hasAttribute("aria-describedby")).toBe(false);
     expect(screen.getByRole("status").getAttribute("aria-live")).toBe("polite");
-    expect(screen.getByRole("button", { name: "Sign in" }).getAttribute("type")).toBe("submit");
+    expect(screen.getByRole("button", { name: "Sign In" }).getAttribute("type")).toBe("submit");
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("link", { name: /sign up|register|create account/i })).toBeNull();
@@ -46,7 +46,7 @@ describe("accessible sign-in form", () => {
     vi.mocked(submitSignIn).mockResolvedValue({ attempt: 1, accountCode: "", error: "Check the fields below and try again.",
       fieldErrors: { accountCode: "Enter your account identifier.", password: "Use 8 to 128 characters." } });
     render(<SignInForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign In" }));
     await screen.findByText("Enter your account identifier.");
     const account = screen.getByLabelText("Email address or account identifier");
     const password = screen.getByLabelText("Password");
@@ -62,12 +62,12 @@ describe("accessible sign-in form", () => {
     render(<SignInForm />);
     await user.type(screen.getByLabelText("Email address or account identifier"), "demo-marcus");
     await user.type(screen.getByLabelText("Password"), "incorrect demo password");
-    screen.getByRole("button", { name: "Sign in" }).focus();
+    screen.getByRole("button", { name: "Sign In" }).focus();
     await user.keyboard("{Enter}");
     await screen.findByText(SIGN_IN_FAILURE);
     expect(document.activeElement).toBe(screen.getByRole("status"));
     expect((screen.getByLabelText("Email address or account identifier") as HTMLInputElement).value).toBe("demo-marcus");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Sign In" }));
     await waitFor(() => expect(submitSignIn).toHaveBeenCalledTimes(2));
     expect(screen.getByRole("status").textContent).toBe(SIGN_IN_FAILURE);
   });
@@ -76,11 +76,11 @@ describe("accessible sign-in form", () => {
     let finish!: (value: { attempt: number; accountCode: string; error: string }) => void;
     vi.mocked(submitSignIn).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     render(<SignInForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    const submit = await screen.findByRole("button", { name: "Signing in…" });
+    await userEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    const submit = await screen.findByRole("button", { name: "Signing In…" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("form").getAttribute("aria-busy")).toBe("true");
     finish({ attempt: 1, accountCode: "", error: SIGN_IN_FAILURE });
-    await screen.findByRole("button", { name: "Sign in" });
+    await screen.findByRole("button", { name: "Sign In" });
   });
 });

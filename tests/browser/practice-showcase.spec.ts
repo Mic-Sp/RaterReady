@@ -20,7 +20,7 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
     await page.goto("/login");
     await page.getByLabel("Email address or account identifier", { exact: true }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
     await page.goto("/practice?level=ALL");
     const showcase = page.getByRole("region", { name: "Verify Non-Consecutive Presidential Terms (Grover Cleveland)", exact: true });

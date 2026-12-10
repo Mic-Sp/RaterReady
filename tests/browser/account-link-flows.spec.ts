@@ -13,7 +13,7 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Email address", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Create learner account", exact: true }).click();
+  await page.getByRole("button", { name: "Create a Free Learner Account", exact: true }).click();
   await expect(page).toHaveURL("/welcome");
   await expect(page.getByLabel("Closed alpha account access")).toContainText("We sent a verification link to your inbox");
   await page.getByRole("button", { name: "Choose Foundations", exact: true }).click();
@@ -25,7 +25,7 @@ async function login(page: Page, account: string, secret: string) {
   await page.goto("/login");
   await page.getByLabel("Email address or account identifier", { exact: true }).fill(account);
   await page.getByLabel("Password", { exact: true }).fill(secret);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
 }
 
 /** One accessibility assertion covers overflow and WCAG checks at each auth surface and zoom setting. */
@@ -40,13 +40,20 @@ test("all five public auth cards balance desktop width and reflow at 320px with 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(path);
     const card = await page.locator(".public-auth-page").boundingBox();
+    const viewportWidth = await page.evaluate(() => document.documentElement.getBoundingClientRect().width);
     expect(card!.width).toBeGreaterThanOrEqual(576);
     expect(card!.width).toBeLessThanOrEqual(704);
-    expect(Math.abs(card!.x + card!.width / 2 - 720)).toBeLessThan(2);
-    await accessible(page);
-    await page.setViewportSize({ width: 320, height: 900 });
-    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-    await accessible(page);
+    expect(Math.abs(card!.x + card!.width / 2 - viewportWidth / 2)).toBeLessThan(2);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+      await accessible(page);
+      await page.setViewportSize({ width: 320, height: 900 });
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      await accessible(page);
+    }
   }
 });
 
@@ -83,10 +90,11 @@ test("public reset is generic, owner-authorized preview recovers a signed-out te
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     const oldCookies = await page.context().cookies();
     await page.getByRole("button", { name: "Sign Out", exact: true }).click();
-    await page.getByRole("link", { name: "Forgot your password?", exact: true }).click();
+    await page.getByRole("link", { name: "Forgot Your Password?", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Return to Sign In", exact: true })).toHaveAttribute("href", "/login");
     for (const target of [email, `unknown-${randomUUID()}@example.invalid`]) {
       await page.getByLabel("Email address", { exact: true }).fill(target);
-      await page.getByRole("button", { name: "Request password reset link", exact: true }).click();
+      await page.getByRole("button", { name: "Request Password Reset Link", exact: true }).click();
       await expect(page.getByRole("status", { name: "Password reset request" })).toHaveText(RESET_REQUEST_RECEIVED);
       await expect(page.getByRole("region", { name: "Closed-Alpha Reset Link Preview" })).toHaveCount(0);
     }

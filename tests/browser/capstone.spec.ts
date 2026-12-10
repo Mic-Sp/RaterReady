@@ -79,7 +79,7 @@ test("Intermediate diagnostic placement opens the first attempt with six accepte
     await page.goto("/login");
     await page.getByLabel("Email address or account identifier").fill(candidate.email!);
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
     await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
     await expect(dashboard).toContainText("6 of 12 required practice completions");

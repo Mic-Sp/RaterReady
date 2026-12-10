@@ -3,10 +3,11 @@ import { startGoogleSignIn } from "./google-action";
 
 /** A native submit button supports keyboard use and progressive enhancement. */
 export function GoogleControl({ connect = false, redirectTo }: { connect?: boolean; redirectTo?: string }) {
-  return <form className="google-sign-in" action={startGoogleSignIn.bind(null, CLOSED_ALPHA_TERMS_VERSION, connect)}>
+  return <form className={connect ? "google-sign-in" : "google-sign-in auth-inset"} action={startGoogleSignIn.bind(null, CLOSED_ALPHA_TERMS_VERSION, connect)}>
     {redirectTo && <input type="hidden" name="redirectTo" value={redirectTo} />}
     <button type="submit" className="google-button">
-      <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 18 18">
+      <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 18 18"
+        className={connect ? undefined : "h-4 w-4 shrink-0"}>
         <path fill="#4285F4" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.258h2.909c1.702-1.567 2.683-3.874 2.683-6.614z"/>
         <path fill="#34A853" d="M9 18c2.43 0 4.468-.806 5.957-2.181l-2.909-2.258c-.806.54-1.837.859-3.048.859-2.344 0-4.328-1.583-5.036-3.71H.957v2.332A9 9 0 0 0 9 18z"/>
         <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A9 9 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
@@ -16,10 +17,11 @@ export function GoogleControl({ connect = false, redirectTo }: { connect?: boole
     </button>
     {!connect && <>
       <label className="google-consent">
-        <input type="checkbox" name="consent" value="accepted" /> I accept the Closed Alpha terms (required for a new account).
+        <input type="checkbox" name="consent" value="accepted" />
+        <span>I accept the Closed Alpha terms (required for a new account).</span>
       </label>
       <details>
-        <summary>Read the Closed Alpha terms</summary>
+        <summary>Read the Closed Alpha Terms</summary>
         <p>Google sign-in stores your Google account identifier and email address.</p>
         {CLOSED_ALPHA_TERMS.map(term => <p key={term}>{term}</p>)}
       </details>

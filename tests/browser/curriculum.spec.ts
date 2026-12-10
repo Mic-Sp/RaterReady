@@ -14,7 +14,7 @@ async function signInCurriculum(page: Page, accountCode: string) {
   await page.goto("/login");
   await page.getByLabel("Email address or account identifier", { exact: true }).fill(accountCode);
   await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await expect(page).toHaveURL("/dashboard");
 }
 
@@ -414,7 +414,7 @@ test("curriculum pages inherit candidate authorization and reject invalid lesson
     await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await page.getByLabel("Email address or account identifier", { exact: true }).fill("admin-michael");
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["admin-michael"]);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL("/admin");
     expect((await page.goto("/learn/G1?level=ADVANCED"))?.status()).toBe(403);
   } finally { await db.$disconnect(); }

@@ -24,7 +24,7 @@ describe("accessible candidate registration", () => {
     expect(container.querySelector<HTMLInputElement>('[name="website"]')!.tabIndex).toBe(-1);
     expect(container.querySelector('[name="website"]')!.closest("[hidden]")).not.toBeNull();
     expect(screen.getByRole("group", { name: "Closed-Alpha Privacy & Non-Endorsement Terms" }).textContent).toContain("government IDs");
-    expect(screen.getByText("Read full terms").closest("details")?.open).toBe(false);
+    expect(screen.getByText("Read Full Terms").closest("details")?.open).toBe(false);
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
@@ -41,7 +41,7 @@ describe("accessible candidate registration", () => {
     await user.clear(password);
     await user.type(password, "Password1!");
     expect(progress.textContent).toBe("5 of 6 requirements met.");
-    const disclosure = screen.getByText("Read full terms");
+    const disclosure = screen.getByText("Read Full Terms");
     await user.click(disclosure);
     expect(disclosure.closest("details")?.open).toBe(true);
     expect(screen.getByText(/contact the project owner for assistance/).textContent).not.toContain("admin session");
@@ -52,7 +52,7 @@ describe("accessible candidate registration", () => {
     render(<RegistrationForm />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Email address"), "invalid-email");
-    await user.click(screen.getByRole("button", { name: "Create learner account" }));
+    await user.click(screen.getByRole("button", { name: "Create a Free Learner Account" }));
     await screen.findByText("Enter a valid email address.");
     expect(document.activeElement).toBe(screen.getByLabelText("Email address"));
     expect(screen.getByLabelText("Email address").getAttribute("aria-describedby")).toContain("registration-email-error");
@@ -68,7 +68,7 @@ describe("accessible candidate registration", () => {
     await user.keyboard("{Enter}");
     expect(screen.getByLabelText("Password").getAttribute("type")).toBe("text");
     expect(submitRegistration).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Create learner account" }));
+    await user.click(screen.getByRole("button", { name: "Create a Free Learner Account" }));
     await screen.findByText("Accept the terms.");
     expect(document.activeElement).toBe(screen.getByRole("checkbox"));
   });
@@ -76,7 +76,7 @@ describe("accessible candidate registration", () => {
   it.each(["Use at least 8 characters.", "Include at least one uppercase letter.", "Include at least one lowercase letter.", "Include at least one number.", "Include at least one symbol (such as ! or @)."])("associates and focuses password feedback: %s", async (message) => {
     vi.mocked(submitRegistration).mockResolvedValue({ status: "invalid", attempt: 1, message: "Check the fields below.", fieldErrors: { password: message } });
     render(<RegistrationForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Create learner account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create a Free Learner Account" }));
     await screen.findByText(message);
     const password = screen.getByLabelText("Password");
     expect(document.activeElement).toBe(password);
@@ -87,10 +87,10 @@ describe("accessible candidate registration", () => {
   it("announces the shared acknowledgment, removes password inputs and links to sign-in", async () => {
     vi.mocked(submitRegistration).mockResolvedValue({ status: "received", attempt: 1, message: REGISTRATION_RECEIVED });
     render(<RegistrationForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Create learner account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create a Free Learner Account" }));
     await screen.findByText(REGISTRATION_RECEIVED);
     expect(document.activeElement).toBe(screen.getByRole("status"));
     expect(screen.queryByLabelText("Password")).toBeNull();
-    expect(screen.getByRole("link", { name: "Continue to sign in" }).getAttribute("href")).toBe("/login");
+    expect(screen.getByRole("link", { name: "Continue to Sign In" }).getAttribute("href")).toBe("/login");
   });
 });

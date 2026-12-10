@@ -357,7 +357,7 @@ test("active exam protects materials and records advisory signals for independen
     await admin.goto("/login");
     await admin.getByLabel("Email address or account identifier").fill("admin-michael");
     await admin.getByLabel("Password", { exact: true }).fill(testPasswords["admin-michael"]);
-    await admin.getByRole("button", { name: "Sign in", exact: true }).click();
+    await admin.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(admin).toHaveURL("/admin");
     await admin.goto(`/admin/reviews/${review.id}`);
     const summary = admin.getByRole("region", { name: "Session Integrity" });

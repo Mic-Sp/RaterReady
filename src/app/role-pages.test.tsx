@@ -84,10 +84,12 @@ describe("protected role-routing shell", () => {
     mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
     const html = renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({ notice: "registration-sign-in" }) }));
     expect(html).toContain('class="inline-link"');
-    expect(html).toContain("New here? Create a free learner account");
+    expect(html).toContain("Your RaterReady Account");
+    expect(html).toContain('href="/forgot-password">Forgot Your Password?</a>');
+    expect(html).toContain("New Here? Create a Free Learner Account");
     expect(html).toContain(REGISTRATION_SIGN_IN_NOTICE);
     expect(html).toContain('role="status"');
-    expect(html.indexOf('aria-label="Sign in to RaterReady"')).toBeLessThan(html.indexOf("New here?"));
+    expect(html.indexOf('aria-label="Sign in to RaterReady"')).toBeLessThan(html.indexOf("New Here?"));
     const unknown = renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({ notice: "private-provider-error" }) }));
     expect(unknown).not.toContain(REGISTRATION_SIGN_IN_NOTICE);
     expect(unknown).not.toContain("private-provider-error");

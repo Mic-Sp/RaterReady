@@ -12,7 +12,7 @@ async function login(page: Page, identifier: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email address or account identifier").fill(identifier);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
 }
 
 async function completeGoogle(page: Page, button: "Connect Google" | "Continue with Google", subject: string) {

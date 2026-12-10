@@ -80,7 +80,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await page.getByRole("link", { name: /Sign back in with the same account/ }).click();
     await page.getByLabel("Email address or account identifier").fill("demo-marcus");
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL(`/capstone/${retake.id}`);
     await expect(reasoning).toHaveValue(localAnswer);
     for (const row of retake.responses) {
@@ -109,7 +109,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await reviewer.goto("/login");
     await reviewer.getByLabel("Email address or account identifier", { exact: true }).fill("admin-michael");
     await reviewer.getByLabel("Password", { exact: true }).fill(testPasswords["admin-michael"]);
-    await reviewer.getByRole("button", { name: "Sign in", exact: true }).press("Enter");
+    await reviewer.getByRole("button", { name: "Sign In", exact: true }).press("Enter");
     await expect(reviewer).toHaveURL("/admin");
     await reviewer.goto("/admin/reviews");
     const review = reviewer.getByRole("link", { name: `Adjudicate ${retake.id}`, exact: true });

@@ -72,7 +72,7 @@
 .site-frame { --header-gutters: 2rem; --header-max-width: 72rem; }
 @media (min-width: 40rem) { .site-frame { --header-gutters: 3rem; } }
 @media (min-width: 64rem) { .site-frame { --header-gutters: 4rem; } }
-.site-frame:has(.public-landing-page) .app-shell {
+.site-frame:has(.public-landing-page, .auth-page-frame) .app-shell {
   --shell-gutters: var(--header-gutters);
   --shell-max-width: var(--header-max-width);
 }
@@ -229,9 +229,14 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.2; letter-spacing: 
 .auth-secondary-links { display: flex; flex-wrap: wrap; gap: 0 1.2rem; align-items: baseline; margin-top: .7rem; color: var(--accent-hover); }
 .registration-sign-in-notice { margin-top: 1.25rem; padding: 1rem; border: 2px solid var(--accent); border-radius: .65rem; background: var(--surface-indigo); }
 .registration-form, .registration-received { margin-top: 1.4rem; }
-.registration-page { overflow-wrap: anywhere; }
-.registration-terms { min-width: 0; margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: .65rem; }
-.registration-terms legend { max-width: 100%; padding-inline: .3rem; font-weight: 700; }
+.auth-inset {
+  min-width: 0;
+  padding: clamp(.75rem, 3vw, 1rem);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--surface-muted);
+}
+.registration-terms { margin-block: 1.5rem; }
 .registration-terms ul { padding-left: 1.25rem; list-style: disc; }
 .registration-terms li + li { margin-top: .45rem; }
 .registration-full-terms { margin-top: .55rem; padding-top: .25rem; border-top: 1px solid var(--line); }
@@ -263,6 +268,14 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.2; letter-spacing: 
 .primary-button { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-xs); }
 .primary-button:hover:not(:disabled) { background: var(--accent-hover); }
 .primary-button:disabled { background: var(--disabled-surface); border-color: var(--disabled-surface); color: var(--on-disabled); }
+.auth-card :is(input, .visibility-button):focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent); }
+.auth-card :is(input:not([aria-invalid="true"]), .visibility-button):focus { border-color: var(--accent); }
+.auth-card .primary-button { box-shadow: var(--shadow-sm); }
+.auth-card .primary-button:hover:not(:disabled) { box-shadow: var(--shadow-md); }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-card :is(input, .visibility-button) { transition: border-color 150ms ease, box-shadow 150ms ease; }
+  .auth-card .primary-button { transition: translate 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+}
 .secondary-button { background: var(--surface); border: 1px solid var(--border); color: var(--accent-hover); }
 .secondary-button:hover { background: var(--surface-indigo); }
 .form-note { margin-top: 1rem; color: var(--muted); font-size: .875rem; text-align: center; }
@@ -1326,6 +1339,12 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .google-consent { display: block; margin-block: .75rem; }
 .google-sign-in p { margin-block: .75rem; }
 .google-sign-in summary { cursor: pointer; }
+.auth-card .google-sign-in { margin-block-start: 0; padding-block-start: clamp(.75rem, 3vw, 1rem); border-block-start-color: var(--line); }
+.auth-card .google-button { border-color: var(--border); background: var(--surface); color: var(--ink); }
+.auth-card .google-button:hover { border-color: var(--accent); background: var(--surface-indigo); }
+.auth-card .google-consent { display: flex; align-items: flex-start; gap: .65rem; }
+.auth-card .google-consent input { flex: none; width: 1.25rem; height: 1.25rem; margin-block-start: .2rem; accent-color: var(--accent); }
+.auth-card .google-sign-in summary { min-height: 2.75rem; padding-block: .5rem; color: var(--accent-hover); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 
 .workflow-banner {
   margin-top: .85rem;

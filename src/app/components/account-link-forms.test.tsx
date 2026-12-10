@@ -26,7 +26,7 @@ describe("accessible domain-free auth link forms", () => {
   it("shows a generic public reset confirmation without a preview link", async () => {
     vi.mocked(requestPasswordReset).mockResolvedValue({ sequence: 1, status: "received", message: RESET_REQUEST_RECEIVED });
     render(<ForgotPasswordForm />);
-    await userEvent.click(screen.getByRole("button", { name: "Request password reset link" }));
+    await userEvent.click(screen.getByRole("button", { name: "Request Password Reset Link" }));
     await screen.findByText(RESET_REQUEST_RECEIVED);
     expect(screen.queryByRole("link")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("status"));

@@ -51,7 +51,7 @@ test("learner feedback survives mail failure, stays off the active exam and reac
     await admin.goto("/login");
     await admin.getByLabel("Email address or account identifier").fill("admin-michael");
     await admin.getByLabel("Password", { exact: true }).fill(testPasswords["admin-michael"]);
-    await admin.getByRole("button", { name: "Sign in", exact: true }).click();
+    await admin.getByRole("button", { name: "Sign In", exact: true }).click();
     await admin.getByRole("link", { name: "Tester Feedback" }).click();
     await admin.getByLabel("Category", { exact: true }).selectOption("UX");
     await admin.getByLabel("Status", { exact: true }).selectOption("OPEN");

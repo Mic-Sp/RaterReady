@@ -18,7 +18,7 @@ function LinkPreview({ preview }: { preview: AccountLinkState["preview"] }) {
     <p><SyntheticBlock>No email was sent. This single-use link is for the selected demonstration account.</SyntheticBlock></p>
     {verification && <p>Preview verification exercises the alpha workflow; it does not prove access to an email inbox.</p>}
     <p>Expires: <time dateTime={preview.expiresAt}>{new Date(preview.expiresAt).toUTCString()}</time>. Keep this link private.</p>
-    <a href={preview.url} rel="noreferrer">{verification ? "Open one-time verification link" : "Open one-time reset link"}</a>
+    <a href={preview.url} rel="noreferrer">{verification ? "Open one-time verification link" : "Open One-Time Reset Link"}</a>
   </section>;
 }
 
@@ -50,7 +50,7 @@ export function ForgotPasswordForm() {
         aria-invalid={Boolean(state.fieldError)} aria-describedby={state.fieldError ? `${id}-error` : undefined} />
       {state.fieldError && <p className="field-error" id={`${id}-error`}>{state.fieldError}</p>}
     </div>
-    <button type="submit" className="primary-button" disabled={pending}>{pending ? "Requesting reset link…" : "Request password reset link"}</button>
+    <button type="submit" className="primary-button motion-safe:enabled:hover:-translate-y-0.5" disabled={pending}>{pending ? "Requesting Reset Link…" : "Request Password Reset Link"}</button>
     <div ref={status} role="status" aria-label="Password reset request" aria-live="polite" aria-atomic="true" tabIndex={-1}>{state.message && <p key={state.sequence}>{state.message}</p>}</div>
     <LinkPreview preview={state.preview} />
   </form>;

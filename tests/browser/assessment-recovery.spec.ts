@@ -44,7 +44,7 @@ test("an expired practice submission survives reload and same-account sign-in", 
     await back.click();
     await page.getByLabel("Email address or account identifier").fill("demo-marcus");
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL(path);
     await expect(written).toHaveValue(prose + " This is the final edit.");
     await expect(page.getByRole("radio", { name: "A and B are tied", exact: true })).toBeChecked();

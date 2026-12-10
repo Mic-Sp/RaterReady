@@ -20,7 +20,7 @@ const test = base.extend<{ learner: { id: string; db: PrismaClient } }>({
       await page.goto("/login");
       await page.getByLabel("Email address or account identifier").fill(accountCode);
       await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
-      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await page.getByRole("button", { name: "Sign In", exact: true }).click();
       await expect(page).toHaveURL("/onboarding");
       await runTest({ id: learner.id, db });
     } finally {

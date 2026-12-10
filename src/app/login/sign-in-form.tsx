@@ -50,7 +50,7 @@ export function SignInForm({ hasError = false, redirectTo }: { hasError?: boolea
         </div>
         {state.fieldErrors?.password && <p id="password-error" className="field-error"><SyntheticText>{state.fieldErrors.password}</SyntheticText></p>}
       </div>
-      <button type="submit" className="primary-button" disabled={pending}><SyntheticText>{pending ? "Signing in…" : "Sign in"}</SyntheticText></button>
+      <button type="submit" className="primary-button motion-safe:enabled:hover:-translate-y-0.5" disabled={pending}><SyntheticText>{pending ? "Signing In…" : "Sign In"}</SyntheticText></button>
     </form>
   );
 }

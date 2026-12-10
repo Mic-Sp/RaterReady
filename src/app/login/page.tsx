@@ -7,6 +7,7 @@ import { optionalPageIdentity } from "../../server/auth/page-access";
 import { SignInForm } from "./sign-in-form";
 import Link from "next/link";
 import { REGISTRATION_SIGN_IN_NOTICE } from "./form-state";
+import { AuthCard } from "../components/auth-card";
 
 import { GoogleControl } from "./google-control";
 import { googleCredentials } from "../../server/auth/google";
@@ -27,17 +28,18 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (user && !target) redirect(roleLandingPath(user.role));
   const oauthError = typeof error === "string" && error !== "CredentialsSignin";
   return (
-    <section className="page-card public-auth-page" aria-labelledby="sign-in-heading">
-      <p className="eyebrow">Your RaterReady account</p>
-      <h1 id="sign-in-heading">Welcome Back.</h1>
+    <AuthCard headingId="sign-in-heading" title="Welcome Back." eyebrow="Your RaterReady Account">
       {notice === "registration-sign-in" && <p className="registration-sign-in-notice" role="status" aria-label="Registration sign-in notice">{REGISTRATION_SIGN_IN_NOTICE}</p>}
       {oauthError && <p role="alert" className="form-error">{googleMessages.get(error) ?? "Sign-in didn’t finish. Try again or use your RaterReady password."}</p>}
       <SignInForm redirectTo={target} hasError={Boolean(error) && !oauthError} />
       <div className="auth-secondary-links">
-        <Link href="/forgot-password" className="inline-link">Forgot your password?</Link>
-        {publicRegistrationAllowed() && <Link href="/register" className="inline-link">New here? Create a free learner account</Link>}
+        <Link href="/forgot-password" className="inline-link">Forgot Your Password?</Link>
+        {publicRegistrationAllowed() && <Link href="/register" className="inline-link">New Here? Create a Free Learner Account</Link>}
       </div>
-      {googleCredentials() && <GoogleControl redirectTo={target} />}
-    </section>
+      {googleCredentials() && <>
+        <p className="my-4 flex items-center gap-3 text-xs font-medium tracking-wider text-(--muted) uppercase before:h-px before:flex-1 before:bg-(--line) after:h-px after:flex-1 after:bg-(--line)">Or</p>
+        <GoogleControl redirectTo={target} />
+      </>}
+    </AuthCard>
   );
 }

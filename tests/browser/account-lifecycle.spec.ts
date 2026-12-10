@@ -14,10 +14,10 @@ test("a provisioned live candidate has Closed Alpha account labels and separate 
     candidateProfile: { create: { onboardingCompletedAt: new Date() } } } });
   try {
     await page.goto("/login");
-    await expect(page.getByRole("link", { name: "New here? Create a free learner account", exact: true })).toHaveAttribute("href", "/register");
+    await expect(page.getByRole("link", { name: "New Here? Create a Free Learner Account", exact: true })).toHaveAttribute("href", "/register");
     await page.getByLabel("Email address or account identifier", { exact: true }).fill(live.accountCode);
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
     await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
     const account = page.getByRole("link", { name: "Your Account" });

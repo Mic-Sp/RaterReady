@@ -34,7 +34,7 @@ test("public sign-in semantics, keyboard controls, mobile reflow and WCAG checks
   await expect(page.getByRole("heading", { level: 1, name: "Welcome Back." })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("sign-in.png"), fullPage: true });
   await expect(page.getByRole("banner")).toContainText("Closed Alpha");
-  await expect(page.getByRole("link", { name: "New here? Create a free learner account", exact: true })).toHaveAttribute("href", "/register");
+  await expect(page.getByRole("link", { name: "New Here? Create a Free Learner Account", exact: true })).toHaveAttribute("href", "/register");
   await expect(page.getByRole("combobox")).toHaveCount(0);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
@@ -49,12 +49,12 @@ test("public sign-in semantics, keyboard controls, mobile reflow and WCAG checks
   await expect(page.getByRole("button", { name: "Hide password" })).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Space");
   await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await expect(page.locator("#account-error")).toBeVisible();
   await expect(page.getByLabel("Email address or account identifier", { exact: true })).toBeFocused();
   await checkAccessibility(page);
   await page.setViewportSize({ width: 320, height: 740 });
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign In", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -64,14 +64,14 @@ test("public sign-in semantics, keyboard controls, mobile reflow and WCAG checks
 test("the secondary registration link follows sign-in and reflows at 320px and 200% text", async ({ page }) => {
   await page.goto("/login?notice=registration-sign-in");
   await expect(page.getByRole("status", { name: "Registration sign-in notice" })).toHaveText(REGISTRATION_SIGN_IN_NOTICE);
-  const cta = page.getByRole("link", { name: "New here? Create a free learner account", exact: true });
-  const submit = page.getByRole("button", { name: "Sign in", exact: true });
+  const cta = page.getByRole("link", { name: "New Here? Create a Free Learner Account", exact: true });
+  const submit = page.getByRole("button", { name: "Sign In", exact: true });
   await expect(submit).toHaveClass(/primary-button/);
   await expect(cta).toHaveClass("inline-link");
   expect((await cta.boundingBox())!.y).toBeGreaterThan((await submit.boundingBox())!.y);
   await submit.focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Forgot your password?" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Forgot Your Password?" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(cta).toBeFocused();
   await expect(cta).toHaveCSS("outline-width", "3px");
@@ -122,7 +122,7 @@ test("unknown, incorrect and disabled credentials produce the same generic live-
     await page.goto("/login");
     await page.getByLabel("Email address or account identifier", { exact: true }).fill(accountCode);
     await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("We couldn’t sign you in.");
     await expect(page.getByRole("status")).toBeFocused();
     return page.getByRole("status").innerText();
@@ -148,7 +148,11 @@ test("optional Google sign-in respects configuration, keyboard order, themes and
     expect(await (await page.request.get("/api/auth/providers")).json()).not.toHaveProperty("google");
     return;
   }
-  await page.getByRole("link", { name: "New here? Create a free learner account" }).focus();
+  const googlePanel = page.locator(".auth-card .google-sign-in");
+  await expect(page.getByText("Or", { exact: true })).toBeVisible();
+  await expect(googlePanel.getByRole("checkbox", { name: /I accept the Closed Alpha terms/ })).toBeVisible();
+  await expect(googlePanel.getByText("Read the Closed Alpha Terms", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "New Here? Create a Free Learner Account" }).focus();
   await page.keyboard.press("Tab");
   await expect(button).toBeFocused();
   await expect(button).toHaveCSS("outline-width", "3px");

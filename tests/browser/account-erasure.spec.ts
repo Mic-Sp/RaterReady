@@ -10,7 +10,7 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Email address", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Create learner account", exact: true }).click();
+  await page.getByRole("button", { name: "Create a Free Learner Account", exact: true }).click();
   await expect(page).toHaveURL("/welcome");
 }
 
@@ -26,7 +26,7 @@ test("the operator can erase a learner, revoke its session, and free its email",
     await page.goto("/login");
     await page.getByLabel("Email address or account identifier", { exact: true }).fill("admin-michael");
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["admin-michael"]);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL("/admin");
 
     await page.goto("/admin/users?q=admin-michael");

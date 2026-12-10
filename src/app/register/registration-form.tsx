@@ -22,8 +22,8 @@ function RegistrationPassword({ pending, error, input }: { pending: boolean; err
         aria-pressed={show} disabled={pending} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
     </div>
     {error && <p id="registration-password-error" className="field-error">{error}</p>}
-    <div id="registration-password-hint" className="password-checklist">
-      <p>Password requirements</p>
+    <div id="registration-password-hint" className="password-checklist auth-inset">
+      <p>Password Requirements</p>
       <ul role="list" aria-label="Password requirements">
         {checklist.map(({ label, met }) => (
           <li key={label} data-met={met}>
@@ -61,7 +61,7 @@ export function RegistrationForm() {
 
   if (state.status === "received") return <section className="registration-received" aria-label="Registration request received">
     <div ref={status} role="status" aria-live="polite" tabIndex={-1}><p>{state.message}</p></div>
-    <Link href="/login" className="primary-button button-link">Continue to sign in</Link>
+    <Link href="/login" className="primary-button button-link">Continue to Sign In</Link>
   </section>;
 
   return <form action={action} noValidate aria-label="Create a RaterReady learner account" aria-busy={pending} className="registration-form">
@@ -88,8 +88,8 @@ export function RegistrationForm() {
     {/* Hidden from sight, keyboard and assistive technology. Only bots should populate this trap. */}
     <div hidden aria-hidden="true"><label htmlFor="registration-website">Website</label>
       <input id="registration-website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
-    <fieldset className="registration-terms" aria-describedby="registration-consent-hint">
-      <legend>Closed-Alpha Privacy &amp; Non-Endorsement Terms</legend>
+    <div className="registration-terms auth-inset" role="group" aria-labelledby="registration-terms-heading" aria-describedby="registration-consent-hint">
+      <h2 className="mb-2 text-base font-bold" id="registration-terms-heading">Closed-Alpha Privacy &amp; Non-Endorsement Terms</h2>
       <ul>
         <li><strong>What we store.</strong> Your email, a protected version of your password, your optional display name, your consent, and your learning and assessment activity.</li>
         <li><strong>What stays private.</strong> You never need to share personal or justice-involvement history. A nickname is welcome.</li>
@@ -97,7 +97,7 @@ export function RegistrationForm() {
         <li><strong>You control sharing.</strong> Credentials stay private unless you choose to share them. Your email is never shown on public credentials.</li>
       </ul>
       <details className="registration-full-terms">
-        <summary>Read full terms</summary>
+        <summary>Read Full Terms</summary>
         <p className="field-hint">Version 2 · November 25, 2026</p>
         <ul>{CLOSED_ALPHA_TERMS.map((term) => <li key={term}><SyntheticText>{term}</SyntheticText></li>)}</ul>
       </details>
@@ -110,7 +110,7 @@ export function RegistrationForm() {
         <span>I accept the Closed-Alpha Privacy &amp; Non-Endorsement Terms.</span>
       </label>
       {state.fieldErrors?.consent && <p id="registration-consent-error" className="field-error">{state.fieldErrors.consent}</p>}
-    </fieldset>
-    <button type="submit" className="primary-button" disabled={pending}>{pending ? "Processing registration…" : "Create learner account"}</button>
+    </div>
+    <button type="submit" className="primary-button motion-safe:enabled:hover:-translate-y-0.5" disabled={pending}>{pending ? "Processing Registration…" : "Create a Free Learner Account"}</button>
   </form>;
 }

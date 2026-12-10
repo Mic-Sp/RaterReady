@@ -12,7 +12,7 @@ async function signIn(page: Page, account: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email address or account identifier", { exact: true }).fill(account);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
 }
 
 async function accessibleMobile(page: Page) {
