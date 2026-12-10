@@ -15,12 +15,13 @@ test("public landing explains the mission and gives keyboard access to registrat
   await page.setViewportSize({ width: 375, height: 812 });
   expect((await page.goto("/"))?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Learn to Evaluate AI Responses" })).toBeInViewport({ ratio: 1 });
-  const register = page.getByRole("link", { name: "Create a free learner account" });
+  const register = page.getByRole("region", { name: "Learn to Evaluate AI Responses" })
+    .getByRole("link", { name: "Create a Free Learner Account", exact: true });
   await expect(register).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("banner").getByText("Closed Alpha", { exact: true })).toBeVisible();
   await expect(page.locator(".site-header > aside")).toHaveCount(0);
-  await expect(page.getByRole("main")).toContainText("justice-impacted and nontraditional talent");
-  await expect(page.getByRole("main").getByText("DEMO - SYNTHETIC", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("main")).toContainText("Justice-Impacted & Nontraditional Talent");
+  await expect(page.getByRole("main").getByText("DEMO - SYNTHETIC", { exact: true })).toHaveCount(2);
   const header = page.getByRole("banner");
   await expect(header).toHaveAttribute("data-sticky", "true");
   expect((await header.boundingBox())!.x).toBe(0);
@@ -39,8 +40,11 @@ test("public landing explains the mission and gives keyboard access to registrat
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/register");
   await page.goto("/");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  const headerSignIn = header.getByRole("link", { name: "Sign In", exact: true });
+  await expect(headerSignIn).toHaveAttribute("href", "/login");
+  await headerSignIn.click();
   await expect(page).toHaveURL("/login");
+  await expect(headerSignIn).toHaveCount(0);
   const mark = page.getByRole("link", { name: "RaterReady RLHF Training Simulator", exact: true }).locator("svg");
   await expect(mark).toHaveCSS("color", "rgb(43, 42, 140)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();

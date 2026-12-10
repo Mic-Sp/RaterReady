@@ -12,7 +12,7 @@ import RootLayout from "./layout";
 import RegistrationPage from "./register/page";
 import { REGISTRATION_SIGN_IN_NOTICE } from "./login/form-state";
 
-const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), requireCandidate: vi.fn(), requireAdmin: vi.fn(), signOut: vi.fn(), redirect: vi.fn(), notFound: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireSession: vi.fn(), requireCandidate: vi.fn(), requireAdmin: vi.fn(), signOut: vi.fn(), redirect: vi.fn(), notFound: vi.fn(), usePathname: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../lib/auth", () => mocks);
 vi.mock("../lib/prisma", () => ({
@@ -31,7 +31,7 @@ vi.mock("../server/learning/progression", () => ({ getLevelContinuation: async (
 vi.mock("../server/capstone/service", () => ({ getCapstoneReadiness: async () => ({ latestFinalized: null }) }));
 vi.mock("../server/credentials/service", () => ({ listCandidateCredentials: async () => [], listAdminCredentials: async () => [] }));
 vi.mock("../server/opportunities/service", () => ({ getCandidateOpportunities: async () => ({ unlocked: false, listings: [] }) }));
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound, usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound, usePathname: mocks.usePathname }));
 vi.mock("./login/google-action", () => ({ startGoogleSignIn: vi.fn() }));
 vi.mock("./login/sign-in-form", () => ({ SignInForm: () => <form aria-label="Sign in to RaterReady" /> }));
 vi.mock("./register/registration-form", () => ({ RegistrationForm: () => null }));
@@ -44,6 +44,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.redirect.mockImplementation((path) => { throw new Error(`REDIRECT:${path}`); });
   mocks.notFound.mockImplementation(() => { throw new Error("DENIED"); });
+  mocks.usePathname.mockReturnValue("/dashboard");
 });
 
 describe("protected role-routing shell", () => {
@@ -133,22 +134,49 @@ describe("protected role-routing shell", () => {
     expect(html.includes('class="status-badge status-neutral">Recommended</span>')).toBe(identity.role === "CANDIDATE");
   });
 
-  it("marks early access in the compact public header without implying a learner account is synthetic", async () => {
+  it("marks early access and offers sign-in alongside the walkthrough in the landing header", async () => {
     mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
-    const html = renderToStaticMarkup(await RootLayout({ children: <h1>Sign in</h1> }));
+    mocks.usePathname.mockReturnValue("/");
+    const landing = await HomePage({ searchParams: Promise.resolve({}) });
+    const html = renderToStaticMarkup(await RootLayout({ children: landing }));
+    const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
     expect(html).toMatch(/<head><script>[\s\S]*prefers-color-scheme[\s\S]*<\/script><\/head><body>/);
     expect(html.match(/class="theme-switcher"/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="How It Works"');
+    expect(header).toContain('aria-label="How It Works"');
+    expect(header).toContain('href="/login">Sign In</a>');
     expect(html).toContain('class="product-walkthrough"');
     expect(html).toContain('aria-label="Switch to dark theme"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('<span class="role-badge">Closed Alpha</span>');
     expect(html).not.toContain("account-notice");
-    expect(html).not.toContain("DEMO - SYNTHETIC");
+    expect(header).not.toContain("DEMO - SYNTHETIC");
     expect(html).toContain('<footer class="site-footer">RaterReady · Free, independent AI evaluation training</footer>');
     expect(html).not.toContain('aria-label="Main navigation"');
     expect(html).not.toContain("authenticated-shell");
     expect(html).not.toContain("Sign Out");
+  });
+
+  it.each([["/login", false], ["/register", true], ["/forgot-password", true]])(
+    "renders the public header sign-in shortcut on %s only when it leads to another page",
+    async (pathname, hasSignIn) => {
+      mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
+      mocks.usePathname.mockReturnValue(pathname);
+      const html = renderToStaticMarkup(await RootLayout({ children: null }));
+      expect(html.includes('href="/login">Sign In</a>')).toBe(hasSignIn);
+      expect(html).toContain('aria-label="How It Works"');
+    },
+  );
+
+  it.each([true, false])("offers account creation on the sign-in page when enrollment is %s", async (enrollmentOpen) => {
+    mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
+    mocks.usePathname.mockReturnValue("/login");
+    vi.stubEnv("ALLOW_PUBLIC_REGISTRATION", String(enrollmentOpen));
+    try {
+      const html = renderToStaticMarkup(await RootLayout({ children: null }));
+      expect(html.includes('href="/register">Create Account</a>')).toBe(enrollmentOpen);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("separates the verified live account badge from synthetic scenario content", async () => {

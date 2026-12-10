@@ -65,7 +65,7 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
   await page.emulateMedia({ colorScheme: "light" });
   await toggle.press("Space");
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Sign In", exact: true }).click();
   await expect(page).toHaveURL("/login");
   await expectTheme(page, "dark");
   await page.reload();

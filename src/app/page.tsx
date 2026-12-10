@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const steps = [
   { name: "Learn", icon: "book", title: "Build Your Judgment",
-    description: "Choose from three levels and learn how human feedback helps improve AI responses." },
+    description: "Choose from three levels and learn how Reinforcement Learning from Human Feedback (RLHF) uses human ratings to make AI responses accurate and safe." },
   { name: "Practice", icon: "compare", title: "Compare Two Responses",
     description: "Apply a rubric, explain your choice, and use feedback to try again at your own pace." },
   { name: "Qualify", icon: "exam", title: "Earn a Pilot Credential",
@@ -36,7 +36,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const notice = (await searchParams)?.notice;
   const enrollmentOpen = publicRegistrationAllowed();
   return <article className="public-landing-page mx-auto max-w-6xl" aria-labelledby="landing-heading">
-    <section className="landing-hero grid items-center gap-8 lg:grid-cols-2">
+    <section className="landing-hero grid items-center gap-8 lg:grid-cols-2" aria-labelledby="landing-heading">
       <div>
         {notice === "account-erased" && <p className="success-note" role="status">Your account was erased. You have been signed out.</p>}
         <p className="landing-pill">100% Free Forever · Built for Justice-Impacted &amp; Nontraditional Talent</p>

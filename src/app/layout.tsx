@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { optionalPageIdentity } from "../server/auth/page-access";
+import { publicRegistrationAllowed } from "../server/auth/registration-policy";
 import { AuthenticatedNavigation } from "./components/authenticated-navigation";
 import { LearningActivity } from "./components/learning-activity";
 import { FeedbackWidget } from "./components/feedback-widget";
@@ -12,6 +13,7 @@ import { themeBootstrap } from "./components/theme-preference";
 import { SiteHeader } from "./components/site-header";
 import { ThemeSwitcher } from "./components/theme-switcher";
 import { ProductWalkthrough } from "./components/product-walkthrough";
+import { PublicAccountLink } from "./components/public-account-link";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "RaterReady", description: "Independent AI evaluation training in early access, with labeled synthetic demonstrations.", robots: { index: false, follow: false } };
@@ -39,7 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a href="#main-content" className="skip-link">Skip to main content</a>
         <div className={`site-frame${user ? ` authenticated-shell ${operator ? "operator-shell" : "learner-shell"}` : ""}`}>
           <SiteHeader>
-            <div className="navigation-chrome">
+            <div className={user ? "navigation-chrome" : "navigation-chrome public-navigation-chrome"}>
               <div className="brand-lockup">
                 <div className="brand-identity">
                   <Link href="/" className="brand gap-3">
@@ -49,12 +51,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                       <small className="brand-tagline">RLHF Training Simulator</small>
                     </span>
                   </Link>
+                  {!user && <span className="role-badge">Closed Alpha</span>}
                 </div>
-                {!user && <span className="role-badge">Closed Alpha</span>}
                 {operator && <span className="operator-mode">Operator Console</span>}
                 <div className="header-tools">
                   <ThemeSwitcher />
                   <ProductWalkthrough />
+                  {!user && <PublicAccountLink enrollmentOpen={publicRegistrationAllowed()} />}
                 </div>
               </div>
               {user && <AuthenticatedNavigation user={user} workflowLab={workflowLab && {

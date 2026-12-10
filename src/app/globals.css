@@ -50,7 +50,7 @@
 
 @layer base {
   * { box-sizing: border-box; }
-  html { background: var(--canvas); }
+  html { background: var(--canvas); scrollbar-gutter: stable; }
   body { margin: 0; background: var(--canvas); color: var(--ink); font-family: Arial, Helvetica, sans-serif; font-size: 1rem; line-height: 1.65; font-variant-numeric: tabular-nums; }
   button, input { font: inherit; }
   button { cursor: pointer; }
@@ -70,8 +70,13 @@
 .app-shell { padding-bottom: 2rem; }
 .site-frame:not(.authenticated-shell):has(.public-auth-page) { --shell-max-width: 44rem; }
 .site-frame:not(.learner-shell):has(.verification-page) { --shell-gutters: 2rem; --shell-max-width: 64rem; }
-.site-frame:has(.public-landing-page) { --shell-gutters: 2rem; --shell-max-width: 58rem; }
-.site-frame:has(.public-landing-page) .app-shell { --shell-max-width: 72rem; }
+.site-frame { --public-gutters: 2rem; --public-max-width: 72rem; }
+@media (min-width: 40rem) { .site-frame { --public-gutters: 3rem; } }
+@media (min-width: 64rem) { .site-frame { --public-gutters: 4rem; } }
+.site-frame:has(.public-landing-page) .app-shell {
+  --shell-gutters: var(--public-gutters);
+  --shell-max-width: var(--public-max-width);
+}
 .public-landing-page { display: grid; gap: clamp(3rem, 7vw, 6rem); padding-block: clamp(2rem, 5vw, 4.5rem) 1rem; }
 .landing-hero h1 { max-width: 15ch; margin-block: 1rem; font-size: clamp(2.6rem, 5vw, 4.8rem); line-height: 1.02; }
 .landing-promise { max-width: 48ch; color: var(--muted); font-size: 1.125rem; }
@@ -138,7 +143,20 @@ html { scroll-padding-top: calc(var(--site-sticky-height, 0px) + .5rem); }
 .brand-lockup { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
 .brand-tagline { display: block; color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: normal; }
 .header-tools { display: flex; align-items: center; gap: .4rem; }
-.theme-switcher, .account-action, .walkthrough-trigger, .walkthrough-close {
+.navigation-chrome.public-navigation-chrome {
+  width: min(100% - var(--public-gutters), var(--public-max-width));
+  padding-inline: 0;
+}
+.public-navigation-chrome .brand-lockup { justify-content: space-between; }
+.public-navigation-chrome :is(.brand-identity, .header-tools) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .75rem;
+  min-width: 0;
+}
+.public-navigation-chrome .header-tools { justify-content: flex-end; margin-inline-start: auto; gap: .4rem; }
+.theme-switcher, .account-action, .walkthrough-trigger, .walkthrough-close, .public-account-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -153,12 +171,14 @@ html { scroll-padding-top: calc(var(--site-sticky-height, 0px) + .5rem); }
 }
 .theme-switcher, .walkthrough-close, .walkthrough-trigger { min-width: 44px; padding: .45rem; }
 .theme-switcher[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-hover); }
-.theme-switcher:hover, .account-action:hover, .walkthrough-trigger:hover, .walkthrough-close:hover { background: var(--surface-muted); border-color: var(--accent); }
+.theme-switcher:hover, .account-action:hover, .walkthrough-trigger:hover, .walkthrough-close:hover, .public-account-link:hover { background: var(--surface-muted); border-color: var(--accent); }
+.public-account-link { inline-size: 7.5rem; max-inline-size: 100%; color: var(--accent-hover); font-weight: 700; text-align: center; }
 .walkthrough-trigger { gap: .35rem; padding-block: 0; }
 .walkthrough-trigger-label { display: none; }
 @media (min-width: 72rem) {
-  :is(.learner-shell, .site-frame:has(.public-landing-page, .public-auth-page, .verification-page)) .walkthrough-trigger-label { display: inline; white-space: nowrap; }
+  .learner-shell .walkthrough-trigger-label { display: inline; white-space: nowrap; }
 }
+.public-navigation-chrome .walkthrough-trigger-label { display: inline; }
 .navigation-chrome > *, .navigation-identity > * { min-width: 0; }
 .authenticated-navigation { display: contents; }
 .authenticated-navigation > nav { padding-top: .4rem; border-top: 1px solid var(--nav-line); }
