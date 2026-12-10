@@ -57,10 +57,17 @@ describe("protected role-routing shell", () => {
   it("offers anonymous visitors the mission and direct entry to both account forms", async () => {
     mocks.requireSession.mockRejectedValue(new AuthorizationError(401));
     const landing = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
-    for (const text of ["Learn to Evaluate AI Responses", "practical skills for remote AI evaluation work", "justice-impacted and nontraditional", "RLHF",
-      "Early access is open to sign-ups", "DEMO - SYNTHETIC", "independent human review", "third-party endorsement", 'href="/register"', 'href="/login"']) {
+    for (const text of [
+      "Learn to Evaluate AI Responses", "practical skills for remote AI evaluation work", "Justice-Impacted &amp; Nontraditional Talent",
+      "Learn, Practice, and Show What You Know", "Ready to Prove Your AI Evaluation Skills?", "Pilot &amp; Transparency",
+      "Early access is open to sign-ups", "independent human review", "third-party endorsement",
+      "Generalist skill areas are specific to RaterReady", "A pilot credential does not guarantee employment",
+    ]) {
       expect(landing).toContain(text);
     }
+    expect(landing.match(/href="\/register">Create a Free Learner Account<\/a>/g)).toHaveLength(2);
+    expect(landing).toContain('href="/login">Sign In</a>');
+    expect(landing.match(/data-synthetic-badge="true">DEMO - SYNTHETIC<\/span>/g)).toHaveLength(2);
     expect(renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({ error: "private account details" }) })) ).not.toContain("private account details");
     expect(renderToStaticMarkup(await RegistrationPage())).toContain('href="/login"');
     expect(renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({}) }))).toContain('href="/register"');
