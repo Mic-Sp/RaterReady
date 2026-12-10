@@ -32,19 +32,23 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await expectTheme(page, "dark");
-  const toggle = page.getByRole("button", { name: /^Switch to (light|dark) theme$/ });
+  const toggle = page.getByRole("button", { name: /^Switch to (Light|Dark) Mode$/ });
   await expect(toggle).toHaveCount(1);
-  await expect(toggle).toHaveAccessibleName("Switch to light theme");
+  await expect(toggle).toHaveAccessibleName("Switch to Light Mode");
+  await expect(toggle).toHaveAttribute("title", "Switch to Light Mode");
+  await expect(toggle.getByText("Light", { exact: true })).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.emulateMedia({ colorScheme: "light" });
   await expectTheme(page, "light");
-  await expect(toggle).toHaveAccessibleName("Switch to dark theme");
+  await expect(toggle).toHaveAccessibleName("Switch to Dark Mode");
+  await expect(toggle).toHaveAttribute("title", "Switch to Dark Mode");
+  await expect(toggle.getByText("Dark", { exact: true })).toBeVisible();
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(toggle).toHaveAccessibleName("Switch to light theme");
+  await expect(toggle).toHaveAccessibleName("Switch to Light Mode");
   expect(await page.evaluate(() => localStorage.getItem("raterready-theme"))).toBeNull();
   const bounds = (await toggle.boundingBox())!;
   expect(bounds.width).toBeGreaterThanOrEqual(44);
-  expect(bounds.height).toBeGreaterThanOrEqual(44);
+  expect(bounds.height).toBe(44);
   await toggle.press("Enter");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(toggle).toHaveCSS("outline-width", "3px");
@@ -98,11 +102,12 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
   await expectTheme(page, "dark");
   await checkAccessibility(page, "/login");
   await signIn(page, "demo-marcus");
+  await expect(page.getByRole("banner").getByRole("button", { name: "Switch to Light Mode" })).toHaveCSS("height", "44px");
 
   const shell = page.locator(".page-card");
   const card = shell.locator(".learning-card").first();
   const feedback = page.getByRole("button", { name: "Feedback", exact: true });
-  for (const [label, theme] of [["Switch to light theme", "light"], ["Switch to dark theme", "dark"]] as const) {
+  for (const [label, theme] of [["Switch to Light Mode", "light"], ["Switch to Dark Mode", "dark"]] as const) {
     await page.goto("/practice");
     await page.getByRole("button", { name: label }).click();
     await expectTheme(page, theme);

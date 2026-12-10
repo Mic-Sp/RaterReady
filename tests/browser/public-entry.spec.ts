@@ -48,7 +48,7 @@ test("public landing explains the mission and gives keyboard access to registrat
   await expect(header.getByRole("link", { name: "Create Account", exact: true })).toHaveCSS("white-space", "nowrap");
   const mark = page.getByRole("link", { name: "RaterReady RLHF Training Simulator", exact: true }).locator("svg");
   await expect(mark).toHaveCSS("color", "rgb(43, 42, 140)");
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.getByRole("button", { name: "Switch to Dark Mode" }).click();
   await expect(mark).toHaveCSS("color", "oklch(0.673 0.182 276.935)");
 
   const icon = (await page.locator('link[rel="icon"]').getAttribute("href"))!;

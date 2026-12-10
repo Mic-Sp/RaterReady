@@ -81,7 +81,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
         expect(headerBounds.width).toBe(viewportWidth);
         if (width === 1440) {
           const brand = await header.locator(".brand-identity").boundingBox();
-          const toggle = await header.getByRole("button", { name: /^Switch to (light|dark) theme$/ }).boundingBox();
+          const toggle = await header.getByRole("button", { name: /^Switch to (Light|Dark) Mode$/ }).boundingBox();
           expect(Math.abs(brand!.y + brand!.height / 2 - toggle!.y - toggle!.height / 2)).toBeLessThan(2);
           await expect(header).toHaveCSS("position", "sticky");
           await page.evaluate(() => window.scrollTo(0, 650));

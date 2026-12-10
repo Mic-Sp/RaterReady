@@ -64,7 +64,9 @@ describe("protected role-routing shell", () => {
       "9 a.m. to 1 p.m. is 4 hours, so Response B is correct.", "Factual Accuracy · Rubric-First Grading",
       "Learn, Practice, and Show What You Know", "Reinforcement Learning from Human Feedback (RLHF)",
       "Pass the timed Generalist Qualification Exam to earn a pilot credential after human review.",
-      "Ready to Start Building Your AI Evaluation Skills?", "Pilot &amp; Transparency",
+      "Six Generalist Skill Areas", "Timed Qualification Exam", "Human-Reviewed Credentials",
+      "Lessons · Untimed", "Practice · Untimed", "Timed Exam · Human Reviewed",
+      "Ready to Build Your AI Evaluation Skills?", "Pilot &amp; Transparency",
       "Early access is open to sign-ups", "third-party endorsement",
       "Generalist skill areas are specific to RaterReady", "A pilot credential does not guarantee employment",
     ]) {
@@ -149,7 +151,8 @@ describe("protected role-routing shell", () => {
     expect(header).toContain('aria-label="How It Works"');
     expect(header).toContain('href="/login">Sign In</a>');
     expect(html).toContain('class="product-walkthrough"');
-    expect(html).toContain('aria-label="Switch to dark theme"');
+    expect(header).toContain('aria-label="Switch to Dark Mode" title="Switch to Dark Mode"');
+    expect(header).toContain(">Dark</span>");
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('<span class="role-badge">Closed Alpha</span>');
     expect(html).not.toContain("account-notice");

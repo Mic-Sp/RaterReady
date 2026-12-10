@@ -31,7 +31,7 @@ test("public visitors can open, skip through and replay the workflow without nav
   await expect(trigger.getByText("How It Works")).toBeVisible();
   const height = await checkHeaderHeight(page);
   await expect(dialog).toBeHidden();
-  await page.getByRole("button", { name: "Switch to dark theme" }).focus();
+  await page.getByRole("button", { name: "Switch to Dark Mode" }).focus();
   await page.keyboard.press("Tab");
   await expect(trigger).toBeFocused();
   await page.keyboard.press("Enter");
