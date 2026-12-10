@@ -397,8 +397,9 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 /* Direct dashboard regions separate progress, placement controls and references;
    nested evaluation/disclosure regions retain their own established boundaries. */
 .learning-dashboard .dashboard-grid { margin-top: 1.5rem; gap: 1.5rem; }
-.learning-dashboard .dashboard-grid > .learning-section { margin-top: 0; padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
-.learning-dashboard .dashboard-grid > .readiness-card { background: var(--surface-emerald); }
+.learning-dashboard :is(.dashboard-grid, .dashboard-action-grid) > .learning-section { margin-top: 0; min-width: 0; padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
+.learning-dashboard .dashboard-action-grid > .readiness-card { background: var(--surface-emerald); }
+.learning-dashboard .dashboard-focus-grid { gap: 1rem; }
 .dashboard-action-card { display: flex; flex-direction: column; }
 .dashboard-action-card > .dashboard-card-action { margin-block-start: auto; padding-block-start: 1rem; }
 .dashboard-card-action > .button-link { margin-block-start: 0; }
@@ -575,7 +576,7 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 
 /* Nested cards use a shared edge highlight and layered shadow above their shell. */
 .account-notice, .lesson-response-grid > section, .level-option, .reference-panel,
-.rubric-criteria > div, .learning-dashboard .dashboard-grid > .learning-section,
+.rubric-criteria > div, .learning-dashboard :is(.dashboard-grid, .dashboard-action-grid) > .learning-section,
 .readiness-card, .readiness-summary-card, .welcome-workflow-note, .advisory-signal-card,
 .workspace-card, .learning-card, .practice-catalog > li:has(> .inline-link),
 .review-prompt-card, .independent-rubric-card, .judge-comparison-card, .credential-card,

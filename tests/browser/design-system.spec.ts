@@ -56,7 +56,8 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
     expect(await nav.getByRole("link", { name: "Dashboard", exact: true }).evaluate((link) => getComputedStyle(link).textDecorationLine)).toBe("underline");
     await page.getByRole("button", { name: "Sign Out", exact: true }).focus();
     expect(await page.getByRole("button", { name: "Sign Out", exact: true }).evaluate((button) => getComputedStyle(button).outlineWidth)).toBe("3px");
-    await expect(page.getByRole("region", { name: "Generalist Practice Progress", exact: true }).getByRole("article")).toHaveCount(6);
+    const practice = page.getByRole("region", { name: "Generalist Practice Progress", exact: true });
+    await expect(practice.getByRole("article")).toHaveCount(Number(await practice.getByRole("progressbar").getAttribute("value")) > 0 ? 2 : 1);
     await cardHierarchy(page); await accessible(page);
     await expectPageDemoBadge(page);
     await page.screenshot({ path: test.info().outputPath("dashboard-polished.png"), fullPage: true });

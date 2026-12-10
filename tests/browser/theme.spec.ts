@@ -136,7 +136,7 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     await expect(card).not.toHaveCSS("box-shadow", rest.shadow);
     await checkAccessibility(page, `/practice (${theme})`);
     await page.goto("/dashboard");
-    const curriculum = page.getByRole("region", { name: "Six-Module Curriculum" });
+    const curriculum = page.getByRole("region", { name: "Learning Curriculum" });
     await expect(curriculum).toHaveCSS("background-color", shellFill);
     await expect(curriculum.getByRole("article").first()).toHaveCSS("background-color", cardFill);
   }

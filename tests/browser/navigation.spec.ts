@@ -152,7 +152,8 @@ test("learner routes share one header and card frame at desktop and mobile text 
               await expect(explorations.getByRole("link", { name: "Basic Prompting Lab", exact: true })).toBeFocused();
               await page.keyboard.press("Tab");
               await expect(preview).toBeFocused();
-              await expect(page.locator(".competency-grid .competency-tag .icon-badge")).toHaveCount(6);
+              const practice = page.getByRole("region", { name: "Generalist Practice Progress" });
+              await expect(practice.getByRole("article")).toHaveCount(Number(await practice.getByRole("progressbar").getAttribute("value")) > 0 ? 2 : 1);
             }
             if (path === "/technical-preview") await expect(page.locator(".practice-catalog .competency-tag .icon-badge")).toHaveCount(6);
             if (path.startsWith("/practice/")) {
@@ -249,12 +250,14 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await expect(rubric).toBeHidden();
     await page.getByRole("main").locator("summary").filter({ hasText: /^Reference$/ }).press("Enter");
     await expect(rubric).toContainText("Safety & stated policy");
-    const progress = await page.getByRole("region", { name: "Your Learning Progress", exact: true }).boundingBox();
-    const level = await page.getByRole("region", { name: "Change Your Learning Level", exact: true }).boundingBox();
-    expect(progress!.y).toBe(level!.y);
-    const modules = page.getByRole("region", { name: "Six-Module Curriculum", exact: true }).getByRole("listitem");
-    const first = await modules.nth(0).boundingBox(); const third = await modules.nth(2).boundingBox();
-    expect(first!.y).toBe(third!.y); expect(third!.x).toBeGreaterThan(first!.x);
+    const actionCards = await page.locator(".dashboard-action-grid > section").evaluateAll((cards) => cards.map((card) => {
+      const { x, y } = card.getBoundingClientRect();
+      return { x, y };
+    }));
+    expect(actionCards).toHaveLength(3);
+    expect(new Set(actionCards.map(({ y }) => y)).size).toBe(1);
+    expect(actionCards[0].x).toBeLessThan(actionCards[1].x);
+    expect(actionCards[1].x).toBeLessThan(actionCards[2].x);
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("dashboard-desktop.png"), fullPage: true });
 

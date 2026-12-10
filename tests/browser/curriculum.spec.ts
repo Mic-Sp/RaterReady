@@ -141,7 +141,7 @@ test("completes each level in sequence, then preserves reading across reloads an
         await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
         await expect(page.locator("main .primary-button")).toHaveCount(1);
         await expectPageDemoBadge(page);
-        const curriculum = page.getByRole("region", { name: "Six-Module Curriculum" });
+        const curriculum = page.getByRole("region", { name: "Learning Curriculum" });
         expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist Practice Progress" }).boundingBox())!.y);
         await start.click();
       }
@@ -203,7 +203,10 @@ test("completes each level in sequence, then preserves reading across reloads an
       await expect(page.getByRole("link", { name: `Browse All Lessons in ${level.title}`, exact: true }))
         .toHaveAttribute("href", `/learn?level=${level.code}`);
       await page.reload();
-      await page.getByRole("link", { name: "Read Lesson 1", exact: true }).click();
+      const curriculum = page.getByRole("region", { name: "Learning Curriculum" });
+      await expect(curriculum.getByRole("article", { name: "Level Curriculum Complete" })).toBeVisible();
+      await curriculum.getByRole("link", { name: "Browse All Lessons", exact: true }).click();
+      await page.getByRole("link", { name: "Read lesson 1", exact: true }).click();
       await expect(page.locator(".lesson-marked")).toHaveText("✓ Completed");
       await expect(progress).toHaveAttribute("value", "6");
       await expect(page.getByRole("button", { name: /^Complete &/ })).toHaveCount(0);
