@@ -47,7 +47,7 @@ export function WorkflowLabStatus({ userId, savedProgress, recommended }: LabSta
   if (progress === "COMPLETED") return <StatusBadge tone="success">Completed</StatusBadge>;
   return <>
     {recommended && <StatusBadge>Recommended</StatusBadge>}
-    {progress === "IN_PROGRESS" && <StatusBadge tone="pending">In progress</StatusBadge>}
+    {progress === "IN_PROGRESS" && <StatusBadge tone="pending">In Progress</StatusBadge>}
   </>;
 }
 

@@ -8,13 +8,13 @@ export async function expectNoFixtureSlugs(page: Page) {
 
 /** Measure the shared learner frame and card content edges without depending on page height. */
 export async function learnerFrame(page: Page) {
-  await expect(page.locator("main .page-card")).toBeVisible();
+  await expect(page.locator("main :is(.page-card, .learning-dashboard)")).toBeVisible();
   return page.evaluate(() => {
     const bounds = (element: Element) => {
       const { left, right } = element.getBoundingClientRect();
       return { left, right };
     };
-    const card = document.querySelector("main .page-card")!;
+    const card = document.querySelector("main :is(.page-card, .learning-dashboard)")!;
     const style = getComputedStyle(card);
     const edges = bounds(card);
     return {

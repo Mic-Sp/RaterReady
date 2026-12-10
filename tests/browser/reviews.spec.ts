@@ -332,7 +332,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         expect(issued.publicShareEnabled).toBe(false);
         await candidate.goto("/dashboard");
         const opportunityAccess = candidate.getByRole("region", { name: "Remote Opportunity Access" });
-        await expect(opportunityAccess.getByText("Your opportunity queue is open", { exact: true })).toBeVisible();
+        await expect(opportunityAccess.getByText("Your Opportunity Queue Is Open", { exact: true })).toBeVisible();
         await opportunityAccess.getByRole("link", { name: "Check Curated Opportunity Queue", exact: true }).click();
         await expect(candidate.getByRole("heading", { name: "Available Curated Listings", exact: true })).toBeVisible();
         for (const text of ["Organization:", "Link type:", "Source attribution:", "Last verified:", "Eligibility notes:", "About These Links", "Permission note:", "Referral disclosure:"])

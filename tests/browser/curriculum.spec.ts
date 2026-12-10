@@ -139,7 +139,7 @@ test("completes each level in sequence, then preserves reading across reloads an
         const start = next.getByRole("link", { name: "Start Lesson 1", exact: true });
         await expect(start).toBeVisible();
         await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
-        await expect(page.locator("main .primary-button")).toHaveCount(1);
+        await expect(next.locator(".primary-button")).toHaveCount(1);
         await expectPageDemoBadge(page);
         const curriculum = page.getByRole("region", { name: "Learning Curriculum" });
         expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist Practice Progress" }).boundingBox())!.y);
@@ -190,7 +190,7 @@ test("completes each level in sequence, then preserves reading across reloads an
       }
       await expect(next.locator('[aria-current="step"]')).toContainText("Practice");
       await expect(page.getByRole("progressbar", { name: "Competency areas with submitted practice" })).toHaveAttribute("value", "0");
-      await expect(page.getByText("Practice needed before the exam", { exact: true })).toBeVisible();
+      await expect(page.getByText("Practice Needed Before the Exam", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     }

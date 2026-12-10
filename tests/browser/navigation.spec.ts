@@ -91,22 +91,30 @@ test("learner routes share one header and card frame at desktop and mobile text 
           await expect(page.getByRole("main")).toBeFocused();
           expect((await page.getByRole("main").boundingBox())!.y).toBeGreaterThanOrEqual((await header.boundingBox())!.height);
         }
-        const baseline = await learnerFrame(page);
+        const { content: dashboardContent, ...baseline } = await learnerFrame(page);
         expect(baseline.header).toEqual(baseline.nav);
         expect(baseline.card).toEqual(baseline.shell);
+        expect(dashboardContent).toEqual(baseline.shell);
+        let paddedContent: typeof dashboardContent | undefined;
         if (width === 1440) expect(baseline.shell.right - baseline.shell.left).toBe(1152);
         for (const [path, sections] of routes) {
           await test.step(`${theme} · ${width}px · ${path}`, async () => {
             await page.goto(path);
             await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
             await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
-            expect(await learnerFrame(page)).toEqual(baseline);
+            const { content, ...frame } = await learnerFrame(page);
+            expect(frame).toEqual(baseline);
+            if (path === "/dashboard") expect(content).toEqual(dashboardContent);
+            else {
+              paddedContent ??= content;
+              expect(content).toEqual(paddedContent);
+            }
             if (path !== "/account") {
               await expect(page.getByRole("heading", { level: 1 }).locator("svg.icon-badge[aria-hidden=true][focusable=false]")).toBeVisible();
             }
             if (path === "/dashboard") {
               await expect(page.locator(".track-subtitle")).toHaveCount(2);
-              await expect(page.locator(".icon-heading-corner > .icon-badge")).toHaveCount(5);
+              await expect(page.locator(".icon-heading-corner > .icon-badge")).toHaveCount(4);
               const diagnostic = page.getByRole("region", { name: "Optional Skills Check" });
               const explorations = page.getByRole("region", { name: "Optional Explorations" });
               for (const card of [diagnostic, explorations]) {
@@ -168,8 +176,8 @@ test("learner routes share one header and card frame at desktop and mobile text 
                 const { left, right } = element.getBoundingClientRect();
                 return { left, right };
               });
-              expect(bounds.left).toBeCloseTo(baseline.content.left, 1);
-              expect(bounds.right).toBeCloseTo(baseline.content.right, 1);
+              expect(bounds.left).toBeCloseTo(content.left, 1);
+              expect(bounds.right).toBeCloseTo(content.right, 1);
             }
             await noOverflow(page);
           });

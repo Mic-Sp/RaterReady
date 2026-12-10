@@ -33,7 +33,7 @@ function renderFocus(moduleProgress: ReturnType<typeof lessonProgress>[], practi
     profile={{
       userId: candidateId, selectedLevel, track: "GENERALIST", diagnosticStatus: "NOT_STARTED",
       onboardingCompletedAt: savedAt, startedIntermediateFromDiagnostic: false,
-      workflowLabRecommended: false, workflowLabProgress: "NOT_STARTED",
+      workflowLabRecommended: false, workflowLabProgress: "IN_PROGRESS",
       firstLessonOpenedAt: null, lastActiveAt: null, timeMultiplier: 1, createdAt: savedAt, updatedAt: savedAt,
       moduleProgress, practiceProgress: practice, diagnostic: null, curriculum,
     }}
@@ -60,6 +60,8 @@ describe("dashboard focus cards", () => {
     expect(skills.getByText("Up Next")).toBeDefined();
     expect(lessons.getByRole("link", { name: "Read Lesson 1" }).getAttribute("href")).toBe("/learn/G1?level=FOUNDATIONS");
     expect(skills.getByRole("link", { name: "Practice Skill 1" }).getAttribute("href")).toBe("/practice?competency=G1&level=FOUNDATIONS");
+    expect(screen.getByText("In Progress", { exact: true })).toBeDefined();
+    expect(screen.getByText("Opportunities Unlock After You Pass the Exam", { exact: true })).toBeDefined();
   });
 
   it("shows the latest practice, highest completed lesson, and first unfinished activities", () => {
@@ -75,10 +77,18 @@ describe("dashboard focus cards", () => {
     expect(skills.getByText("Last Practiced")).toBeDefined();
     expect(lessons.getByText("Up Next")).toBeDefined();
     expect(skills.getByText("Up Next")).toBeDefined();
-    expect(lessons.getByRole("link", { name: "Review Lesson 5" }).getAttribute("href")).toBe("/learn/G5?level=FOUNDATIONS");
-    expect(lessons.getByRole("link", { name: "Read Lesson 2" }).getAttribute("href")).toBe("/learn/G2?level=FOUNDATIONS");
-    expect(skills.getByRole("link", { name: "Revisit Skill 2" }).getAttribute("href")).toBe("/practice?competency=G2&level=FOUNDATIONS");
-    expect(skills.getByRole("link", { name: "Practice Skill 3" }).getAttribute("href")).toBe("/practice?competency=G3&level=FOUNDATIONS");
+    const review = lessons.getByRole("link", { name: "Review Lesson 5" });
+    const read = lessons.getByRole("link", { name: "Read Lesson 2" });
+    const revisit = skills.getByRole("link", { name: "Revisit Skill 2" });
+    const practice = skills.getByRole("link", { name: "Practice Skill 3" });
+    expect(review.getAttribute("href")).toBe("/learn/G5?level=FOUNDATIONS");
+    expect(read.getAttribute("href")).toBe("/learn/G2?level=FOUNDATIONS");
+    expect(revisit.getAttribute("href")).toBe("/practice?competency=G2&level=FOUNDATIONS");
+    expect(practice.getAttribute("href")).toBe("/practice?competency=G3&level=FOUNDATIONS");
+    expect(review.classList.contains("secondary-button")).toBe(true);
+    expect(revisit.classList.contains("secondary-button")).toBe(true);
+    expect(read.classList.contains("primary-button")).toBe(true);
+    expect(practice.classList.contains("primary-button")).toBe(true);
   });
 
   it("replaces each Up Next card with completion guidance when the selected level is complete", () => {
@@ -95,7 +105,9 @@ describe("dashboard focus cards", () => {
     expect(lessons.getByRole("link", { name: "Review Lesson 6" })).toBeDefined();
     expect(skills.getByRole("link", { name: "Revisit Skill 6" })).toBeDefined();
     expect(lessonComplete.getByText("All 6 lessons in Foundations are complete.")).toBeDefined();
-    expect(lessonComplete.getByRole("link", { name: "Browse All Lessons" }).getAttribute("href")).toBe("/learn?level=FOUNDATIONS");
+    const browseLessons = lessonComplete.getByRole("link", { name: "Browse All Lessons" });
+    expect(browseLessons.getAttribute("href")).toBe("/learn?level=FOUNDATIONS");
+    expect(browseLessons.classList.contains("primary-button")).toBe(true);
     expect(practiceComplete.getByText(/choose Intermediate Practice/)).toBeDefined();
     expect(practiceComplete.getByRole("link", { name: "Browse Practice in This Level" }).getAttribute("href")).toBe("/practice?level=FOUNDATIONS");
   });

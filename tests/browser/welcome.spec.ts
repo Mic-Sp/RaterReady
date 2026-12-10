@@ -160,7 +160,7 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
     const placement = page.getByRole("region", { name: "Change Your Learning Level" });
     await expect(placement.getByLabel("Learning Level", { exact: true })).toHaveValue("INTERMEDIATE");
-    await expect(placement).toContainText("Diagnostic suggestion · Foundations");
+    await expect(placement).toContainText("Diagnostic Suggestion · Foundations");
     await expect(placement.getByRole("link")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Optional Skills Check" })).toHaveCount(0);
     expect(await db.moduleProgress.findMany({ where: { candidateId: user.id } })).toEqual(progress);
@@ -182,7 +182,7 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await placement.getByLabel("Learning Level", { exact: true }).selectOption("ADVANCED");
     await placement.getByRole("button", { name: "Save Learning Level" }).click();
     await expect(page).toHaveURL("/dashboard?notice=level-saved");
-    await expect(placement).toContainText("Diagnostic suggestion · Foundations");
+    await expect(placement).toContainText("Diagnostic Suggestion · Foundations");
     await page.getByRole("button", { name: "Sign Out", exact: true }).click();
     await expect(page).toHaveURL("/login");
     await signIn(page, "admin-michael");

@@ -136,9 +136,28 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     await expect(card).not.toHaveCSS("box-shadow", rest.shadow);
     await checkAccessibility(page, `/practice (${theme})`);
     await page.goto("/dashboard");
+    await page.mouse.move(0, 0);
     const curriculum = page.getByRole("region", { name: "Learning Curriculum" });
-    await expect(curriculum).toHaveCSS("background-color", shellFill);
-    await expect(curriculum.getByRole("article").first()).toHaveCSS("background-color", cardFill);
+    await expect(page.locator(".learning-dashboard")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(page.locator(".dashboard-header")).toHaveCSS("background-image", /^linear-gradient/);
+    await expect(curriculum).toHaveCSS("border-radius", "16px");
+    await expect(curriculum).not.toHaveCSS("box-shadow", "none");
+    await expect(curriculum).not.toHaveCSS("background-color", shellFill);
+    if (theme === "light") await expect(curriculum).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    const focusCard = curriculum.getByRole("article").first();
+    const sectionFill = await curriculum.evaluate(node => getComputedStyle(node).backgroundColor);
+    await expect(focusCard).not.toHaveCSS("background-color", sectionFill);
+    await expect(focusCard).toHaveCSS("border-radius", "12px");
+    const nextLessonAction = curriculum.locator(".primary-button");
+    await expect(nextLessonAction).toHaveCSS("color", "rgb(255, 255, 255)");
+    const actionFill = await nextLessonAction.evaluate(node => getComputedStyle(node).backgroundColor);
+    await nextLessonAction.hover();
+    await expect(nextLessonAction).not.toHaveCSS("background-color", actionFill);
+    await focusCard.hover();
+    await expect(focusCard).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -2)");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(focusCard).toHaveCSS("transform", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
   }
 
   const paths = ["/dashboard", "/learn/G1", "/practice", "/technical-preview", "/capstone"];

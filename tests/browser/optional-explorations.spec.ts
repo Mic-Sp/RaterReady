@@ -128,7 +128,7 @@ test("optional workflow walkthrough supports recommendations, keyboard setup, pe
     await cutOff.press("Space");
     await expect(cutOff).toBeChecked();
     await expect(feedback).toContainText("Try widening the windows");
-    await expect(labEntry.getByText("In progress", { exact: true })).toBeVisible();
+    await expect(labEntry.getByText("In Progress", { exact: true })).toBeVisible();
     await expect(next(2)).toBeEnabled();
     await expect(next(2)).toHaveClass(/primary-button/);
     await expect(step(1)).toHaveAccessibleName(/complete/);

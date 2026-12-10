@@ -157,7 +157,7 @@ it("shows candidate dashboard readiness and both result links without form names
     />;
   }
   const { container, rerender } = render(dashboard({ ...base, kind: "EMAIL_UNVERIFIED" }));
-  expect(screen.getByText("Verify your email before starting the exam")).toBeDefined();
+  expect(screen.getByText("Verify Your Email Before Starting the Exam")).toBeDefined();
   expect(screen.getByText("0 of 12 required practice completions (12 of 18 catalog scenarios required).")).toBeDefined();
   expect(container.innerHTML).not.toMatch(internalExamLabels);
 
