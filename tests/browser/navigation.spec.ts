@@ -32,7 +32,17 @@ test("learner routes share one header and card frame at desktop and mobile text 
     await db.diagnosticSession.deleteMany({ where: { candidateId: candidate.id } });
     await db.candidateProfile.update({ where: { userId: candidate.id }, data: { onboardingCompletedAt: new Date(), diagnosticStatus: "NOT_STARTED" } });
     const scenario = await db.scenario.findFirstOrThrow({ where: { bank: "PRACTICE", track: "GENERALIST", status: "PUBLISHED" } });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const headerEdges = () => page.locator(".navigation-chrome").evaluate((chrome) => {
+      const { left, right } = chrome.getBoundingClientRect();
+      return { left, right, markLeft: chrome.querySelector(".brand svg")!.getBoundingClientRect().left };
+    });
+    await page.goto("/");
+    const publicEdges = await headerEdges();
+    await page.goto("/login");
+    expect(await headerEdges()).toEqual(publicEdges);
     await signIn(page, "demo-marcus");
+    expect(await headerEdges()).toEqual(publicEdges);
     const routes = [
       ["/dashboard", []],
       ["/learn", [".curriculum-list"]],
@@ -65,7 +75,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
         await expect(workflow.getByRole("list")).toBeVisible();
         await accessible(page);
         const header = page.getByRole("banner");
-        const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
+        const viewportWidth = await page.evaluate(() => document.documentElement.getBoundingClientRect().width);
         const headerBounds = (await header.boundingBox())!;
         expect(headerBounds.x).toBe(0);
         expect(headerBounds.width).toBe(viewportWidth);
@@ -82,7 +92,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
           expect((await page.getByRole("main").boundingBox())!.y).toBeGreaterThanOrEqual((await header.boundingBox())!.height);
         }
         const baseline = await learnerFrame(page);
-        expect(baseline.header).toEqual(baseline.shell);
+        expect(baseline.header).toEqual(baseline.nav);
         expect(baseline.card).toEqual(baseline.shell);
         if (width === 1440) expect(baseline.shell.right - baseline.shell.left).toBe(1152);
         for (const [path, sections] of routes) {
@@ -138,6 +148,8 @@ test("learner routes share one header and card frame at desktop and mobile text 
               await page.keyboard.press("Tab");
               await expect(lab).toBeFocused();
               expect(await lab.evaluate(link => getComputedStyle(link, "::after").outlineWidth)).toBe("3px");
+              await page.keyboard.press("Tab");
+              await expect(explorations.getByRole("link", { name: "Basic Prompting Lab", exact: true })).toBeFocused();
               await page.keyboard.press("Tab");
               await expect(preview).toBeFocused();
               await expect(page.locator(".competency-grid .competency-tag .icon-badge")).toHaveCount(6);

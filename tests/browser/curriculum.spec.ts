@@ -250,7 +250,7 @@ test("Learn cards and their interiors align, with responsive comparisons and ins
           await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, textSize);
           const bounds = await horizontalBounds(card);
           const inner = await horizontalBounds(`${card} > h1`);
-          expect(bounds).toEqual(await horizontalBounds(".navigation-chrome"));
+          expect(bounds).toEqual(await horizontalBounds(".app-shell"));
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           if (path === "/learn") cardBounds[index] = { bounds, inner };
           else {

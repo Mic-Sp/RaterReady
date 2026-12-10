@@ -25,7 +25,7 @@ test("public landing explains the mission and gives keyboard access to registrat
   const header = page.getByRole("banner");
   await expect(header).toHaveAttribute("data-sticky", "true");
   expect((await header.boundingBox())!.x).toBe(0);
-  expect((await header.boundingBox())!.width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+  expect((await header.boundingBox())!.width).toBe(await page.evaluate(() => document.documentElement.getBoundingClientRect().width));
   await page.evaluate(() => window.scrollTo(0, 400));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
@@ -45,6 +45,7 @@ test("public landing explains the mission and gives keyboard access to registrat
   await headerSignIn.click();
   await expect(page).toHaveURL("/login");
   await expect(headerSignIn).toHaveCount(0);
+  await expect(header.getByRole("link", { name: "Create Account", exact: true })).toHaveCSS("white-space", "nowrap");
   const mark = page.getByRole("link", { name: "RaterReady RLHF Training Simulator", exact: true }).locator("svg");
   await expect(mark).toHaveCSS("color", "rgb(43, 42, 140)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
