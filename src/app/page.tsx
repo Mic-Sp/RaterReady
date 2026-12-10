@@ -41,12 +41,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const notice = (await searchParams)?.notice;
   const enrollmentOpen = publicRegistrationAllowed();
   return <article className="public-landing-page mx-auto max-w-6xl" aria-labelledby="landing-heading">
-    <section className="landing-hero relative isolate -m-3 grid items-center gap-8 overflow-hidden p-3 lg:grid-cols-2" aria-labelledby="landing-heading">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -top-24 -left-12 h-72 w-1/2 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/15" />
+    <section className="landing-hero relative isolate -m-3 grid items-center gap-8 p-3 lg:grid-cols-2" aria-labelledby="landing-heading">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 [mask-composite:intersect]
+        [mask-image:radial-gradient(ellipse_75%_75%_at_50%_45%,black_35%,transparent_78%),linear-gradient(to_right,transparent_3%,black_14%,black_86%,transparent_97%),linear-gradient(to_bottom,transparent_3%,black_14%,black_86%,transparent_97%)]">
+        <div className="absolute top-6 left-4 h-72 w-1/2 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/15" />
         <div className="absolute top-1/4 right-0 h-2/3 w-1/2 rounded-full bg-sky-300/25 blur-3xl dark:bg-sky-500/10" />
+        <div className="absolute inset-0 opacity-50 [background-image:radial-gradient(rgb(99_102_241/0.25)_1px,transparent_1px)] [background-size:22px_22px] dark:opacity-35" />
       </div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-50 [background-image:radial-gradient(rgb(99_102_241/0.25)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] dark:opacity-35" />
       <div>
         {notice === "account-erased" && <p className="success-note" role="status">Your account was erased. You have been signed out.</p>}
         <p className="landing-pill landing-free-badge">100% Free Forever</p>
