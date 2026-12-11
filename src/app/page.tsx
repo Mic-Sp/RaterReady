@@ -1,4 +1,5 @@
 import { publicRegistrationAllowed } from "../server/auth/registration-policy";
+import { independenceDisclaimer } from "../lib/site-copy";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { roleLandingPath } from "../lib/role-routing";
@@ -106,7 +107,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div><h2 id="landing-pilot-heading">Pilot &amp; Transparency</h2><DemoBadge /></div>
       <div className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         <p>{enrollmentOpen ? "Early access is open to sign-ups." : "Public registration is currently closed."} You can start lessons and untimed practice before verifying your email. Scenarios and demonstration accounts are fictional.</p>
-        <p>RaterReady is free for learners and for reentry and workforce development partners. RaterReady is independent and has no third-party endorsement. Its six Generalist skill areas are specific to RaterReady. A pilot credential does not guarantee employment.</p>
+        <p>RaterReady is free for learners and for reentry and workforce development partners. {independenceDisclaimer} Its six Generalist skill areas are specific to RaterReady. A pilot credential does not guarantee employment.</p>
       </div>
     </footer>
   </article>;

@@ -24,7 +24,6 @@ import { CandidateCredentials } from "../components/candidate-credentials";
 import { WorkflowLabNotice, WorkflowLabStatus } from "../components/workflow-lab-promotion";
 import { trackSubtitles } from "../components/track-subtitles";
 import { LearningCard } from "../components/learning-card";
-import { learningIndependenceNote } from "../components/reading-status";
 import { StatusBadge } from "../components/status-badge";
 import { BrandBackdrop } from "../components/brand-backdrop";
 import { chooseLevel, beginSkillsCheck } from "../learning/actions";
@@ -165,7 +164,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
       <p><strong className="dashboard-metric">{practiceAreas.size}</strong> of 6 competency areas practiced</p>
       <SegmentBar label="Competency areas with submitted practice" value={practiceAreas.size} max={6} />
     </div>
-    {remainingPractice && <p>Send a practice submission to check off a skill area. You can revisit any exercise.</p>}
+    {remainingPractice && <p className="dashboard-helper">Send a practice submission to check off a skill area. You can revisit any exercise.</p>}
     {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="dashboard-draft-link">Open Saved Draft: <SyntheticText rebrand>{draftTitle}</SyntheticText><span aria-hidden="true"> →</span></Link></p>}
     <ul className="learning-card-grid dashboard-focus-grid" role="list">
       {lastPracticed && practiceCard(lastPracticed.competency, lastPracticed.submissionCount)}
@@ -204,11 +203,11 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
           </li>;
         })}
       </ol>
-      <p className="mb-3 text-sm text-(--muted)">Credentials are issued after owner review confirms a passing score.</p>
+      <p className="dashboard-helper mb-3">Credentials are issued after owner review confirms a passing score.</p>
       {"continuation" in next
         ? <LevelContinuationAction continuation={next.continuation} />
         : <Link href={next.href} className="primary-button button-link" aria-describedby="dashboard-next-destination">{next.label}<span aria-hidden="true"> →</span></Link>}
-      <p id="dashboard-next-destination" className="mt-2 text-sm text-(--muted)"><SyntheticText disclosedAbove rebrand>{destinationHint}</SyntheticText></p>
+      <p id="dashboard-next-destination" className="dashboard-helper mt-2"><SyntheticText disclosedAbove rebrand>{destinationHint}</SyntheticText></p>
     </section>
     <WorkflowLabNotice {...workflowLab} placement="dashboard" />
 
@@ -222,7 +221,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
             {readiness.form === "A" && <div className="dashboard-stat">
               <p><strong className="dashboard-metric">{readiness.practice.completed}</strong> of {readiness.practice.required} required practice completions</p>
               <SegmentBar label="Required Practice Completions" value={readiness.practice.completed} max={readiness.practice.required} />
-              {!readiness.practice.accelerated && <p className="text-sm text-(--muted)">{readiness.practice.required} of {readiness.practice.total} catalog scenarios required.</p>}
+              {!readiness.practice.accelerated && <p className="dashboard-helper">{readiness.practice.required} of {readiness.practice.total} catalog scenarios required.</p>}
             </div>}
             <div className="dashboard-stat">
               <p><strong className="dashboard-metric">{readiness.practice.practiced}</strong> of {readiness.practice.total} scenarios practiced</p>
@@ -230,7 +229,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
           </div>}
           <div className={readiness?.kind === "MISSING_PRACTICE" ? "dashboard-readiness-callout" : undefined}>
             <p><strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam Access Is Open" : readiness ? headingTitle(examReadinessLabels[readiness.kind]) : "Not Yet Assessed"}</strong></p>
-            {readiness?.form === "A" && readiness.practice && <p>{practicePlacementGuidance(readiness.practice)}</p>}
+            {readiness?.form === "A" && readiness.practice && <p className="text-sm leading-relaxed">{practicePlacementGuidance(readiness.practice)}</p>}
           </div>
           {readiness?.latestFinalized && <p>Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View Score and Feedback</Link></p>}
           {readiness?.earlierFormA && <p>First attempt score · {readiness.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
@@ -254,7 +253,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
             ? <StatusBadge tone="success">Unlocked</StatusBadge>
             : <span className="dashboard-locked-badge"><IconBadge icon="lock" tone="slate" />Locked</span>}</p>
           <p><strong>{opportunities?.unlocked ? "Your Opportunity Queue Is Open" : examPassed ? "You Passed the Exam" : "Opportunities Unlock After You Pass the Exam"}</strong></p>
-          <p>{opportunities?.unlocked ? "Browse curated listings. Each listing explains how to apply and what to expect." : examPassed ? "An active credential is the last step to access the queue." : "Pass the Generalist Qualification Exam and earn an active credential to access the queue."}</p>
+          <p className="dashboard-helper">{opportunities?.unlocked ? "Browse curated listings. Each listing explains how to apply and what to expect." : examPassed ? "An active credential is the last step to access the queue." : "Pass the Generalist Qualification Exam and earn an active credential to access the queue."}</p>
           <div className="dashboard-card-action"><Link href="/opportunities" className="secondary-button button-link">Check Curated Opportunity Queue</Link></div>
         </section>
       </div>
@@ -292,6 +291,5 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
         <EvaluationReference />
       </div>
     </details>
-    <p className="learning-independence-note">{learningIndependenceNote}</p>
   </section>;
 }

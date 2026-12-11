@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma";
 import { RaterReadyMark } from "@/components/raterreadymark";
+import { independenceDisclaimer } from "../lib/site-copy";
 import { AccountBanner } from "./components/account-banner";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -71,7 +72,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <main id="main-content" tabIndex={-1}>{children}</main>
             {user?.role === "CANDIDATE" && <LearningActivity />}
             {user?.role === "CANDIDATE" && !activeExam && <FeedbackWidget />}
-            <footer className="site-footer">{operator ? "RaterReady · Reviewer operations" : "RaterReady · Free, independent AI evaluation training"}</footer>
+            <footer className="site-footer">
+              {user?.role === "CANDIDATE" && <p className="site-footer-disclaimer">{independenceDisclaimer}</p>}
+              <p>{operator ? "RaterReady · Reviewer operations" : "RaterReady · Free, independent AI evaluation training"}</p>
+            </footer>
           </div>
         </div>
       </body>

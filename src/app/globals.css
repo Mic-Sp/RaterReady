@@ -207,6 +207,7 @@ html { scroll-padding-top: calc(var(--site-sticky-height, 0px) + .5rem); }
 .navigation-links a { display: flex; align-items: center; min-height: 2.75rem; height: 100%; padding: .6rem .85rem; border: 1px solid transparent; border-radius: .6rem; font-size: .9375rem; text-decoration: none; text-underline-offset: .3rem; }
 .navigation-links a:hover { background: var(--surface-muted); }
 .navigation-links a[aria-current] { color: var(--accent-hover); background: var(--surface-indigo); border-color: var(--accent); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; }
+.candidate-nav > .navigation-links a[aria-current] { border-color: transparent; text-decoration: none; }
 .navigation-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .navigation-identity > p { flex: 1 1 12rem; font-size: .9375rem; }
 .account-label { display: block; color: var(--muted); font-size: .8125rem; }
@@ -280,8 +281,12 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); line-height: 1.2; letter-spacing: 
 .secondary-button:hover { background: var(--surface-indigo); }
 .form-note { margin-top: 1rem; color: var(--muted); font-size: .875rem; text-align: center; }
 .site-footer { padding: 1.5rem .5rem 0; color: var(--muted); font-size: .875rem; text-align: center; }
+.site-footer-disclaimer { margin-bottom: .35rem; line-height: 1.625; }
 .role-badge, .demo-badge { border-radius: .3rem; padding: .25rem .55rem; font-size: .875rem; font-weight: 700; }
 .role-badge { color: var(--success); background: var(--surface-emerald); border: 1px solid var(--success); border-radius: 999px; }
+.learner-shell .account-controls .role-badge {
+  @apply border-0 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200;
+}
 /* Every synthetic marker uses one text-bearing amber treatment; wrapping preserves 320px/200% reflow and forced-color borders. */
 .demo-badge { display: inline-flex; align-items: center; vertical-align: baseline; max-width: 100%; padding: .25rem .6rem; margin-block: .15rem; border: 2px solid var(--warning-border); border-radius: 999px; color: var(--warning); background: var(--surface-demo-badge); font-family: Arial, Helvetica, sans-serif; font-size: .8125rem; font-weight: 800; line-height: 1.4; letter-spacing: .035em; white-space: normal; }
 .synthetic-block, .synthetic-label-row, .synthetic-body { display: block; }
@@ -407,6 +412,7 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
   @apply border-indigo-200/80 bg-linear-to-br from-indigo-50 via-white to-violet-50 dark:border-indigo-400/25 dark:from-indigo-950/70 dark:via-slate-900 dark:to-violet-950/50;
 }
 .learning-dashboard .dashboard-focus-grid { gap: 1rem; }
+.dashboard-helper { @apply text-sm leading-relaxed text-(--muted); }
 .dashboard-section-header {
   display: flex;
   flex-wrap: wrap;
@@ -476,7 +482,7 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
   min-block-size: 44px;
   padding: .65rem 2.5rem .65rem .85rem;
 }
-.dashboard-exploration-row p { color: var(--muted); font-size: .875rem; }
+.dashboard-exploration-row p { @apply text-sm leading-relaxed text-(--muted); }
 .dashboard-exploration-link { color: var(--accent-hover); font-weight: 700; text-decoration: none; }
 /* Extend the link over the row while keeping the description separate from its accessible name. */
 .dashboard-exploration-link::after { content: ""; position: absolute; inset: 0; border-radius: .75rem; }

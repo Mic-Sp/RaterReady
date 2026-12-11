@@ -139,6 +139,12 @@ describe("protected role-routing shell", () => {
     expect(html).not.toContain("demo-notice");
     expect(html.includes("Operator Console")).toBe(identity.role === "ADMIN_REVIEWER");
     expect(html.includes("RaterReady · Reviewer operations")).toBe(identity.role === "ADMIN_REVIEWER");
+    const footer = html.slice(html.indexOf('<footer class="site-footer">'));
+    if (identity.role === "CANDIDATE") {
+      expect(footer).toContain('<p class="site-footer-disclaimer">RaterReady is independent and has no third-party endorsement.</p><p>RaterReady · Free, independent AI evaluation training</p>');
+    } else {
+      expect(footer).not.toContain("site-footer-disclaimer");
+    }
     expect(html.includes('class="status-badge status-neutral">Recommended</span>')).toBe(identity.role === "CANDIDATE");
   });
 
@@ -159,7 +165,7 @@ describe("protected role-routing shell", () => {
     expect(html).toContain('<span class="role-badge">Closed Alpha</span>');
     expect(html).not.toContain("account-notice");
     expect(header).not.toContain("DEMO - SYNTHETIC");
-    expect(html).toContain('<footer class="site-footer">RaterReady · Free, independent AI evaluation training</footer>');
+    expect(html).toContain('<footer class="site-footer"><p>RaterReady · Free, independent AI evaluation training</p></footer>');
     expect(html).not.toContain('aria-label="Main navigation"');
     expect(html).not.toContain("authenticated-shell");
     expect(html).not.toContain("Sign Out");

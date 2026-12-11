@@ -117,6 +117,10 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     const header = page.getByRole("banner");
     const headerFill = await header.evaluate(node => getComputedStyle(node).backgroundColor);
     expect(new Set([canvas[theme], shellFill, cardFill, headerFill]).size).toBe(4);
+    await expect(header.getByText("Candidate", { exact: true })).toHaveCSS("border-top-width", "0px");
+    await expect(header.getByRole("button", { name: "Sign Out" })).toHaveCSS("border-top-width", "1px");
+    await expect(header.getByRole("button", { name: "How It Works" })).toHaveCSS("border-top-width", "1px");
+    await expect(header.getByRole("button", { name: theme === "light" ? "Switch to Dark Mode" : "Switch to Light Mode" })).toBeVisible();
     await expect(header).toHaveCSS("border-bottom-color", theme === "light" ? "rgb(199, 210, 254)" : "rgb(83, 97, 133)");
     await expect(header).toHaveCSS("box-shadow", /0px 2px 10px/);
     await expect(header).toHaveCSS("backdrop-filter", "blur(12px)");
@@ -137,6 +141,10 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     await checkAccessibility(page, `/practice (${theme})`);
     await page.goto("/dashboard");
     await page.mouse.move(0, 0);
+    const footer = page.locator(".site-footer");
+    await expect(footer).toHaveCSS("text-align", "center");
+    await expect(footer.getByText("RaterReady is independent and has no third-party endorsement.")).toHaveCSS("font-size", "14px");
+    await expect(page.getByText("Credentials are issued after owner review confirms a passing score.")).toHaveCSS("font-size", "14px");
     const practice = page.getByRole("region", { name: "Generalist Practice Progress" });
     await expect(page.locator(".learning-dashboard")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     const dashboardHeader = page.locator(".dashboard-header");

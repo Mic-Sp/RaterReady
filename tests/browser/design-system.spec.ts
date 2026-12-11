@@ -54,7 +54,11 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
     expect((await nav.boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(brand!.y + brand!.height, account!.y + account!.height));
     expect(new Set(await nav.getByRole("link").evaluateAll((links) => links.map((link) => link.getBoundingClientRect().y))).size).toBe(1);
     await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("aria-current", "page");
-    expect(await nav.getByRole("link", { name: "Dashboard", exact: true }).evaluate((link) => getComputedStyle(link).textDecorationLine)).toBe("underline");
+    const activeTab = nav.getByRole("link", { name: "Dashboard", exact: true });
+    const inactiveFill = await nav.getByRole("link", { name: "Learn", exact: true }).evaluate(link => getComputedStyle(link).backgroundColor);
+    await expect(activeTab).not.toHaveCSS("background-color", inactiveFill);
+    await expect(activeTab).toHaveCSS("text-decoration-line", "none");
+    await expect(activeTab).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
     await page.getByRole("button", { name: "Sign Out", exact: true }).focus();
     expect(await page.getByRole("button", { name: "Sign Out", exact: true }).evaluate((button) => getComputedStyle(button).outlineWidth)).toBe("3px");
     const practice = page.getByRole("region", { name: "Generalist Practice Progress", exact: true });
