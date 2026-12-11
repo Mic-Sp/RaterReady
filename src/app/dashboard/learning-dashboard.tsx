@@ -29,7 +29,6 @@ import { BrandBackdrop } from "../components/brand-backdrop";
 import { chooseLevel, beginSkillsCheck } from "../learning/actions";
 import { promptingLabEntry } from "../../data/basicPromptingLab";
 import { PromptingLabRecommendation } from "@/components/labs/PromptingLabRecommendation";
-import { diagnosticSuggestedLevelSchema } from "../../server/domain/diagnostic";
 import { getDashboardNextStep, journey } from "./next-step";
 import { DashboardSectionHeader } from "./section-header";
 import { RequiredPracticeProgress, SegmentBar } from "../components/segment-bar";
@@ -70,8 +69,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   const diagnostic = profile.diagnostic;
   const diagnosticComplete = diagnostic?.status === "COMPLETED";
   const workflowLab = { userId: user.id, recommended: profile.workflowLabRecommended, savedProgress: profile.workflowLabProgress };
-  const suggestion = diagnosticComplete ? diagnosticSuggestedLevelSchema.parse(diagnostic.suggestedLevel) : null;
-  const suggestedLevel = learningLevels.find((item) => item.code === suggestion);
+  const suggestedLevel = learningLevels.find((item) => item.code === readiness?.practice.placement);
   const levelPractice = profile.practiceProgress.filter((item) => item.level === profile.selectedLevel);
   const practiceAreas = new Set(levelPractice.map((item) => item.competency));
   // Tied submission timestamps fall back to the highest skill number.

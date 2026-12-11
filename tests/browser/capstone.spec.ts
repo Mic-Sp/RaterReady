@@ -91,7 +91,7 @@ test("Intermediate diagnostic placement opens the first attempt with six accepte
     await page.getByRole("button", { name: "Get advisory feedback" }).click();
     await expect(page.getByRole("region", { name: "Suggested Starting Level" })).toContainText("Intermediate");
     await page.goto("/dashboard");
-    await expect(dashboard).toContainText("Diagnostic placement: Intermediate.");
+    await expect(dashboard).toContainText("Diagnostic placement: Intermediate Practice.");
     await expect(dashboard).toContainText("6 of 6 required practice completions");
     await expect(dashboard).toContainText("6 of 18 scenarios practiced");
     await dashboard.getByRole("link", { name: "View Exam Readiness" }).press("Enter");

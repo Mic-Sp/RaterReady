@@ -145,22 +145,51 @@ describe("Generalist Qualification Exam Readiness page", () => {
   });
 });
 
-it("shows candidate dashboard readiness and both result links without form names or pool counts", () => {
+function dashboard(readiness: CapstoneReadiness) {
   const userId = "dashboard-learner";
   const now = new Date(base.serverNow);
-  function dashboard(readiness: CapstoneReadiness) {
-    return <LearningDashboard
-      user={{ id: userId, name: "Demo Learner", accountCode: "demo-learner", role: "CANDIDATE",
-        sessionVersion: 0, isSyntheticFixture: true, emailVerifiedAt: null, demoLabel: "DEMO - SYNTHETIC" }}
-      profile={{
-        userId, selectedLevel: "FOUNDATIONS", track: "GENERALIST", diagnosticStatus: "NOT_STARTED",
-        onboardingCompletedAt: now, startedIntermediateFromDiagnostic: false, workflowLabRecommended: false,
-        workflowLabProgress: "NOT_STARTED", firstLessonOpenedAt: null, lastActiveAt: null, timeMultiplier: 1,
-        createdAt: now, updatedAt: now, moduleProgress: [], practiceProgress: [], diagnostic: null, curriculum: [],
-      }}
-      readiness={readiness} continuation={{ kind: "unavailable", level: "FOUNDATIONS" }} activeDraft={null}
-    />;
-  }
+  const placement = readiness.practice.placement;
+  return <LearningDashboard
+    user={{ id: userId, name: "Demo Learner", accountCode: "demo-learner", role: "CANDIDATE",
+      sessionVersion: 0, isSyntheticFixture: true, emailVerifiedAt: null, demoLabel: "DEMO - SYNTHETIC" }}
+    profile={{
+      userId, selectedLevel: "FOUNDATIONS", track: "GENERALIST", diagnosticStatus: placement ? "COMPLETED" : "NOT_STARTED",
+      onboardingCompletedAt: now, startedIntermediateFromDiagnostic: false, workflowLabRecommended: false,
+      workflowLabProgress: "NOT_STARTED", firstLessonOpenedAt: null, lastActiveAt: null, timeMultiplier: 1,
+      createdAt: now, updatedAt: now, moduleProgress: [], practiceProgress: [], curriculum: [],
+      diagnostic: placement ? { candidateId: userId, status: "COMPLETED", suggestedLevel: placement,
+        revision: 1, version: 1, answersJson: {}, feedbackJson: null, startedAt: now, completedAt: now,
+        isSyntheticFixture: true, demoLabel: "DEMO - SYNTHETIC" } : null,
+    }}
+    readiness={readiness} continuation={{ kind: "unavailable", level: "FOUNDATIONS" }} activeDraft={null}
+  />;
+}
+
+it.each([
+  ["ADVANCED", "Advanced Calibration", true],
+  ["INTERMEDIATE", "Intermediate Practice", true],
+  ["FOUNDATIONS", "Foundations", false],
+] as const)("shows stored %s placement consistently on the dashboard and exam page", async (placement, title, accelerated) => {
+  const view = { ...base, practice: { ...base.practice, placement, accelerated, required: accelerated ? 6 : 12 } };
+  mocks.readiness.mockResolvedValue(view);
+  const guidance = `Diagnostic placement: ${title}. ${accelerated
+    ? "Complete one Intermediate or Advanced scenario for each skill."
+    : "Complete one Foundations and one Intermediate scenario for each skill."}`;
+
+  const rendered = render(dashboard(view));
+  const level = screen.getByRole("region", { name: "Change Your Learning Level" });
+  expect(level.textContent).toContain(`Diagnostic Suggestion · ${title}`);
+  expect(within(screen.getByRole("region", { name: "Generalist Qualification Exam Readiness" })).getByText(guidance)).toBeDefined();
+  rendered.unmount();
+
+  await renderEntry();
+  const exam = within(screen.getByRole("region", { name: "Before You Start" }));
+  expect(exam.getByText(guidance)).toBeDefined();
+  expect(exam.getByRole("progressbar", { name: "Required Practice Completions" }).getAttribute("aria-valuemax"))
+    .toBe(String(view.practice.required));
+});
+
+it("shows candidate dashboard readiness and both result links without form names or pool counts", () => {
   const { container, rerender } = render(dashboard({ ...base, kind: "EMAIL_UNVERIFIED" }));
   expect(screen.getByText("Verify Your Email Before Starting the Exam")).toBeDefined();
   const required = screen.getByRole("progressbar", { name: "Required Practice Completions" });

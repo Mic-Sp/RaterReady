@@ -1,11 +1,14 @@
 import type { CapstoneReadiness } from "../../server/capstone/service";
+import { learningLevels } from "../../lib/learning-content";
 import { RequiredPracticeProgress } from "../components/segment-bar";
 
 /** Describe the first-attempt practice requirement for the learner's recorded placement. */
 export function practicePlacementGuidance(practice: CapstoneReadiness["practice"]) {
-  return practice.accelerated
-    ? `Diagnostic placement: ${practice.placement === "ADVANCED" ? "Advanced" : "Intermediate"}. Complete one Intermediate or Advanced scenario for each skill.`
+  const placement = learningLevels.find(({ code }) => code === practice.placement);
+  const requirement = practice.accelerated
+    ? "Complete one Intermediate or Advanced scenario for each skill."
     : "Complete one Foundations and one Intermediate scenario for each skill.";
+  return placement ? `Diagnostic placement: ${placement.title}. ${requirement}` : requirement;
 }
 
 /** Explain the saved placement and first-attempt practice requirement alongside catalog participation. */
