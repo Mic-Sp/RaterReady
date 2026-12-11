@@ -16,21 +16,28 @@ beforeEach(() => {
 it.each([
   ["MISSING_PRACTICE", "Practice", "Go to the Qualification Exam"],
   ["READY", "Qualification Exam", "Go to the Qualification Exam"],
-  ["ACTIVE", "Qualification Exam", "Check my exam status"],
-  ["AWAITING_REVIEW", "Owner Review", "Check my exam status"],
-  ["COOLDOWN", "Qualification Exam", "Check my exam status"],
-  ["ALREADY_PASSED", "Queue Unlocked", "Check my exam status"],
+  ["ACTIVE", "Qualification Exam", "Check My Exam Status"],
+  ["AWAITING_REVIEW", "Owner Review", "Check My Exam Status"],
+  ["COOLDOWN", "Qualification Exam", "Check My Exam Status"],
+  ["ALREADY_PASSED", "Queue Unlocked", "Check My Exam Status"],
 ] as const)("uses %s to highlight the current step and keep locked previews link-free", async (kind, label, action) => {
   mocks.queue.mockResolvedValue({ unlocked: false, reason: kind === "ALREADY_PASSED" ? "ACTIVE_CREDENTIAL_REQUIRED" : "FINALIZED_PASS_REQUIRED",
     listings: [{ url: "https://locked-listing.invalid", title: "PRIVATE_LISTING" }] });
-  mocks.readiness.mockResolvedValue({ kind, practice: { completed: 1, required: 12 } });
+  mocks.readiness.mockResolvedValue({ kind, practice: { completed: 2, required: 6 } });
   const html = renderToStaticMarkup(await OpportunityQueuePage());
   expect(mocks.guard).toHaveBeenCalledWith("CANDIDATE");
   expect(mocks.readiness).toHaveBeenCalledWith("TEST_DB", "candidate");
   expect(html.match(/aria-current="step"/g)).toHaveLength(1);
   expect(html).toContain(`aria-current="step"><span aria-hidden="true">○</span><strong>${label}</strong>`);
   expect(html).toContain(`href="/capstone">${action}</a>`);
-  expect(html.match(/>Sample preview</g)).toHaveLength(2);
+  expect(html.match(/>You Are Here</g)).toHaveLength(1);
+  expect(html.match(/>Sample Preview</g)).toHaveLength(2);
+  if (kind === "MISSING_PRACTICE") {
+    expect(html).toContain("<strong class=\"text-3xl font-bold tabular-nums\">2</strong> of 6 required practice completions");
+    expect(html).toContain('role="progressbar" aria-label="Required Practice Completions" aria-valuemin="0" aria-valuemax="6" aria-valuenow="2"');
+  } else {
+    expect(html).not.toContain('role="progressbar"');
+  }
   expect(html).toContain("About These Links");
   expect(html).toContain("sharing your credential publicly is always your choice");
   expect(html).not.toMatch(/PRIVATE_LISTING|locked-listing\.invalid|NO_FORMAL_PARTNERSHIP/);
@@ -49,7 +56,7 @@ it("renders authorized external links without exposing stored placeholders or in
   expect(html).toContain("Available Curated Listings");
   expect(html).toContain('href="https://public-applications.example.commercial/role"');
   expect(html).toContain("Availability varies");
-  expect(html).not.toMatch(/example\.org|NO_FORMAL_PARTNERSHIP|Sample preview/);
+  expect(html).not.toMatch(/example\.org|NO_FORMAL_PARTNERSHIP|Sample Preview/);
   expect(mocks.readiness).not.toHaveBeenCalled();
 });
 

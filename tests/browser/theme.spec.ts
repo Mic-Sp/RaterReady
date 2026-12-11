@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
+import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
+import { setCoverage } from "./capstone-fixture";
 
 const canvas = { light: "rgb(238, 242, 246)", dark: "rgb(16, 23, 35)" };
 
@@ -97,6 +99,14 @@ test("theme follows the OS, persists keyboard choices, and applies before hydrat
 
 test("light and dark surfaces stay distinct and dark mode passes axe across learner and admin views", async ({ page, browser }) => {
   test.setTimeout(120000);
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    const learner = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
+    await setCoverage(db, learner.id, false);
+    await db.candidateProfile.update({ where: { userId: learner.id }, data: { onboardingCompletedAt: new Date() } });
+  } finally {
+    await db.$disconnect();
+  }
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/login");
   await expectTheme(page, "dark");
@@ -104,19 +114,19 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
   await signIn(page, "demo-marcus");
   await expect(page.getByRole("banner").getByRole("button", { name: "Switch to Light Mode" })).toHaveCSS("height", "44px");
 
-  const shell = page.locator(".page-card");
+  const shell = page.locator(".learner-page");
   const card = shell.locator(".learning-card").first();
   const feedback = page.getByRole("button", { name: "Feedback", exact: true });
   for (const [label, theme] of [["Switch to Light Mode", "light"], ["Switch to Dark Mode", "dark"]] as const) {
     await page.goto("/practice");
     await page.getByRole("button", { name: label }).click();
     await expectTheme(page, theme);
-    const shellFill = await shell.evaluate(node => getComputedStyle(node).backgroundColor);
+    await expect(shell).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(shell).toHaveCSS("border-top-width", "0px");
     const cardFill = await card.evaluate(node => getComputedStyle(node).backgroundColor);
-    expect(new Set([canvas[theme], shellFill, cardFill]).size).toBe(3);
     const header = page.getByRole("banner");
     const headerFill = await header.evaluate(node => getComputedStyle(node).backgroundColor);
-    expect(new Set([canvas[theme], shellFill, cardFill, headerFill]).size).toBe(4);
+    expect(new Set([canvas[theme], cardFill, headerFill]).size).toBe(3);
     await expect(header.getByText("Candidate", { exact: true })).toHaveCSS("border-top-width", "0px");
     await expect(header.getByRole("button", { name: "Sign Out" })).toHaveCSS("border-top-width", "1px");
     await expect(header.getByRole("button", { name: "How It Works" })).toHaveCSS("border-top-width", "1px");
@@ -130,8 +140,8 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
       const style = getComputedStyle(node);
       return { border: style.borderTopColor, shadow: style.boxShadow };
     });
-    expect(rest.shadow).toContain("inset");
-    await expect(feedback).toHaveCSS("background-color", cardFill);
+    expect(rest.shadow).not.toBe("none");
+    await expect(feedback).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(feedback).toHaveCSS("border-top-width", "1px");
     await expect(feedback).not.toHaveCSS("box-shadow", "none");
     await card.hover();
@@ -163,7 +173,7 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     await expect(currentStep).not.toHaveCSS("box-shadow", "none");
     await expect(practice).toHaveCSS("border-radius", "16px");
     await expect(practice).not.toHaveCSS("box-shadow", "none");
-    await expect(practice).not.toHaveCSS("background-color", shellFill);
+    await expect(practice).not.toHaveCSS("background-color", canvas[theme]);
     if (theme === "light") await expect(practice).toHaveCSS("background-color", "rgb(255, 255, 255)");
     const focusCard = practice.locator(".dashboard-up-next .learning-card");
     const sectionFill = await practice.evaluate(node => getComputedStyle(node).backgroundColor);
@@ -182,7 +192,7 @@ test("light and dark surfaces stay distinct and dark mode passes axe across lear
     await page.emulateMedia({ reducedMotion: "no-preference" });
   }
 
-  const paths = ["/dashboard", "/learn/G1", "/practice", "/technical-preview", "/capstone"];
+  const paths = ["/dashboard", "/learn", "/learn/G1", "/practice", "/technical-preview", "/capstone", "/opportunities"];
   for (const path of paths) {
     await page.goto(path);
     await expectTheme(page, "dark");

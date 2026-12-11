@@ -1,4 +1,5 @@
 import type { CapstoneReadiness } from "../../server/capstone/service";
+import { RequiredPracticeProgress } from "../components/segment-bar";
 
 /** Describe the first-attempt practice requirement for the learner's recorded placement. */
 export function practicePlacementGuidance(practice: CapstoneReadiness["practice"]) {
@@ -14,8 +15,8 @@ export function PracticeReadiness({ view }: { view: Pick<CapstoneReadiness, "for
     <p><strong>{practice.practiced} of {practice.total} scenarios practiced</strong></p>
     {view.form === "A" && <>
       <p>{practicePlacementGuidance(practice)}</p>
-      <p>{practice.completed} of {practice.required} required practice completions
-        {practice.accelerated ? "." : ` (${practice.required} of ${practice.total} catalog scenarios required).`}</p>
+      <RequiredPracticeProgress completed={practice.completed} required={practice.required} />
+      {!practice.accelerated && <p className="mt-2">{practice.required} of {practice.total} catalog scenarios required.</p>}
     </>}
   </>;
 }

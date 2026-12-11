@@ -408,7 +408,12 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
   @apply rounded-2xl border border-slate-200/90 bg-white shadow-md shadow-slate-900/5 dark:border-slate-700/80 dark:bg-slate-900/95 dark:shadow-black/20;
   padding: var(--space-card);
 }
-.learning-dashboard .dashboard-header {
+.learner-page > .learner-page-header {
+  @apply rounded-2xl border shadow-md;
+  padding: var(--space-card);
+}
+.learning-dashboard .dashboard-header,
+.learner-page > .learner-page-header {
   @apply border-indigo-200/80 bg-linear-to-br from-indigo-50 via-white to-violet-50 dark:border-indigo-400/25 dark:from-indigo-950/70 dark:via-slate-900 dark:to-violet-950/50;
 }
 .learning-dashboard .dashboard-focus-grid { gap: 1rem; }
@@ -1202,6 +1207,15 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .learning-page .opportunity-about h2 { font-size: 1.125rem; margin-bottom: .25rem; }
 .opportunity-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin-top: 1.1rem; }
 .opportunity-actions .button-link { width: fit-content; max-width: 100%; margin: 0; }
+
+.learner-page > :where(.learner-section-card, .reference-panel, .opportunity-about),
+:where(.learner-page) > :where(.learning-card-grid) .learning-card {
+  @apply rounded-2xl border border-slate-200/80 bg-white/95 shadow-sm dark:border-slate-700/80 dark:bg-slate-900/95;
+  padding: var(--space-card);
+}
+.learner-page > :where(.learner-section-card, .reference-panel, .opportunity-about) {
+  margin-block: 1rem 0;
+}
 
 .operator-shell .navigation-chrome { grid-template-columns: minmax(0, 1fr); gap: .6rem 1rem; border-top: 4px solid var(--emphasis); }
 .operator-mode {

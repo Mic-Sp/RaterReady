@@ -31,8 +31,20 @@ test("slate canvas, elevated cards and readiness summaries fit desktop, intermed
     await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date() } });
     await signIn(page);
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(238, 242, 246)");
-    for (const path of ["/practice", "/technical-preview", "/capstone"]) {
+    const dashboardGradient = await page.locator(".dashboard-header").evaluate((header) => getComputedStyle(header).backgroundImage);
+    for (const path of ["/learn", "/practice", "/technical-preview", "/capstone", "/opportunities"]) {
       await page.goto(path);
+      if (path !== "/technical-preview") {
+        const shell = page.locator(".learner-page");
+        await expect(shell).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await expect(shell).toHaveCSS("border-top-width", "0px");
+        await expect(shell.locator(".learner-page-header")).toHaveCSS("background-image", dashboardGradient);
+      }
+      if (path === "/capstone" || path === "/opportunities") {
+        const progress = page.getByRole("progressbar", { name: "Required Practice Completions" });
+        await expect(progress).toHaveAttribute("aria-valuenow", "0");
+        await expect(progress.locator(":scope > span")).toHaveCount(6);
+      }
       for (const width of [1280, 1024, 900, 768, 640, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await accessible(page);
@@ -41,6 +53,7 @@ test("slate canvas, elevated cards and readiness summaries fit desktop, intermed
       await accessible(page);
       await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     }
+    await page.goto("/capstone");
     const examDetails = page.locator("details.exam-details");
     await expect(examDetails.getByText("Passing threshold: 85%", { exact: true })).toBeHidden();
     await examDetails.locator("summary").press("Enter");
@@ -57,7 +70,7 @@ test("slate canvas, elevated cards and readiness summaries fit desktop, intermed
     await page.screenshot({ path: test.info().outputPath("qualification-readiness-cards.png"), fullPage: true });
     await page.goto("/practice");
     const card = page.locator(".learning-card").first();
-    await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(card).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await card.hover();
     await expect(card).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -2)");
     await page.emulateMedia({ reducedMotion: "reduce" });

@@ -10,31 +10,32 @@ import { getCapstoneReadiness, type CapstoneReadiness } from "../../server/capst
 import { externalOpportunityUrl, opportunityLinkLabels } from "../../lib/opportunity-content";
 import { reviewTimestamp } from "../../lib/review-presentation";
 import { AboutOpportunityLinks } from "./about-links";
+import { RequiredPracticeProgress } from "../components/segment-bar";
 
 const steps = ["Practice", "Qualification Exam", "Owner Review", "Queue Unlocked"];
 
 function lockedJourney(readiness: CapstoneReadiness, waitingForCredential: boolean) {
-  if (waitingForCredential) return { step: 3, detail: "Your passing exam result is recorded. The queue opens when your credential is active.", action: "Check my exam status" };
-  if (readiness.kind === "AWAITING_REVIEW") return { step: 2, detail: "Your submission is in review. You can check its status on the exam page.", action: "Check my exam status" };
-  if (readiness.kind === "ACTIVE") return { step: 1, detail: "Your exam is in progress. Resume it from the exam page.", action: "Check my exam status" };
-  if (readiness.kind === "COOLDOWN" || readiness.latestFinalized) return { step: 1, detail: "A passing exam result of 85% or higher opens the queue. Check your exam status for your result or next attempt.", action: "Check my exam status" };
+  if (waitingForCredential) return { step: 3, detail: "Your passing exam result is recorded. The queue opens when your credential is active.", action: "Check My Exam Status" };
+  if (readiness.kind === "AWAITING_REVIEW") return { step: 2, detail: "Your submission is in review. You can check its status on the exam page.", action: "Check My Exam Status" };
+  if (readiness.kind === "ACTIVE") return { step: 1, detail: "Your exam is in progress. Resume it from the exam page.", action: "Check My Exam Status" };
+  if (readiness.kind === "COOLDOWN" || readiness.latestFinalized) return { step: 1, detail: "A passing exam result of 85% or higher opens the queue. Check your exam status for your result or next attempt.", action: "Check My Exam Status" };
   if (readiness.kind === "MISSING_PRACTICE") return { step: 0,
-    detail: `${readiness.practice.completed} of ${readiness.practice.required} required practice completions. Check exam readiness for your practice path.`,
+    practice: readiness.practice, detail: "Check exam readiness for your practice path.",
     action: "Go to the Qualification Exam" };
   return { step: 1, detail: "The queue opens after owner review confirms a passing exam result of 85% or higher.", action: "Go to the Qualification Exam" };
 }
 
 function OpportunityPreview() {
-  return <section className="learning-section" aria-labelledby="opportunity-preview-heading">
+  return <section className="learner-section-card learning-section" aria-labelledby="opportunity-preview-heading">
     <h2 id="opportunity-preview-heading">What You’ll Find Here</h2>
     <ul className="learning-card-grid" role="list">
       <li><article className="learning-card">
-        <p className="competency-tag opportunity-sample-label">Sample preview</p>
+        <p className="competency-tag opportunity-sample-label">Sample Preview</p>
         <h3>Public Applications</h3>
         <p>Public application pages for remote AI evaluation, with notes on where to check screening and eligibility.</p>
       </article></li>
       <li><article className="learning-card">
-        <p className="competency-tag opportunity-sample-label">Sample preview</p>
+        <p className="competency-tag opportunity-sample-label">Sample Preview</p>
         <h3>Role Information</h3>
         <p>Public information about evaluation work, with source and verification dates so you know where to check current terms.</p>
       </article></li>
@@ -47,23 +48,24 @@ export default async function OpportunityQueuePage() {
   const candidate = await requirePageRole("CANDIDATE");
   const view = await getCandidateOpportunities(prisma);
   const journey = view.unlocked ? null : lockedJourney(await getCapstoneReadiness(prisma, candidate.id), view.reason === "ACTIVE_CREDENTIAL_REQUIRED");
-  return <article className="page-card learning-page opportunities-page" aria-labelledby="opportunity-heading">
-    <header>
-      <p className="eyebrow"><DemoBadge /> · Independent curation</p>
+  return <article className="learner-page learning-page opportunities-page" aria-labelledby="opportunity-heading">
+    <header className="learner-page-header">
+      <p className="eyebrow"><DemoBadge /> · Independent Curation</p>
       <IconHeading id="opportunity-heading" icon="opportunity" tone="emerald">Curated Remote Opportunity Queue</IconHeading>
       <p className="page-intro">Chosen by RaterReady, not by employers</p>
     </header>
     {journey ? <>
-      <section className="learning-section" aria-labelledby="queue-progress-heading">
+      <section className="learner-section-card learning-section" aria-labelledby="queue-progress-heading">
         <h2 id="queue-progress-heading">Unlock Your Opportunity Queue</h2>
         <ol className="opportunity-steps" role="list" aria-label="Progress toward queue access">
           {steps.map((label, index) => <li key={label} aria-current={index === journey.step ? "step" : undefined}>
             <span aria-hidden="true">{index < journey.step ? "✓" : "○"}</span>
             <strong>{label}</strong>
-            <span className="opportunity-step-status">{index < journey.step ? "Complete" : index === journey.step ? "You are here" : "Upcoming"}</span>
+            <span className="opportunity-step-status">{index < journey.step ? "Complete" : index === journey.step ? "You Are Here" : "Upcoming"}</span>
           </li>)}
         </ol>
-        <p>{journey.detail}</p>
+        {journey.practice && <RequiredPracticeProgress completed={journey.practice.completed} required={journey.practice.required} />}
+        <p className={journey.practice ? "mt-2" : undefined}>{journey.detail}</p>
         {journey.step === 0 && <p>The queue opens after a passing exam result of 85% or higher.</p>}
       </section>
       <OpportunityPreview />
@@ -71,7 +73,7 @@ export default async function OpportunityQueuePage() {
         <Link href="/capstone" className="primary-button button-link">{journey.action}</Link>
         <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
       </div>
-    </> : <section className="learning-section" aria-labelledby="available-listings-heading">
+    </> : <section className="learner-section-card learning-section" aria-labelledby="available-listings-heading">
       <h2 id="available-listings-heading">Available Curated Listings</h2>
       <p>These are representative links and fictional referral examples. Check current terms with each organization.</p>
       {!view.listings.length ? <p>No active listings are available right now.</p> : <ul className="practice-catalog">{view.listings.map((listing) => {

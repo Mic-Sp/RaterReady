@@ -6,7 +6,7 @@ import { curriculumLessons } from "../../../prisma/curriculum-lessons";
 import { generalistCompetencyOrder } from "../../lib/generalist-competencies";
 import type { LevelContinuation } from "../../lib/learning-progression";
 import { LearningDashboard } from "./learning-dashboard";
-import { SegmentBar } from "./segment-bar";
+import { SegmentBar } from "../components/segment-bar";
 
 vi.mock("server-only", () => ({}));
 vi.mock("../learning/actions", () => ({ advanceLearningLevel: vi.fn(), beginSkillsCheck: vi.fn(), chooseLevel: vi.fn() }));

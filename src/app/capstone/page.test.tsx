@@ -77,12 +77,16 @@ describe("Generalist Qualification Exam Readiness page", () => {
     const readiness = within(screen.getByRole("region", { name: "Before You Start" }));
     expect(container.querySelectorAll(".exam-checklist > li")).toHaveLength(3);
     expect(readiness.getByText("0 of 18 scenarios practiced")).toBeDefined();
-    expect(readiness.getByText("0 of 12 required practice completions (12 of 18 catalog scenarios required).")).toBeDefined();
+    const required = readiness.getByRole("progressbar", { name: "Required Practice Completions" });
+    expect(required.getAttribute("aria-valuenow")).toBe("0");
+    expect(required.getAttribute("aria-valuemax")).toBe("12");
+    expect(required.children).toHaveLength(6);
+    expect(required.previousElementSibling?.textContent).toBe("0 of 12 required practice completions");
+    expect(readiness.getByText("12 of 18 catalog scenarios required.")).toBeDefined();
     expect(readiness.getByRole("link", { name: "Practice Skill 1" }).getAttribute("href")).toBe("/practice?competency=G1&level=FOUNDATIONS");
     expect(readiness.getByRole("heading", { name: "Complete the Required Practice" })).toBeDefined();
     expect((readiness.getByRole("button", { name: "Start Qualification Exam" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText("PRIVATE_MESSAGE")).toBeNull();
-    expect(container.querySelector('[role="progressbar"], .threshold-track')).toBeNull();
 
     const summary = screen.getByText("Exam Details");
     expect(summary.closest("details")?.open).toBe(false);
@@ -101,6 +105,7 @@ describe("Generalist Qualification Exam Readiness page", () => {
       latestFinalized: firstResult });
     const { container } = await renderEntry();
     expect(screen.getByRole("heading", { name: "Practice Once More to Unlock Your Retake" })).toBeDefined();
+    expect(screen.queryByRole("progressbar", { name: "Required Practice Completions" })).toBeNull();
     expect(screen.getByText("Latest finalized score · 84.00 / 100.")).toBeDefined();
     expect(container.innerHTML).not.toMatch(internalExamLabels);
     expect(screen.getByRole("link", { name: "View Score and Competency Feedback" }).getAttribute("href")).toBe("/capstone/reviewed");

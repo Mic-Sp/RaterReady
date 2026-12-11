@@ -55,9 +55,9 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
       await expect(page.getByRole("heading", { name: `${level.title} Lessons`, exact: true })).toBeVisible();
       await expectNoFixtureSlugs(page);
       await expect(page.getByRole("navigation", { name: "Curriculum levels" }).getByRole("link", { name: level.title })).toHaveAttribute("aria-current", "page");
-      await expect(page.getByText("Start here", { exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: /^Read lesson/ })).toHaveCount(6);
-      await page.getByRole("link", { name: "Read lesson 1", exact: true }).click();
+      await expect(page.getByText("Start Here", { exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: /^Read Lesson/ })).toHaveCount(6);
+      await page.getByRole("link", { name: "Read Lesson 1", exact: true }).click();
       const lessons = curriculumLessons.filter((item) => item.level === level.code);
       for (let index = 0; index < lessons.length; index++) {
         const { content } = lessons[index];
@@ -207,7 +207,7 @@ test("completes each level in sequence, then preserves reading across reloads an
       await page.reload();
       await expect(curriculum.getByRole("article")).toHaveCount(0);
       await curriculum.getByRole("link", { name: "Browse All Lessons", exact: true }).click();
-      await page.getByRole("link", { name: "Read lesson 1", exact: true }).click();
+      await page.getByRole("link", { name: "Read Lesson 1", exact: true }).click();
       await expect(page.locator(".lesson-marked")).toHaveText("✓ Completed");
       await expect(progress).toHaveAttribute("value", "6");
       await expect(page.getByRole("button", { name: /^Complete &/ })).toHaveCount(0);

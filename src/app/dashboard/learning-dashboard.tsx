@@ -32,7 +32,7 @@ import { PromptingLabRecommendation } from "@/components/labs/PromptingLabRecomm
 import { diagnosticSuggestedLevelSchema } from "../../server/domain/diagnostic";
 import { getDashboardNextStep, journey } from "./next-step";
 import { DashboardSectionHeader } from "./section-header";
-import { SegmentBar } from "./segment-bar";
+import { RequiredPracticeProgress, SegmentBar } from "../components/segment-bar";
 
 const notices: Record<string, string> = {
   "level-saved": "Learning level saved. All completed lessons remain saved.",
@@ -219,8 +219,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
           <p className="track-subtitle">{trackSubtitles.exam}</p>
           {readiness?.practice && <div className={`mt-2 mb-4 grid gap-3${readiness.form === "A" ? " sm:grid-cols-2" : ""}`}>
             {readiness.form === "A" && <div className="dashboard-stat">
-              <p><strong className="dashboard-metric">{readiness.practice.completed}</strong> of {readiness.practice.required} required practice completions</p>
-              <SegmentBar label="Required Practice Completions" value={readiness.practice.completed} max={readiness.practice.required} />
+              <RequiredPracticeProgress completed={readiness.practice.completed} required={readiness.practice.required} />
               {!readiness.practice.accelerated && <p className="dashboard-helper">{readiness.practice.required} of {readiness.practice.total} catalog scenarios required.</p>}
             </div>}
             <div className="dashboard-stat">

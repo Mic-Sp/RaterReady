@@ -102,19 +102,19 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
   const ready = view.kind === "READY";
   const current: { title: string; detail?: string } = eligibility[view.kind];
   const practiceTarget = view.form === "A" ? view.practice.missing[0] : undefined;
-  return <article className="page-card learning-page qualification-readiness" aria-labelledby="capstone-heading">
-    <header>
+  return <article className="learner-page learning-page qualification-readiness" aria-labelledby="capstone-heading">
+    <header className="learner-page-header">
       <p className="eyebrow"><DemoBadge /></p>
       <IconHeading id="capstone-heading" icon="exam">Generalist Qualification Exam</IconHeading>
       <p className="track-subtitle">{trackSubtitles.exam}</p>
+      {blueprint && <div className="exam-overview">
+        <p>{duration(blueprint.baseDurationSeconds)} · {blueprint.questionCount} scenarios ({blueprint.writtenPromptCount} with short written answers) · Pass at {blueprint.scoringPolicy.passingThreshold}%.</p>
+        {view.grantedSeconds !== null && view.grantedSeconds !== blueprint.baseDurationSeconds && <p>Your time limit: <strong>{duration(view.grantedSeconds)}</strong>.</p>}
+      </div>}
     </header>
-    {blueprint && <div className="exam-overview">
-      <p>{duration(blueprint.baseDurationSeconds)} · {blueprint.questionCount} scenarios ({blueprint.writtenPromptCount} with short written answers) · Pass at {blueprint.scoringPolicy.passingThreshold}%.</p>
-      {view.grantedSeconds !== null && view.grantedSeconds !== blueprint.baseDurationSeconds && <p>Your time limit: <strong>{duration(view.grantedSeconds)}</strong>.</p>}
-    </div>}
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}</p>}
 
-    <section className="exam-readiness" aria-labelledby="exam-readiness-heading">
+    <section className="learner-section-card exam-readiness" aria-labelledby="exam-readiness-heading">
       <h2 id="exam-readiness-heading">Before You Start</h2>
       <p className="exam-tools-note"><strong>Stay in this browser tab.</strong> Use <strong>{verifyClaimsLabel}</strong> to find primary sources, <strong>Preview source</strong> to read available excerpts here, and the temporary <strong>Research scratchpad</strong> for notes instead of switching tabs, windows or apps.</p>
       <CapstoneStartForm key={policyKey} blueprint={blueprint && { id: blueprint.id, version: blueprint.version, rules: blueprint.rules, independentWorkPolicyVersion: blueprint.independentWorkPolicyVersion, scoringPolicyVersion: blueprint.scoringPolicy.version }} ready={ready} active={Boolean(attempt)}>
@@ -149,18 +149,18 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
       </CapstoneStartForm>
     </section>
 
-    {view.kind === "EMAIL_UNVERIFIED" && <section className="learning-section readiness-summary-card" aria-label="Generalist Qualification Exam email verification">
+    {view.kind === "EMAIL_UNVERIFIED" && <section className="learner-section-card learning-section readiness-summary-card" aria-label="Generalist Qualification Exam email verification">
       <h2>Confirm Your Email Address</h2>
       <p>While you verify your email, you can keep learning and practicing at your own pace.</p>
       <VerificationRequestForm /><Link href="/verify-email" className="inline-link">Manage Email Verification</Link>
     </section>}
-    {attempt && <section className="exam-resume" aria-labelledby="active-attempt-heading">
+    {attempt && <section className="learner-section-card exam-resume" aria-labelledby="active-attempt-heading">
       <h2 id="active-attempt-heading">Your Exam Deadline</h2>
       <p><time dateTime={attempt.expiresAt}>{timestamp(attempt.expiresAt)}</time>. Your timer keeps running while you’re away.</p>
       <form action={resumeCapstoneAction}><button className="primary-button" type="submit">Resume Active Attempt</button></form>
     </section>}
 
-    <section className="exam-after-submit" aria-labelledby="after-submit-heading">
+    <section className="learner-section-card exam-after-submit" aria-labelledby="after-submit-heading">
       <h2 id="after-submit-heading">What Happens After You Submit</h2>
       <p>A person reviews every submission before your result appears, so review times vary during the pilot. A passing result earns your pilot credential and opens the Opportunities queue.</p>
     </section>

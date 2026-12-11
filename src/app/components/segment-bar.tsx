@@ -18,3 +18,11 @@ export function SegmentBar({ label, value, max, tone = "indigo" }: {
     })}
   </div>;
 }
+
+/** Present the required-practice count and its six-segment indicator together. */
+export function RequiredPracticeProgress({ completed, required }: { completed: number; required: number }) {
+  return <div className="grid max-w-lg gap-2">
+    <p><strong className="text-3xl font-bold tabular-nums">{completed}</strong> of {required} required practice completions</p>
+    <SegmentBar label="Required Practice Completions" value={completed} max={required} />
+  </div>;
+}

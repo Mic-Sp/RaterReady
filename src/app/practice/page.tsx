@@ -35,12 +35,14 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
     ? await getLevelContinuation(prisma, user.id, profile.selectedLevel)
     : undefined;
 
-  return <section className="page-card learning-page generalist-catalog" aria-labelledby="practice-list-heading">
-    <p className="eyebrow"><DemoBadge /></p>
-    <IconHeading id="practice-list-heading" icon="practice">Generalist Practice Scenarios</IconHeading>
-    <p className="track-subtitle">{trackSubtitles.calibration}</p>
-    <p className="page-intro">Choose a scenario and try it as often as you like. Exam scenarios are separate and open only when you start the Generalist Qualification Exam.</p>
-    {showcase && <section className="practice-showcase" aria-labelledby="practice-showcase-heading">
+  return <section className="learner-page learning-page generalist-catalog" aria-labelledby="practice-list-heading">
+    <header className="learner-page-header">
+      <p className="eyebrow"><DemoBadge /></p>
+      <IconHeading id="practice-list-heading" icon="practice">Generalist Practice Scenarios</IconHeading>
+      <p className="track-subtitle">{trackSubtitles.calibration}</p>
+      <p className="page-intro">Choose a scenario and try it as often as you like. Exam scenarios are separate and open only when you start the Generalist Qualification Exam.</p>
+    </header>
+    {showcase && <section className="learner-section-card practice-showcase" aria-labelledby="practice-showcase-heading">
       <p className="practice-showcase-badge">Showcase Demo</p>
       <IconHeading as="h2" id="practice-showcase-heading" icon="evidence" corner>{headingTitle(catalogHeading(showcase.title))}</IconHeading>
       <CompetencyTag codes={showcase.competencies}>{showcase.competencies.map(skillLabel).join(" · ")} · {practiceDifficulties[showcase.difficulty]}</CompetencyTag>

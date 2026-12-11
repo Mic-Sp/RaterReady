@@ -11,7 +11,7 @@ import { requirePageRole } from "../../server/auth/page-access";
 import { getCurriculumLessons, getLearningSnapshot, learningLevelSchema } from "../../server/learning/service";
 import { LearningCard } from "../components/learning-card";
 import { EvaluationReference } from "../components/evaluation-reference";
-import { ReadingStatus, learningIndependenceNote } from "../components/reading-status";
+import { ReadingStatus } from "../components/reading-status";
 import { FoundationsNudge } from "../components/foundations-nudge";
 import { WorkflowLabNotice } from "../components/workflow-lab-promotion";
 import { getFoundationsRecommendation } from "../../server/learning/foundations-nudge";
@@ -31,9 +31,12 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
   const recommendation = !requestedLevel || level.data === "INTERMEDIATE"
     ? await getFoundationsRecommendation(prisma, user.id).catch(() => undefined)
     : undefined;
-  return <section className="page-card learning-page learn-catalog" aria-labelledby="curriculum-title">
-    <p className="eyebrow">RaterReady curriculum</p><IconHeading id="curriculum-title" icon="book">{title} Lessons</IconHeading>
-    <p className="page-intro">Read in order or open any lesson. Browsing another level keeps your selected level unchanged.</p>
+  return <section className="learner-page learning-page learn-catalog" aria-labelledby="curriculum-title">
+    <header className="learner-page-header">
+      <p className="eyebrow">RaterReady Curriculum</p>
+      <IconHeading id="curriculum-title" icon="book">{title} Lessons</IconHeading>
+      <p className="page-intro">Read in order or open any lesson. Browsing another level keeps your selected level unchanged.</p>
+    </header>
     <WorkflowLabNotice userId={user.id} recommended={profile.workflowLabRecommended} savedProgress={profile.workflowLabProgress} placement="learn" />
     <aside className="workflow-lab-notice" aria-labelledby="prompting-lab-link">
       <IconBadge icon="response" />
@@ -47,12 +50,11 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
     <nav aria-label="Curriculum levels"><ul className="curriculum-levels" role="list">{learningLevels.map((item) => <li key={item.code}><Link href={`/learn?level=${item.code}`} aria-current={level.data === item.code ? "page" : undefined}>{item.title}</Link></li>)}</ul></nav>
     {recommendation && <FoundationsNudge userId={user.id} recommendation={recommendation} />}
     <ol className="curriculum-list learning-card-grid" role="list">{lessons.map((lesson, index) => <li key={lesson.competency}>
-      <LearningCard headingId={`lesson-${lesson.competency}`} title={headingTitle(lesson.title)} href={`/learn/${lesson.competency}?level=${level.data}`} action={`Read lesson ${index + 1}`}
+      <LearningCard headingId={`lesson-${lesson.competency}`} title={headingTitle(lesson.title)} href={`/learn/${lesson.competency}?level=${level.data}`} action={`Read Lesson ${index + 1}`}
         metadata={<><span>Lesson {index + 1}</span><ReadingStatus complete={completed.has(lesson.competency)} />
-          {index === 0 && completed.size === 0 && <span className="competency-tag">Start here</span>}</>}
+          {index === 0 && completed.size === 0 && <span className="competency-tag">Start Here</span>}</>}
         summary={<p>{lesson.summary}</p>} />
     </li>)}</ol>
-    <p className="learning-independence-note">{learningIndependenceNote}</p>
     <EvaluationReference /><Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
   </section>;
 }

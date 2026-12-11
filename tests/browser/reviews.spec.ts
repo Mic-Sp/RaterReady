@@ -60,8 +60,8 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await candidate.goto("/opportunities");
       const progress = candidate.getByRole("list", { name: "Progress toward queue access" });
       await expect(progress.locator('[aria-current="step"]')).toContainText("Owner Review");
-      await expect(candidate.getByText("Sample preview", { exact: true })).toHaveCount(2);
-      await expect(candidate.getByRole("link", { name: "Check my exam status", exact: true })).toHaveAttribute("href", "/capstone");
+      await expect(candidate.getByText("Sample Preview", { exact: true })).toHaveCount(2);
+      await expect(candidate.getByRole("link", { name: "Check My Exam Status", exact: true })).toHaveAttribute("href", "/capstone");
       expect(await candidate.content()).not.toContain("app.dataannotation.tech");
       await signIn(page, "admin-michael");
       await expect(page.getByRole("heading", { level: 1 }).locator("svg.icon-badge[aria-hidden=true]")).toBeVisible();
