@@ -20,7 +20,8 @@ async function cardHierarchy(page: Page) {
       && metadata.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top
       && heading.getBoundingClientRect().bottom <= summary.getBoundingClientRect().top
       && summary.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top
-      && parseFloat(style.borderTopWidth) >= 1 && parseFloat(style.paddingTop) >= 16 && style.boxShadow !== "none";
+      && parseFloat(style.borderTopWidth) >= 1 && parseFloat(style.paddingTop) >= 16
+      && (card.closest(".dashboard-focus-grid") || style.boxShadow !== "none");
   }))).toBe(true);
 }
 
@@ -57,7 +58,7 @@ test("polished chrome and card tiers preserve keyboard access, disclosures, tabl
     await page.getByRole("button", { name: "Sign Out", exact: true }).focus();
     expect(await page.getByRole("button", { name: "Sign Out", exact: true }).evaluate((button) => getComputedStyle(button).outlineWidth)).toBe("3px");
     const practice = page.getByRole("region", { name: "Generalist Practice Progress", exact: true });
-    await expect(practice.getByRole("article")).toHaveCount(Number(await practice.getByRole("progressbar").getAttribute("value")) > 0 ? 2 : 1);
+    await expect(practice.getByRole("article")).toHaveCount(Number(await practice.getByRole("progressbar").getAttribute("aria-valuenow")) > 0 ? 2 : 1);
     await cardHierarchy(page); await accessible(page);
     await expectPageDemoBadge(page);
     await page.screenshot({ path: test.info().outputPath("dashboard-polished.png"), fullPage: true });

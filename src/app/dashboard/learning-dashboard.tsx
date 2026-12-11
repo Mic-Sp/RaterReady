@@ -5,12 +5,12 @@ import { RetakePractice } from "../capstone/retake-practice";
 import { LevelContinuationAction } from "../components/level-continuation";
 import { nextLearningLevel, type LevelContinuation } from "../../lib/learning-progression";
 import type { Competency } from "@prisma/client";
-import { IconHeading, CompetencyTag } from "../components/icon-badge";
+import { IconBadge, IconHeading, CompetencyTag } from "../components/icon-badge";
 import { DemoBadge, SyntheticText } from "../components/demo-badge";
 import Link from "next/link";
 import type { AuthIdentity } from "../../server/auth/accounts";
 import type { getLearningSnapshot } from "../../server/learning/service";
-import { PracticeReadiness } from "../capstone/practice-readiness";
+import { practicePlacementGuidance } from "../capstone/practice-readiness";
 import type { CapstoneReadiness } from "../../server/capstone/service";
 import type { getCandidateOpportunities } from "../../server/opportunities/service";
 import type { CandidateCredential } from "../../lib/credential-content";
@@ -32,6 +32,8 @@ import { promptingLabEntry } from "../../data/basicPromptingLab";
 import { PromptingLabRecommendation } from "@/components/labs/PromptingLabRecommendation";
 import { diagnosticSuggestedLevelSchema } from "../../server/domain/diagnostic";
 import { getDashboardNextStep, journey } from "./next-step";
+import { DashboardSectionHeader } from "./section-header";
+import { SegmentBar } from "./segment-bar";
 
 const notices: Record<string, string> = {
   "level-saved": "Learning level saved. All completed lessons remain saved.",
@@ -41,7 +43,7 @@ const notices: Record<string, string> = {
 
 const optionalExplorations = [
   { id: "workflow-lab", href: "/workflow-lab", title: "Workflow Skills Lab", description: "Set up your workspace for independent evaluation." },
-  promptingLabEntry,
+  { ...promptingLabEntry, description: "New to AI chat? Learn how prompts steer responses." },
   { id: "technical-preview", href: "/technical-preview", title: "Technical Preview", description: "Review code and explain what the evidence supports." },
 ] as const;
 
@@ -135,17 +137,20 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
 
   const curriculum = readingComplete
     ? <section className="learning-section dashboard-wide dashboard-curriculum-complete" aria-labelledby="curriculum-heading">
-      <div>
-        <h2 id="curriculum-heading">Learning Curriculum</h2>
-        <p><span aria-hidden="true">✓ </span><strong>{level.title} Complete</strong> · {completedLessons} of {profile.curriculum.length} lessons marked complete</p>
-      </div>
-      <Link href={lessonsHref} className="secondary-button button-link">Browse All Lessons<span aria-hidden="true"> →</span></Link>
+      <DashboardSectionHeader id="curriculum-heading" icon="book" tone="emerald" title="Learning Curriculum"
+        action={{ href: lessonsHref, label: "Browse All Lessons" }}
+        details={<div className="dashboard-section-progress">
+          <p><span aria-hidden="true">✓ </span><strong>{level.title} Complete</strong> · <strong className="dashboard-metric">{completedLessons}</strong> of {profile.curriculum.length} lessons marked complete</p>
+          <SegmentBar label="Lessons marked complete at the current level" value={completedLessons} max={profile.curriculum.length} tone="emerald" />
+        </div>} />
     </section>
     : <section className="learning-section dashboard-wide" aria-labelledby="curriculum-heading">
-      <h2 id="curriculum-heading">Learning Curriculum</h2>
-      <p className="progress-metric"><strong>{level.title}</strong> · {completedLessons} of {profile.curriculum.length} lessons marked complete</p>
-      <progress max={profile.curriculum.length || 6} value={completedLessons} aria-label="Lessons marked complete at the current level" />
-      <Link href={lessonsHref} className="inline-link">Browse All Lessons in {level.title}</Link>
+      <DashboardSectionHeader id="curriculum-heading" icon="book" title="Learning Curriculum"
+        action={{ href: lessonsHref, label: `Browse All Lessons in ${level.title}` }} />
+      <div className="dashboard-section-progress">
+        <p><strong>{level.title}</strong> · <strong className="dashboard-metric">{completedLessons}</strong> of {profile.curriculum.length} lessons marked complete</p>
+        <SegmentBar label="Lessons marked complete at the current level" value={completedLessons} max={profile.curriculum.length || 6} />
+      </div>
       {unread && <ul className="learning-card-grid dashboard-focus-grid" role="list">
         {lastCompletedIndex >= 0 && lessonCard(lastCompletedIndex, true)}
         {lessonCard(unreadIndex, false)}
@@ -153,13 +158,15 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     </section>;
 
   const practice = <section className="learning-section dashboard-wide" aria-labelledby="practice-progress-heading">
-    <h2 id="practice-progress-heading">Generalist Practice Progress</h2>
+    <DashboardSectionHeader id="practice-progress-heading" icon="practice" title="Generalist Practice Progress"
+      action={{ href: "/practice?level=ALL", label: "Browse All Generalist Practice Scenarios" }} />
     <p className="track-subtitle">{trackSubtitles.calibration}</p>
-    <p className="progress-metric">{practiceAreas.size} of 6 competency areas practiced</p>
-    <progress max={6} value={practiceAreas.size} aria-label="Competency areas with submitted practice" />
+    <div className="dashboard-section-progress">
+      <p><strong className="dashboard-metric">{practiceAreas.size}</strong> of 6 competency areas practiced</p>
+      <SegmentBar label="Competency areas with submitted practice" value={practiceAreas.size} max={6} />
+    </div>
     {remainingPractice && <p>Send a practice submission to check off a skill area. You can revisit any exercise.</p>}
-    {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="inline-link">Open Saved Draft: <SyntheticText rebrand>{draftTitle}</SyntheticText></Link></p>}
-    <Link href="/practice?level=ALL" className="inline-link">Browse All Generalist Practice Scenarios</Link>
+    {activeDraft && <p><Link href={`/practice/${activeDraft.scenarioId}`} className="dashboard-draft-link">Open Saved Draft: <SyntheticText rebrand>{draftTitle}</SyntheticText><span aria-hidden="true"> →</span></Link></p>}
     <ul className="learning-card-grid dashboard-focus-grid" role="list">
       {lastPracticed && practiceCard(lastPracticed.competency, lastPracticed.submissionCount)}
       {remainingPractice
@@ -172,7 +179,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
   </section>;
 
   return <section className="learning-page learning-dashboard relative isolate" aria-labelledby="landing-heading">
-    <div className="pointer-events-none absolute -inset-x-2 -top-4 -z-10 h-[min(24rem,100vw)]" aria-hidden="true">
+    <div className="pointer-events-none absolute -inset-x-2 -top-4 -z-10 h-[min(28rem,110vw)]" aria-hidden="true">
       <BrandBackdrop showDots={false} />
     </div>
     <header className="dashboard-header relative isolate overflow-hidden">
@@ -185,7 +192,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
 
     <section className="dashboard-next" aria-labelledby="dashboard-next-heading">
-      <h2 id="dashboard-next-heading">What’s Next</h2>
+      <DashboardSectionHeader id="dashboard-next-heading" icon="progress" title="What’s Next" />
       <ol className="dashboard-journey" aria-label="Your Generalist journey" role="list">
         {journey.map((stage, index) => {
           const current = next.stage === stage;
@@ -207,21 +214,24 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
 
     <div className="dashboard-grid">
       {unread ? <>{curriculum}{practice}</> : <>{practice}{curriculum}</>}
-      <div className="dashboard-wide dashboard-action-grid grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <section className="learning-section" aria-labelledby="level-heading">
-          <h2 id="level-heading">Change Your Learning Level</h2>
-          {suggestedLevel && <p className="field-hint">Diagnostic Suggestion · {suggestedLevel.title}</p>}
-          <form action={chooseLevel} className="form-field">
-            <label htmlFor="learning-level">Learning Level</label>
-            <select id="learning-level" name="level" defaultValue={profile.selectedLevel}>{learningLevels.map((item) => <option key={item.code} value={item.code}>{item.title}</option>)}</select>
-            <button className="secondary-button" type="submit">Save Learning Level</button>
-          </form>
-        </section>
-        <section className="learning-section readiness-card dashboard-action-card" aria-labelledby="readiness-heading">
-          <IconHeading as="h2" id="readiness-heading" corner icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"}>Generalist Qualification Exam Readiness</IconHeading>
+      <div className="dashboard-wide dashboard-action-grid grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <section className="learning-section readiness-card dashboard-action-card lg:col-span-2 lg:row-span-2" aria-labelledby="readiness-heading">
+          <DashboardSectionHeader id="readiness-heading" icon={examPassed ? "complete" : "exam"} tone={examPassed ? "emerald" : "amber"} title="Generalist Qualification Exam Readiness" />
           <p className="track-subtitle">{trackSubtitles.exam}</p>
-          <p><strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam Access Is Open" : readiness ? headingTitle(examReadinessLabels[readiness.kind]) : "Not Yet Assessed"}</strong></p>
-          {readiness?.practice && <PracticeReadiness view={readiness} />}
+          {readiness?.practice && <div className={`mt-2 mb-4 grid gap-3${readiness.form === "A" ? " sm:grid-cols-2" : ""}`}>
+            {readiness.form === "A" && <div className="dashboard-stat">
+              <p><strong className="dashboard-metric">{readiness.practice.completed}</strong> of {readiness.practice.required} required practice completions</p>
+              <SegmentBar label="Required Practice Completions" value={readiness.practice.completed} max={readiness.practice.required} />
+              {!readiness.practice.accelerated && <p className="text-sm text-(--muted)">{readiness.practice.required} of {readiness.practice.total} catalog scenarios required.</p>}
+            </div>}
+            <div className="dashboard-stat">
+              <p><strong className="dashboard-metric">{readiness.practice.practiced}</strong> of {readiness.practice.total} scenarios practiced</p>
+            </div>
+          </div>}
+          <div className={readiness?.kind === "MISSING_PRACTICE" ? "dashboard-readiness-callout" : undefined}>
+            <p><strong>{readiness?.kind === "READY" && continuation.kind !== "exam" ? "Exam Access Is Open" : readiness ? headingTitle(examReadinessLabels[readiness.kind]) : "Not Yet Assessed"}</strong></p>
+            {readiness?.form === "A" && readiness.practice && <p>{practicePlacementGuidance(readiness.practice)}</p>}
+          </div>
           {readiness?.latestFinalized && <p>Latest score: {readiness.latestFinalized.finalScore.toFixed(2)} / 100 · {readiness.latestFinalized.passed ? "Passed" : "Not yet passed"}. <Link href={`/capstone/${readiness.latestFinalized.attemptId}`} className="inline-link">View Score and Feedback</Link></p>}
           {readiness?.earlierFormA && <p>First attempt score · {readiness.earlierFormA.finalScore.toFixed(2)} / 100.{" "}
             <Link className="inline-link" href={`/capstone/${readiness.earlierFormA.attemptId}`}>View First Attempt Feedback</Link></p>}
@@ -229,23 +239,34 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
           {readiness?.kind === "COOLDOWN" && readiness.cooldownUntil && <p>Your waiting period ends <time dateTime={readiness.cooldownUntil}>{reviewTimestamp(readiness.cooldownUntil)}</time>.</p>}
           <div className="dashboard-card-action"><Link href="/capstone" className="secondary-button button-link">View Exam Readiness</Link></div>
         </section>
+        <section className="learning-section" aria-labelledby="level-heading">
+          <DashboardSectionHeader id="level-heading" icon="progress" title="Change Your Learning Level" />
+          {suggestedLevel && <p className="dashboard-placement-callout"><strong>Diagnostic Suggestion</strong> · {suggestedLevel.title}</p>}
+          <form action={chooseLevel} className="form-field">
+            <label htmlFor="learning-level">Learning Level</label>
+            <select id="learning-level" name="level" defaultValue={profile.selectedLevel}>{learningLevels.map((item) => <option key={item.code} value={item.code}>{item.title}</option>)}</select>
+            <button className="secondary-button" type="submit">Save Learning Level</button>
+          </form>
+        </section>
         <section className="learning-section dashboard-action-card" aria-labelledby="opportunity-access-heading">
-          <IconHeading as="h2" id="opportunity-access-heading" corner icon="opportunity" tone={opportunities?.unlocked ? "emerald" : "slate"}>Remote Opportunity Access</IconHeading>
+          <DashboardSectionHeader id="opportunity-access-heading" icon="opportunity" tone={opportunities?.unlocked ? "emerald" : "slate"} title="Remote Opportunity Access" />
+          <p className="mb-2">{opportunities?.unlocked
+            ? <StatusBadge tone="success">Unlocked</StatusBadge>
+            : <span className="dashboard-locked-badge"><IconBadge icon="lock" tone="slate" />Locked</span>}</p>
           <p><strong>{opportunities?.unlocked ? "Your Opportunity Queue Is Open" : examPassed ? "You Passed the Exam" : "Opportunities Unlock After You Pass the Exam"}</strong></p>
-          <progress max={2} value={opportunities?.unlocked ? 2 : examPassed ? 1 : 0} aria-label="Progress toward opportunity access" />
           <p>{opportunities?.unlocked ? "Browse curated listings. Each listing explains how to apply and what to expect." : examPassed ? "An active credential is the last step to access the queue." : "Pass the Generalist Qualification Exam and earn an active credential to access the queue."}</p>
           <div className="dashboard-card-action"><Link href="/opportunities" className="secondary-button button-link">Check Curated Opportunity Queue</Link></div>
         </section>
       </div>
       {credentials.length > 0 && <div className="dashboard-wide"><CandidateCredentials records={credentials} compact /></div>}
-      {!diagnosticComplete && <section className="learning-section dashboard-action-card" aria-labelledby="diagnostic-status-heading">
-        <IconHeading as="h2" id="diagnostic-status-heading" corner icon="rubric" tone="indigo">Optional Skills Check</IconHeading>
+      {!diagnosticComplete && <section className="learning-section dashboard-wide dashboard-action-card" aria-labelledby="diagnostic-status-heading">
+        <DashboardSectionHeader id="diagnostic-status-heading" icon="rubric" title="Optional Skills Check" />
         <p>{diagnostic?.status === "IN_PROGRESS" ? "In Progress" : diagnostic?.status === "SKIPPED" ? "Skipped" : "Not Started"}. Use this untimed check to find a learning level that feels right.</p>
         <form action={beginSkillsCheck} className="dashboard-card-action"><button className="secondary-button" type="submit">{diagnostic?.status === "IN_PROGRESS" ? "Resume Optional Skills Check" : "Start Optional Skills Check"}</button></form>
       </section>}
-      <section className={diagnosticComplete ? "learning-section dashboard-wide" : "learning-section"} aria-labelledby="optional-heading">
-        <IconHeading as="h2" id="optional-heading" corner icon="practice" tone="slate">Optional Explorations</IconHeading>
-        <ul className="dashboard-exploration-list" role="list">
+      <section className="learning-section dashboard-wide" aria-labelledby="optional-heading">
+        <DashboardSectionHeader id="optional-heading" icon="compass" tone="slate" title="Optional Explorations" />
+        <ul className="dashboard-exploration-list grid grid-cols-1 gap-3 md:grid-cols-3" role="list">
           {optionalExplorations.map(({ id, href, title, description }) => <li key={id} className="dashboard-exploration-row">
             <div className="workflow-lab-entry-title">
               <Link className="dashboard-exploration-link" href={href} aria-describedby={`dashboard-${id}-description`}>
@@ -262,9 +283,14 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     </div>
 
     <details className="reference-panel dashboard-reference">
-      <summary>Reference</summary>
-      <RubricGuide showDisclosure={false} />
-      <EvaluationReference />
+      <summary>
+        <span className="dashboard-reference-title"><IconBadge icon="book" tone="slate" />Reference</span>
+        <IconBadge icon="chevron" tone="slate" />
+      </summary>
+      <div className="dashboard-reference-content">
+        <RubricGuide showDisclosure={false} />
+        <EvaluationReference />
+      </div>
     </details>
     <p className="learning-independence-note">{learningIndependenceNote}</p>
   </section>;

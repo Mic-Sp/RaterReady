@@ -173,7 +173,12 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
       const items = explorations.getByRole("listitem");
       const first = (await items.nth(0).boundingBox())!;
       const second = (await items.nth(1).boundingBox())!;
-      if (width === 1280) expect(second.x).toBeGreaterThan(first.x);
+      const third = (await items.nth(2).boundingBox())!;
+      if (width === 1280) {
+        expect(second.x).toBeGreaterThan(first.x);
+        expect(third.x).toBeGreaterThan(second.x);
+        expect(third.y).toBe(first.y);
+      }
       else expect(second.y).toBeGreaterThan(first.y);
     }
 

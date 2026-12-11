@@ -190,7 +190,7 @@ test("completes each level in sequence, then preserves reading across reloads an
         await expect(next.getByRole("link", { name: "Continue Practice" })).toHaveAttribute("href", new URL(lastLessonDestination).pathname);
       }
       await expect(next.locator('[aria-current="step"]')).toContainText("Practice");
-      await expect(page.getByRole("progressbar", { name: "Competency areas with submitted practice" })).toHaveAttribute("value", "0");
+      await expect(page.getByRole("progressbar", { name: "Competency areas with submitted practice" })).toHaveAttribute("aria-valuenow", "0");
       await expect(page.getByText("Practice Needed Before the Exam", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.evaluate(() => { document.documentElement.style.fontSize = ""; });

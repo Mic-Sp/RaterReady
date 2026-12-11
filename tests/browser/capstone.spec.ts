@@ -81,7 +81,7 @@ test("Intermediate diagnostic placement opens the first attempt with six accepte
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
     const dashboard = page.getByRole("region", { name: "Generalist Qualification Exam Readiness" });
-    await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
+    await expect(dashboard).toContainText("6 of 18 scenarios practiced");
     await expect(dashboard).toContainText("6 of 12 required practice completions");
     await page.goto("/diagnostic");
     await page.getByRole("button", { name: "Start Optional Skills Check" }).click();
@@ -93,7 +93,7 @@ test("Intermediate diagnostic placement opens the first attempt with six accepte
     await page.goto("/dashboard");
     await expect(dashboard).toContainText("Diagnostic placement: Intermediate.");
     await expect(dashboard).toContainText("6 of 6 required practice completions");
-    await expect(dashboard.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();
+    await expect(dashboard).toContainText("6 of 18 scenarios practiced");
     await dashboard.getByRole("link", { name: "View Exam Readiness" }).press("Enter");
     await expect(page.getByRole("heading", { name: "You're Eligible to Start" })).toBeVisible();
     await expect(page.getByText("6 of 18 scenarios practiced", { exact: true })).toBeVisible();

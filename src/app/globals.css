@@ -407,29 +407,68 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
   @apply border-indigo-200/80 bg-linear-to-br from-indigo-50 via-white to-violet-50 dark:border-indigo-400/25 dark:from-indigo-950/70 dark:via-slate-900 dark:to-violet-950/50;
 }
 .learning-dashboard .dashboard-focus-grid { gap: 1rem; }
-.learning-dashboard .dashboard-grid > .dashboard-curriculum-complete {
-  @apply border-emerald-200 bg-emerald-50 dark:border-emerald-400/30 dark:bg-emerald-500/10;
+.dashboard-section-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .75rem 1rem;
+  gap: .5rem 1rem;
+  margin-bottom: .75rem;
 }
-.dashboard-curriculum-complete h2 { margin-bottom: .25rem; }
+.dashboard-section-header h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.dashboard-section-header h2 .icon-badge,
+.dashboard-reference-title .icon-badge { width: 2.5rem; height: 2.5rem; padding: .5rem; border-radius: .75rem; }
+.dashboard-section-link, .dashboard-draft-link {
+  display: inline-block;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding-block: .55rem;
+  color: var(--accent-hover);
+  font-weight: 650;
+  text-underline-offset: .2rem;
+}
+.dashboard-section-link:hover, .dashboard-draft-link:hover { text-decoration: underline; }
+.dashboard-draft-link {
+  margin-top: .5rem;
+  padding-inline: .9rem;
+  border: 1px solid var(--nav-line);
+  border-radius: 999px;
+  background: var(--surface-indigo);
+  font-size: .875rem;
+}
+.dashboard-section-progress { display: grid; max-width: 32rem; gap: .4rem; margin-block: .5rem .9rem; }
+.dashboard-metric { @apply text-3xl font-bold tabular-nums; }
+.learning-dashboard .dashboard-grid > .dashboard-curriculum-complete {
+  @apply border-emerald-200 bg-emerald-50 dark:border-emerald-400/30 dark:bg-emerald-500/10;
+}
+.dashboard-curriculum-complete :is(.dashboard-section-header, .dashboard-section-progress) { margin-bottom: 0; }
 .dashboard-curriculum-complete p strong, .dashboard-curriculum-complete p span { color: var(--success); }
-.dashboard-curriculum-complete .button-link { width: fit-content; max-width: 100%; margin: 0; }
 .dashboard-action-card { display: flex; flex-direction: column; }
 .dashboard-action-card > .dashboard-card-action { margin-block-start: auto; padding-block-start: 1rem; }
 .dashboard-card-action > .button-link { margin-block-start: 0; }
-.learning-dashboard .dashboard-exploration-list {
+.dashboard-action-grid > .learning-section > .form-field { margin-block: .75rem 0; }
+.dashboard-stat {
+  @apply rounded-xl border border-slate-200/80 bg-slate-50/80 dark:border-slate-700/70 dark:bg-slate-800/50;
   display: grid;
-  gap: .65rem;
+  align-content: start;
+  gap: .5rem;
+  padding: .9rem;
+}
+.dashboard-readiness-callout, .dashboard-placement-callout { padding: .75rem .9rem; border-radius: .75rem; }
+.dashboard-readiness-callout {
+  @apply border border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100;
+}
+.dashboard-placement-callout {
+  @apply border border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-500/10 dark:text-indigo-100;
+}
+.dashboard-locked-badge {
+  @apply inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-sm font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300;
+}
+.dashboard-locked-badge .icon-badge { width: 1rem; height: 1rem; padding: 0; background: transparent; color: currentColor; }
+.learning-dashboard .dashboard-exploration-list {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-@media (min-width: 48rem) {
-  .learning-dashboard .dashboard-wide .dashboard-exploration-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .dashboard-exploration-list > li + li { margin: 0; }
 .dashboard-exploration-row {
@@ -464,7 +503,6 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 .workflow-lab-notice p + p { margin-top: .15rem; }
 .learning-dashboard .workflow-lab-notice .inline-link { display: inline; padding: 0; }
 .workflow-lab-notice button { margin-inline-start: auto; min-block-size: 2.75rem; }
-.learning-dashboard #level-heading { color: var(--accent-hover); }
 .progress-metric { color: var(--success); font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .diagnostic-form fieldset { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .65rem; margin: 1.5rem 0; }
 .diagnostic-form legend { font-weight: 700; padding: 0 .3rem; }
@@ -621,10 +659,17 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
   @apply rounded-xl border border-slate-200/80 bg-slate-50/80 shadow-xs dark:border-slate-700/70 dark:bg-slate-800/50;
   &:focus-within { border-color: var(--accent); box-shadow: var(--shadow-sm); }
 }
+.learning-dashboard .dashboard-focus-grid .learning-card {
+  @apply border-transparent shadow-none;
+}
+.learning-dashboard .dashboard-focus-grid .learning-card-footer { border: 0; padding-top: .35rem; }
+.learning-dashboard .dashboard-exploration-list > .dashboard-exploration-row {
+  @apply bg-white/65 shadow-none dark:bg-slate-800/30;
+}
 .learning-dashboard .dashboard-up-next .learning-card {
   @apply border-indigo-300 bg-indigo-50/40 ring-2 ring-indigo-500/20 dark:border-indigo-400/40 dark:bg-indigo-500/5;
 }
-.learning-dashboard :is(.dashboard-up-next, .dashboard-curriculum-complete) .secondary-button {
+.learning-dashboard .dashboard-up-next .secondary-button {
   @apply border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/40 dark:bg-indigo-500/10 dark:text-indigo-200 dark:hover:bg-indigo-500/20;
 }
 @media (hover: hover) {
@@ -1063,6 +1108,19 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .dashboard-next .primary-button { width: fit-content; max-width: 100%; }
 .learning-section-title { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin-bottom: .65rem; }
 .learning-page .learning-section-title h2 { margin: 0; }
+.learning-dashboard .reference-panel.dashboard-reference { padding: 0; }
+.dashboard-reference > summary {
+  @apply flex items-center justify-between gap-3 px-5 py-3;
+  list-style: none;
+}
+.dashboard-reference > summary::-webkit-details-marker { display: none; }
+.dashboard-reference-title { display: flex; align-items: center; gap: .55rem; font-size: 1.25rem; font-weight: 600; }
+.dashboard-reference > summary > .icon-badge { background: transparent; }
+.dashboard-reference[open] > summary > .icon-badge { rotate: 180deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-reference > summary > .icon-badge { transition: rotate 160ms ease; }
+}
+.dashboard-reference-content { padding: 0 1.25rem 1rem; }
 .dashboard-reference .rubric-guide { margin-top: .5rem; }
 .reading-status { display: inline-block; padding-inline: .2rem; color: var(--muted); font-weight: 700; }
 .reading-status[data-complete="true"], .lesson-marked { color: var(--success); font-weight: 700; }

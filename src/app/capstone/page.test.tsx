@@ -158,7 +158,10 @@ it("shows candidate dashboard readiness and both result links without form names
   }
   const { container, rerender } = render(dashboard({ ...base, kind: "EMAIL_UNVERIFIED" }));
   expect(screen.getByText("Verify Your Email Before Starting the Exam")).toBeDefined();
-  expect(screen.getByText("0 of 12 required practice completions (12 of 18 catalog scenarios required).")).toBeDefined();
+  const required = screen.getByRole("progressbar", { name: "Required Practice Completions" });
+  expect(required.getAttribute("aria-valuenow")).toBe("0");
+  expect(required.getAttribute("aria-valuemax")).toBe("12");
+  expect(screen.getByText("12 of 18 catalog scenarios required.")).toBeDefined();
   expect(container.innerHTML).not.toMatch(internalExamLabels);
 
   rerender(dashboard({

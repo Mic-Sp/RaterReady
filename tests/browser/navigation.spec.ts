@@ -109,7 +109,6 @@ test("learner routes share one header and card frame at desktop and mobile text 
             }
             if (path === "/dashboard") {
               await expect(page.locator(".track-subtitle")).toHaveCount(2);
-              await expect(page.locator(".icon-heading-corner > .icon-badge")).toHaveCount(4);
               const diagnostic = page.getByRole("region", { name: "Optional Skills Check" });
               const explorations = page.getByRole("region", { name: "Optional Explorations" });
               for (const card of [diagnostic, explorations]) {
@@ -145,6 +144,10 @@ test("learner routes share one header and card frame at desktop and mobile text 
               }
               await examAction.focus();
               await page.keyboard.press("Tab");
+              await expect(page.getByRole("combobox", { name: "Learning Level" })).toBeFocused();
+              await page.keyboard.press("Tab");
+              await expect(page.getByRole("button", { name: "Save Learning Level", exact: true })).toBeFocused();
+              await page.keyboard.press("Tab");
               await expect(opportunityAction).toBeFocused();
               await expect(opportunityAction).toHaveCSS("outline-width", "3px");
               await diagnosticAction.focus();
@@ -156,7 +159,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
               await page.keyboard.press("Tab");
               await expect(preview).toBeFocused();
               const practice = page.getByRole("region", { name: "Generalist Practice Progress" });
-              await expect(practice.getByRole("article")).toHaveCount(Number(await practice.getByRole("progressbar").getAttribute("value")) > 0 ? 2 : 1);
+              await expect(practice.getByRole("article")).toHaveCount(Number(await practice.getByRole("progressbar").getAttribute("aria-valuenow")) > 0 ? 2 : 1);
             }
             if (path === "/technical-preview") await expect(page.locator(".practice-catalog .competency-tag .icon-badge")).toHaveCount(6);
             if (path.startsWith("/practice/")) {
@@ -251,16 +254,23 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await nav.getByRole("link", { name: "Dashboard", exact: true }).click();
     const rubric = page.getByRole("region", { name: "Understanding Rubrics & Evaluation Criteria" });
     await expect(rubric).toBeHidden();
-    await page.getByRole("main").locator("summary").filter({ hasText: /^Reference$/ }).press("Enter");
+    const referenceBar = page.getByRole("main").locator("summary").filter({ hasText: /^Reference$/ });
+    const chevron = referenceBar.locator(":scope > svg");
+    await expect(chevron).toHaveCSS("rotate", "none");
+    await referenceBar.press("Enter");
+    await expect(chevron).toHaveCSS("rotate", "180deg");
     await expect(rubric).toContainText("Safety & stated policy");
     const actionCards = await page.locator(".dashboard-action-grid > section").evaluateAll((cards) => cards.map((card) => {
-      const { x, y } = card.getBoundingClientRect();
-      return { x, y };
+      const { x, y, width, bottom } = card.getBoundingClientRect();
+      return { x, y, width, bottom };
     }));
     expect(actionCards).toHaveLength(3);
-    expect(new Set(actionCards.map(({ y }) => y)).size).toBe(1);
-    expect(actionCards[0].x).toBeLessThan(actionCards[1].x);
-    expect(actionCards[1].x).toBeLessThan(actionCards[2].x);
+    const [exam, level, opportunity] = actionCards;
+    expect(exam.y).toBe(level.y);
+    expect(exam.bottom).toBe(opportunity.bottom);
+    expect(exam.width).toBeGreaterThan(2 * level.width);
+    expect(level.x).toBe(opportunity.x);
+    expect(level.y).toBeLessThan(opportunity.y);
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("dashboard-desktop.png"), fullPage: true });
 

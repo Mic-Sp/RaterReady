@@ -6,6 +6,7 @@ import { curriculumLessons } from "../../../prisma/curriculum-lessons";
 import { generalistCompetencyOrder } from "../../lib/generalist-competencies";
 import type { LevelContinuation } from "../../lib/learning-progression";
 import { LearningDashboard } from "./learning-dashboard";
+import { SegmentBar } from "./segment-bar";
 
 vi.mock("server-only", () => ({}));
 vi.mock("../learning/actions", () => ({ advanceLearningLevel: vi.fn(), beginSkillsCheck: vi.fn(), chooseLevel: vi.fn() }));
@@ -59,14 +60,17 @@ describe("dashboard focus cards", () => {
     const { lessons, skills } = renderFocus([lessonProgress("G1", "ADVANCED")], [practiceProgress("G1", "ADVANCED")]);
     expect(lessons.getAllByRole("article")).toHaveLength(1);
     expect(skills.getAllByRole("article")).toHaveLength(1);
-    expect(lessons.getByRole("progressbar").getAttribute("value")).toBe("0");
-    expect(skills.getByRole("progressbar").getAttribute("value")).toBe("0");
+    expect(lessons.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
+    expect(skills.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
     expect(lessons.getByText("Up Next")).toBeDefined();
     expect(skills.getByText("Up Next")).toBeDefined();
     expect(lessons.getByRole("link", { name: "Read Lesson 1" }).getAttribute("href")).toBe("/learn/G1?level=FOUNDATIONS");
     expect(skills.getByRole("link", { name: "Practice Skill 1" }).getAttribute("href")).toBe("/practice?competency=G1&level=FOUNDATIONS");
     expect(screen.getByText("In Progress", { exact: true })).toBeDefined();
     expect(screen.getByText("Opportunities Unlock After You Pass the Exam", { exact: true })).toBeDefined();
+    const opportunities = within(screen.getByRole("region", { name: "Remote Opportunity Access" }));
+    expect(opportunities.getByText("Locked", { exact: true })).toBeDefined();
+    expect(opportunities.queryByRole("progressbar")).toBeNull();
     expect(screen.getByText("Welcome back, Demo Learner. Your next step is Read the Prompt and Find the Rubric.")).toBeDefined();
     expect(screen.queryByText("Path to a RaterReady Credential")).toBeNull();
     const next = screen.getByRole("region", { name: "What’s Next" });
@@ -84,8 +88,8 @@ describe("dashboard focus cards", () => {
     );
     expect(lessons.getAllByRole("article")).toHaveLength(2);
     expect(skills.getAllByRole("article")).toHaveLength(2);
-    expect(lessons.getByRole("progressbar").getAttribute("value")).toBe("2");
-    expect(skills.getByRole("progressbar").getAttribute("value")).toBe("3");
+    expect(lessons.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
+    expect(skills.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("3");
     expect(lessons.getByText("Last Completed")).toBeDefined();
     expect(skills.getByText("Last Practiced")).toBeDefined();
     expect(lessons.getByText("Up Next")).toBeDefined();
@@ -112,16 +116,15 @@ describe("dashboard focus cards", () => {
     const practiceComplete = within(skills.getByRole("article", { name: "All 6 Skills Practiced" }));
     expect(lessons.queryByRole("article")).toBeNull();
     expect(skills.getAllByRole("article")).toHaveLength(2);
-    expect(lessons.queryByRole("progressbar")).toBeNull();
-    expect(skills.getByRole("progressbar").getAttribute("value")).toBe("6");
+    expect(lessons.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("6");
+    expect(skills.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("6");
     expect(lessons.queryByText("Up Next")).toBeNull();
     expect(skills.queryByText("Up Next")).toBeNull();
     expect(skills.getByRole("link", { name: "Revisit Skill 6" })).toBeDefined();
-    expect(lessons.getByText("Foundations Complete")).toBeDefined();
-    expect(lessons.getByText(/6 of 6 lessons marked complete/)).toBeDefined();
+    expect(lessons.getByText("Foundations Complete").parentElement?.textContent).toContain("Foundations Complete · 6 of 6 lessons marked complete");
     const browseLessons = lessons.getByRole("link", { name: "Browse All Lessons" });
     expect(browseLessons.getAttribute("href")).toBe("/learn?level=FOUNDATIONS");
-    expect(browseLessons.classList.contains("secondary-button")).toBe(true);
+    expect(browseLessons.classList.contains("dashboard-section-link")).toBe(true);
     expect(practiceComplete.getByText(/choose Intermediate Practice/)).toBeDefined();
     expect(practiceComplete.getByRole("link", { name: "Browse Practice in This Level" }).getAttribute("href")).toBe("/practice?level=FOUNDATIONS");
     const next = screen.getByRole("region", { name: "What’s Next" });
@@ -143,4 +146,14 @@ describe("dashboard focus cards", () => {
     expect(action.nextElementSibling?.textContent).toBe(hint);
     expect(next.querySelector('[aria-current="step"]')?.textContent).toContain("Practice");
   });
+});
+
+it("shows partial segments while exposing the exact required practice total to assistive technology", () => {
+  render(<SegmentBar label="Required Practice Completions" max={12} value={3} />);
+  const bar = screen.getByRole("progressbar", { name: "Required Practice Completions" });
+  expect(bar.getAttribute("aria-valuemin")).toBe("0");
+  expect(bar.getAttribute("aria-valuemax")).toBe("12");
+  expect(bar.getAttribute("aria-valuenow")).toBe("3");
+  expect(Array.from(bar.querySelectorAll<HTMLSpanElement>(":scope > span > span"), (segment) => segment.style.width))
+    .toEqual(["100%", "50%", "0%", "0%", "0%", "0%"]);
 });

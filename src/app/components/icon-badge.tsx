@@ -19,6 +19,9 @@ const icons = {
   bug: "M8 8a4 4 0 0 1 8 0v8a4 4 0 0 1-8 0zM4 9l4 2m-4 5h4m8-5 4-2m-4 7h4M10 4 8 2m6 2 2-2",
   progress: "M4 20h16M6 16v-4m6 4V8m6 8V4",
   complete: "m5 12 4 4L19 6",
+  compass: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm4-14-2.5 5.5L8 16l2.5-5.5L16 8Z",
+  lock: "M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5zM12 15v2",
+  chevron: "m6 9 6 6 6-6",
 };
 
 type Icon = keyof typeof icons;

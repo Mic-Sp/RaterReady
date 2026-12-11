@@ -230,7 +230,9 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     expect(await db.assessmentAttempt.count({ where: { candidateId: learner.id, mode: "PRACTICE" } })).toBe(attemptsBefore + 2);
     expect(await db.practiceProgress.findUnique({ where: { candidateId_competency_level: { candidateId: learner.id, competency: "G6", level: "ADVANCED" } } })).toMatchObject({ submissionCount: 2 });
     await page.getByRole("link", { name: "Return to Dashboard", exact: true }).click();
-    await expect(page.getByText("1 of 6 competency areas practiced", { exact: true })).toBeVisible();
+    const practiceProgress = page.getByRole("progressbar", { name: "Competency areas with submitted practice" });
+    await expect(practiceProgress).toHaveAttribute("aria-valuenow", "1");
+    await expect(practiceProgress).toHaveAttribute("aria-valuemax", "6");
     await expect(page.getByText("2 practice submissions", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "View Exam Readiness", exact: true })).toBeVisible();
     expect(await db.moduleProgress.findMany({ where: { candidateId: learner.id }, orderBy: { id: "asc" } })).toEqual(lessonBefore);
