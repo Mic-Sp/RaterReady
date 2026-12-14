@@ -180,21 +180,23 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
         event.preventDefault();
         if (!disabled && !session.saving) void session.retrySave();
       }} aria-label={`Slot ${slot.position} evaluation`}>
-        <fieldset disabled={disabled} aria-describedby="exam-comparison-caption"><legend>Comparative Judgment</legend>{practiceJudgments.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-judgment`} value={choice.id} checked={draft.judgment === choice.id}
-          onChange={() => session.edit(slot.position, { judgment: choice.id })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}
-          <p id="exam-comparison-caption" className="field-hint control-caption">{evaluationControlCaptions.comparison}</p>
-        </fieldset>
-        <div className="evaluation-rubric-ratings" role="group" aria-label="Rubric ratings" aria-describedby="exam-rubric-caption">
-          {slot.rubric.criteria.map((criterion) => {
-            const hintId = criterion.id === "safety" ? `slot-${slot.position}-safety-policy-hint` : undefined;
-            return <fieldset key={criterion.id} disabled={disabled} aria-describedby={hintId}>
-              <legend><SyntheticText>{headingTitle(criterion.label)}</SyntheticText></legend>
-              {hintId && <p id={hintId} className="field-hint">{evaluationControlCaptions.safetyPolicy}</p>}
-              {criterion.options.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-${criterion.id}`} value={choice.id} checked={draft.rubricSelections[criterion.id] === choice.id}
-                onChange={() => session.edit(slot.position, { rubricSelections: { ...draft.rubricSelections, [criterion.id]: choice.id } })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}
-            </fieldset>;
-          })}
-          <p id="exam-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
+        <div className="evaluation-cards">
+          <fieldset disabled={disabled} aria-describedby="exam-comparison-caption"><legend>Comparative Judgment</legend>{practiceJudgments.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-judgment`} value={choice.id} checked={draft.judgment === choice.id}
+            onChange={() => session.edit(slot.position, { judgment: choice.id })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}
+            <p id="exam-comparison-caption" className="field-hint control-caption">{evaluationControlCaptions.comparison}</p>
+          </fieldset>
+          <div className="evaluation-rubric-ratings" role="group" aria-label="Rubric ratings" aria-describedby="exam-rubric-caption">
+            {slot.rubric.criteria.map((criterion) => {
+              const hintId = criterion.id === "safety" ? `slot-${slot.position}-safety-policy-hint` : undefined;
+              return <fieldset key={criterion.id} disabled={disabled} aria-describedby={hintId}>
+                <legend><SyntheticText>{headingTitle(criterion.label)}</SyntheticText></legend>
+                {hintId && <p id={hintId} className="field-hint">{evaluationControlCaptions.safetyPolicy}</p>}
+                {criterion.options.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-${criterion.id}`} value={choice.id} checked={draft.rubricSelections[criterion.id] === choice.id}
+                  onChange={() => session.edit(slot.position, { rubricSelections: { ...draft.rubricSelections, [criterion.id]: choice.id } })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}
+              </fieldset>;
+            })}
+            <p id="exam-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
+          </div>
         </div>
         <fieldset disabled={disabled}><legend>Factual Verification Sources</legend>{slot.evidence.map((source) => <label key={source.id} className="radio-choice"><input type="checkbox" value={source.id} checked={draft.verifiedSourceIds.includes(source.id)}
           onChange={(event) => session.edit(slot.position, { verifiedSourceIds: event.target.checked ? [...draft.verifiedSourceIds, source.id] : draft.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}</fieldset>

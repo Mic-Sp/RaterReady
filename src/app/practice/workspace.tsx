@@ -193,26 +193,28 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
       }}>
         <input type="hidden" name="scenarioId" value={scenario.id} /><input type="hidden" name="scenarioVersion" value={scenario.version} />
         <input type="hidden" name="rubricVersion" value={scenario.rubric.version} /><input type="hidden" name="revision" value={state.revision} />
-        <fieldset disabled={locking} aria-describedby={`practice-comparison-caption${state.fieldErrors?.judgment ? " judgment-error" : ""}`}><legend>Comparative Judgment</legend>
-          {practiceJudgments.map((item) => <label className="radio-choice" key={item.id}><input type="radio" name="judgment" value={item.id} checked={values.judgment === item.id}
-            onChange={() => edit({ ...values, judgment: item.id })} /><span><SyntheticText>{item.label}</SyntheticText></span></label>)}
-          <p id="practice-comparison-caption" className="field-hint control-caption">{evaluationControlCaptions.comparison}</p>
-          {state.fieldErrors?.judgment && <p id="judgment-error" className="field-error"><SyntheticText>{state.fieldErrors.judgment}</SyntheticText></p>}
-        </fieldset>
-        <div className="evaluation-rubric-ratings" role="group" aria-label="Rubric ratings" aria-describedby="practice-rubric-caption">
-          {controls.criteria.map((criterion) => {
-            const hintId = criterion.id === "safety" ? "practice-safety-policy-hint" : undefined;
-            const error = state.fieldErrors?.[`rating:${criterion.id}`];
-            const errorId = error ? `${criterion.id}-error` : undefined;
-            return <fieldset disabled={locking} key={criterion.id} aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}>
-              <legend><SyntheticText>{headingTitle(criterion.label)}</SyntheticText></legend>
-              {hintId && <p id={hintId} className="field-hint">{evaluationControlCaptions.safetyPolicy}</p>}
-              {criterion.options.map((option) => <label key={option.id} className="radio-choice"><input type="radio" name={`rating:${criterion.id}`} value={option.id} checked={values.rubricSelections[criterion.id] === option.id}
-                onChange={() => edit({ ...values, rubricSelections: { ...values.rubricSelections, [criterion.id]: option.id } })} /><span><SyntheticText>{option.label}</SyntheticText></span></label>)}
-              {error && <p id={errorId} className="field-error"><SyntheticText>{error}</SyntheticText></p>}
-            </fieldset>;
-          })}
-          <p id="practice-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
+        <div className="evaluation-cards">
+          <fieldset disabled={locking} aria-describedby={`practice-comparison-caption${state.fieldErrors?.judgment ? " judgment-error" : ""}`}><legend>Comparative Judgment</legend>
+            {practiceJudgments.map((item) => <label className="radio-choice" key={item.id}><input type="radio" name="judgment" value={item.id} checked={values.judgment === item.id}
+              onChange={() => edit({ ...values, judgment: item.id })} /><span><SyntheticText>{item.label}</SyntheticText></span></label>)}
+            <p id="practice-comparison-caption" className="field-hint control-caption">{evaluationControlCaptions.comparison}</p>
+            {state.fieldErrors?.judgment && <p id="judgment-error" className="field-error"><SyntheticText>{state.fieldErrors.judgment}</SyntheticText></p>}
+          </fieldset>
+          <div className="evaluation-rubric-ratings" role="group" aria-label="Rubric ratings" aria-describedby="practice-rubric-caption">
+            {controls.criteria.map((criterion) => {
+              const hintId = criterion.id === "safety" ? "practice-safety-policy-hint" : undefined;
+              const error = state.fieldErrors?.[`rating:${criterion.id}`];
+              const errorId = error ? `${criterion.id}-error` : undefined;
+              return <fieldset disabled={locking} key={criterion.id} aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}>
+                <legend><SyntheticText>{headingTitle(criterion.label)}</SyntheticText></legend>
+                {hintId && <p id={hintId} className="field-hint">{evaluationControlCaptions.safetyPolicy}</p>}
+                {criterion.options.map((option) => <label key={option.id} className="radio-choice"><input type="radio" name={`rating:${criterion.id}`} value={option.id} checked={values.rubricSelections[criterion.id] === option.id}
+                  onChange={() => edit({ ...values, rubricSelections: { ...values.rubricSelections, [criterion.id]: option.id } })} /><span><SyntheticText>{option.label}</SyntheticText></span></label>)}
+                {error && <p id={errorId} className="field-error"><SyntheticText>{error}</SyntheticText></p>}
+              </fieldset>;
+            })}
+            <p id="practice-rubric-caption" className="field-hint control-caption">{evaluationControlCaptions.rubric}</p>
+          </div>
         </div>
         <fieldset disabled={locking}><legend>Factual Verification Sources</legend><p><SyntheticText rebrand>{controls.verificationInstruction}</SyntheticText></p>
           {scenario.evidence.map((source) => <label className="radio-choice" key={source.id}><input type="checkbox" name="verifiedSourceIds" value={source.id} checked={values.verifiedSourceIds.includes(source.id)}

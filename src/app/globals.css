@@ -886,7 +886,30 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .practice-buttons { display: flex; gap: 1rem; margin-top: 1rem; }
 .practice-buttons > .evaluation-action { flex: 1; min-width: 0; }
 .control-caption { margin-block: .35rem 0; }
-.evaluation-rubric-ratings > fieldset:last-of-type { margin-block-end: 0; }
+.evaluation-cards, .evaluation-rubric-ratings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem 1rem;
+  align-items: stretch;
+  overflow-wrap: anywhere;
+}
+.evaluation-cards { margin-block-start: 1.5rem; }
+.evaluation-cards fieldset, .evaluation-rubric-ratings > .control-caption { margin: 0; }
+@media (min-width: 48rem) {
+  .evaluation-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .evaluation-cards > fieldset {
+    grid-area: 1 / 1;
+    /* Keep judgment controls above the overlapping box of the accessible rubric group. */
+    z-index: 1;
+  }
+  .evaluation-rubric-ratings {
+    grid-area: 1 / 1 / span 3 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+  }
+  .evaluation-rubric-ratings > fieldset:first-of-type { grid-column: 2; }
+  .evaluation-rubric-ratings > .control-caption { grid-column: 1 / -1; }
+}
 .practice-status { margin: 1rem 0; padding: 1rem; background: var(--surface-muted); border-left: 3px solid var(--focus); }
 .practice-status p { font-size: .9375rem; }
 /* Save status uses text plus contrasting surfaces; only an acknowledged, clean server snapshot receives the saved treatment. */
