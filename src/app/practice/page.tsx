@@ -36,7 +36,7 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
     : undefined;
 
   return <section className="learner-page learning-page generalist-catalog" aria-labelledby="practice-list-heading">
-    <header className="learner-page-header">
+    <header className="learner-page-header" data-tour="practice-overview">
       <p className="eyebrow"><DemoBadge /></p>
       <IconHeading id="practice-list-heading" icon="practice">Generalist Practice Scenarios</IconHeading>
       <p className="track-subtitle">{trackSubtitles.calibration}</p>
@@ -51,7 +51,7 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
     </section>}
     <PracticeCatalog cards={cards} activeLevel={profile.selectedLevel} continuation={continuation} />
     <p className="learning-independence-note">Practice is untimed.</p>
-    <EvaluationReference />
-    <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
+    <EvaluationReference tourAnchor="practice-method" />
+    <Link prefetch={false} href="/dashboard" className="inline-link">Return to Dashboard</Link>
   </section>;
 }

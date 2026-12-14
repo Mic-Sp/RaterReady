@@ -1,3 +1,5 @@
+import { tourRequested } from "../../lib/tour-intent";
+import { DashboardPreview } from "../components/tour/previews";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
 import { redirect } from "next/navigation";
@@ -14,8 +16,10 @@ import { getCandidateOpportunities } from "../../server/opportunities/service";
 export const metadata: Metadata = { title: "Candidate Dashboard | RaterReady" };
 
 /** Candidate-only Server Component; authorize before rendering identity or any dashboard content. */
-export default async function CandidateDashboardPage({ searchParams }: { searchParams: Promise<{ notice?: string; lessonLevel?: string }> }) {
+export default async function CandidateDashboardPage({ searchParams }: { searchParams: Promise<{ tour?: string; notice?: string; lessonLevel?: string }> }) {
   const user = await requirePageRole("CANDIDATE");
+  // Readiness can expire attempts and enqueue grading even on a GET.
+  if (tourRequested(await searchParams)) return <DashboardPreview />;
   const profile = await getLearningSnapshot(prisma, user.id);
   if (!profile.onboardingCompletedAt) redirect("/onboarding");
   const { notice, lessonLevel } = await searchParams;

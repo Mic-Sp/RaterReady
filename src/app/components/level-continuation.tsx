@@ -18,7 +18,7 @@ export function LevelContinuationAction({ continuation, practiceLabel = "Continu
     case "lesson":
       return <Link className="primary-button button-link" href={`/learn/${continuation.competency}?level=${continuation.level}`}>Continue Lessons</Link>;
     case "exam":
-      return <Link className="primary-button button-link" href="/capstone">Check Exam Readiness</Link>;
+      return <Link className="primary-button button-link" prefetch={false} href="/capstone">Check Exam Readiness</Link>;
     case "unavailable":
       return <Link className="primary-button button-link" href={`/practice?level=${continuation.level}`}>Browse Practice</Link>;
   }

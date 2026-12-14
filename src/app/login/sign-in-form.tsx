@@ -3,13 +3,14 @@
 import { SyntheticText } from "../components/demo-badge";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { tourLogin } from "../../lib/tour-intent";
 import { submitSignIn } from "./actions";
 import { SIGN_IN_FAILURE, type SignInState } from "./form-state";
 
 /** Accessible progressive form: persistent polite status, associated errors, and native keyboard controls. */
-export function SignInForm({ hasError = false, redirectTo }: { hasError?: boolean; redirectTo?: string }) {
+export function SignInForm({ hasError = false, tour = false, redirectTo }: { tour?: boolean; hasError?: boolean; redirectTo?: string }) {
   const initial: SignInState = { attempt: 0, accountCode: "", error: hasError ? SIGN_IN_FAILURE : undefined };
-  const [state, action, pending] = useActionState(submitSignIn, initial, redirectTo ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : "/login");
+  const [state, action, pending] = useActionState(submitSignIn, initial, redirectTo ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : tour ? tourLogin : "/login");
   const [showPassword, setShowPassword] = useState(false);
   const status = useRef<HTMLDivElement>(null);
   const account = useRef<HTMLInputElement>(null);
@@ -25,6 +26,7 @@ export function SignInForm({ hasError = false, redirectTo }: { hasError?: boolea
 
   return (
     <form action={action} noValidate aria-label="Sign in to RaterReady" aria-busy={pending} className="sign-in-form">
+      {tour && !redirectTo && <input type="hidden" name="tour" value="1" />}
       {redirectTo && <input type="hidden" name="redirectTo" value={redirectTo} />}
       <div ref={status} role="status" aria-live="polite" aria-atomic="true" tabIndex={-1} className="form-status">
         {pending ? <p>Signing you in…</p> : state.error ? <p key={state.attempt} className="form-error"><SyntheticText rebrand>{state.error}</SyntheticText></p> : null}

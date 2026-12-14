@@ -47,7 +47,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
       <ul>{lesson.objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul>
     </section>
 
-    <section className="learning-section lesson-example" aria-labelledby="worked-example-heading" data-worked-example>
+    <section className="learning-section lesson-example" aria-labelledby="worked-example-heading" data-worked-example data-tour="lesson-comparison">
       <div className="learning-section-title"><h2 id="worked-example-heading">Worked Comparison</h2></div>
       <p><SyntheticBlock>A fictional task with example responses. Follow how the rubric and evidence support the comparison.</SyntheticBlock></p>
       <h3>Task</h3><p>{example.task}</p><h3>Rubric</h3><p>{example.rubric}</p><h3>Supplied Source Evidence</h3><p>{example.source}</p>
@@ -90,7 +90,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         {next && <Link href={`/learn/${next.competency}?level=${lesson.level}`} className={`${completed ? "primary-button" : "secondary-button"} button-link`}>
           {completed ? "Next lesson" : "Skip to next lesson"} <span aria-hidden="true">→</span>
         </Link>}
-        {!next && completed && <Link href="/dashboard" className="primary-button button-link">Return to Dashboard</Link>}
+        {!next && completed && <Link prefetch={false} href="/dashboard" className="primary-button button-link">Return to Dashboard</Link>}
       </div>
       {previous && <Link href={`/learn/${previous.competency}?level=${lesson.level}`} className="inline-link">Previous lesson: {previous.title}</Link>}
     </section>
@@ -122,7 +122,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
         <EvaluationReference />
       </details>
       <p className="learning-independence-note">{learningIndependenceNote}</p>
-      {(next || !completed) && <Link href="/dashboard" className="inline-link">Return to Dashboard</Link>}
+      {(next || !completed) && <Link prefetch={false} href="/dashboard" className="inline-link">Return to Dashboard</Link>}
     </footer>
   </article>;
 }

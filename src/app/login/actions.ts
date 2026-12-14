@@ -1,5 +1,6 @@
 "use server";
 
+import { tourFormRequested, tourDestination } from "../../lib/tour-intent";
 import { assessmentReturnPath } from "../../lib/assessment-return";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -31,6 +32,8 @@ export async function submitSignIn(previous: SignInState, formData: FormData): P
     // identical errors are announced again without serializing the submitted password.
     return { attempt, accountCode: parsed.data.accountCode, error: SIGN_IN_FAILURE };
   }
+  // The proxy verifies the new session and routes reviewers away from the candidate preview.
+  if (tourFormRequested(formData)) redirect(tourDestination);
   // The destination independently enforces its database role and ownership guards.
   redirect(assessmentReturnPath(formData.get("redirectTo")) ?? "/");
 }

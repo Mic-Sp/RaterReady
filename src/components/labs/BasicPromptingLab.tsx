@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { TourContext } from "@/app/components/tour/context";
+import { steps } from "@/app/components/tour/playback";
+import { useContext, useRef, useState } from "react";
 import { DemoBadge } from "@/app/components/demo-badge";
 import { StatusBadge } from "@/app/components/status-badge";
 import { promptingLabCopy, promptingModules } from "@/data/basicPromptingLab";
@@ -19,7 +21,12 @@ function ModulePanel({ index, onAnswer, onNext }: {
   const [structured, setStructured] = useState(false);
   const [upgrades, setUpgrades] = useState(allUpgrades);
   const [answerIndex, setAnswerIndex] = useState<number | null>(null);
-  const selected = structured ? upgrades : 0;
+  const tour = useContext(TourContext);
+  const preview = tour && steps[tour.index].url === "/learn/prompting-lab";
+  const original = structured ? upgrades : 0;
+  // Derive a temporary selection without touching the learner's choices or completion handlers.
+  const firstUnchecked = lesson.upgrades.findIndex((_, i) => !(original & (1 << i)));
+  const selected = preview && firstUnchecked >= 0 ? original | (1 << firstUnchecked) : original;
   const output = lesson.outputs[selected];
   const activeUpgrades = lesson.upgrades.filter((_, i) => (selected & (1 << i)) !== 0);
 
@@ -43,12 +50,12 @@ function ModulePanel({ index, onAnswer, onNext }: {
       <legend>Compare Mode</legend>
       <div className="flex flex-wrap gap-2">
         {["Weak Prompt", "Structured Prompt"].map((label, i) => <label className="workflow-os-option" key={label}>
-          <input type="radio" name="prompt-mode" checked={structured === (i === 1)} onChange={() => setStructured(i === 1)} />
+          <input type="radio" name="prompt-mode" checked={(selected !== 0) === (i === 1)} onChange={() => setStructured(i === 1)} />
           <span>{label}</span>
         </label>)}
       </div>
     </fieldset>
-    <fieldset className="workflow-os">
+    <fieldset className="workflow-os" data-tour="prompt-upgrades">
       <legend>Prompt Upgrades</legend>
       <div className="flex flex-wrap gap-2">
         {lesson.upgrades.map((upgrade, i) => <label className="workflow-os-option" key={upgrade.label}>
@@ -57,7 +64,7 @@ function ModulePanel({ index, onAnswer, onNext }: {
         </label>)}
       </div>
     </fieldset>
-    <div className="workflow-card-body">
+    <div className="workflow-card-body" data-tour="prompt-preview">
       <section className="workflow-example min-w-0" aria-labelledby="prompt-preview-title">
         <h4 id="prompt-preview-title" className="font-bold">Prompt Preview</h4>
         <p>{lesson.prompt} {activeUpgrades.map(upgrade => <strong key={upgrade.label}> {upgrade.addition}</strong>)}</p>

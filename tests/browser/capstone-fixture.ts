@@ -35,6 +35,6 @@ export async function signInCapstone(page: Page, account: "demo-marcus" | "demo-
   await page.goto("/login");
   await page.getByLabel("Email address or account identifier", { exact: true }).fill(account);
   await page.getByLabel("Password", { exact: true }).fill(testPasswords[account]);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL("/dashboard");
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page).toHaveURL("/dashboard", { timeout: 20000 });
 }

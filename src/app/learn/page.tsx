@@ -55,6 +55,6 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
           {index === 0 && completed.size === 0 && <span className="competency-tag">Start Here</span>}</>}
         summary={<p>{lesson.summary}</p>} />
     </li>)}</ol>
-    <EvaluationReference /><Link href="/dashboard" className="inline-link">Return to Dashboard</Link>
+    <EvaluationReference /><Link prefetch={false} href="/dashboard" className="inline-link">Return to Dashboard</Link>
   </section>;
 }

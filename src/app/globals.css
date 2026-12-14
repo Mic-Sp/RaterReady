@@ -1559,3 +1559,40 @@ h1 > .icon-badge {
 .account-settings-card > form > :is([role="status"], [role="alert"]):empty { margin: 0; }
 .account-credentials { padding-inline-start: 1.25rem; }
 .account-danger-zone { border-inline-start: .25rem solid var(--error); }
+
+/* The spotlight stays below the timed exam privacy shield. Leave room to scroll
+   even the last disclosure above the fixed controls at high text zoom. */
+.tour-trigger { gap: .3rem; font-weight: 700; color: var(--accent); }
+.learner-shell .header-tools { flex-wrap: wrap; min-width: 0; }
+body:has(.tour-card) .app-shell { padding-bottom: 60dvh; }
+.tour-spotlight {
+  position: fixed; z-index: 60; pointer-events: none;
+  border-radius: var(--radius-card); outline: 3px solid var(--accent);
+  box-shadow: 0 0 0 100vmax var(--overlay);
+}
+.tour-card {
+  position: fixed; z-index: 61; bottom: max(1rem, env(safe-area-inset-bottom));
+  inset-inline: 0; margin-inline: auto; width: min(38rem, 100% - 2rem);
+  max-height: 50dvh; overflow: auto; overscroll-behavior: contain;
+  background: var(--surface-card); color: var(--ink); border: 1px solid var(--border);
+  border-radius: var(--radius-card); box-shadow: var(--shadow-md);
+  padding: min(var(--space-card), 1.25rem); overflow-wrap: anywhere;
+}
+.tour-card h2 { font-size: 1.25rem; line-height: 1.25; margin: .3rem 0; }
+.tour-card p { margin: 0; color: var(--muted); }
+.tour-card .eyebrow { color: var(--accent); }
+.tour-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.tour-controls button { width: auto; min-height: 44px; max-width: 100%; }
+.tour-controls button:last-child { margin-inline-start: auto; }
+.tour-card:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.tour-controls button[aria-disabled="true"] { color: var(--muted); background: var(--surface-muted); border-color: var(--border); cursor: default; }
+@media (max-width: 40rem) {
+  .tour-trigger { padding: .2rem; min-width: 44px; }
+  .tour-trigger span { display: none; }
+  .tour-card { bottom: 0; width: 100%; border-radius: var(--radius-card) var(--radius-card) 0 0;
+    display: flex; flex-direction: column; padding: .5rem .5rem max(.5rem, env(safe-area-inset-bottom)); }
+  .tour-message { overflow: auto; min-height: 4rem; }
+  .tour-controls { display: grid; flex: none; margin-top: .5rem; gap: .35rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tour-controls button { padding: .25rem .1rem; font-size: .875rem; line-height: 1.25; margin: 0; white-space: normal; }
+  .tour-controls button:last-child { margin: 0; }
+}

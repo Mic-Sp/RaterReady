@@ -3,6 +3,7 @@ import { PracticeReadiness } from "./practice-readiness";
 import { RetakePractice } from "./retake-practice";
 import { IconHeading } from "../components/icon-badge";
 import { trackSubtitles } from "../components/track-subtitles";
+import { ExamPreview } from "../components/tour/previews";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePageRole } from "../../server/auth/page-access";
@@ -92,8 +93,10 @@ function ExamDetails({ view }: { view: CapstoneReadiness }) {
 }
 
 /** Candidate-only authorization precedes the metadata lookup. Only the server can grant eligibility or start an exam timer. */
-export default async function CapstoneReadinessPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+export default async function CapstoneReadinessPage({ searchParams }: { searchParams: Promise<{ tour?: string; notice?: string }> }) {
   const user = await requirePageRole("CANDIDATE");
+  // Readiness can expire attempts and enqueue grading even on a GET.
+  if ((await searchParams).tour === "1") return <ExamPreview />;
   const view = await getCapstoneReadiness(prisma, user.id);
   const { notice } = await searchParams;
   const { blueprint, attempt } = view;

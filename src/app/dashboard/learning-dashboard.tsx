@@ -188,7 +188,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     </header>
     {notice && Object.hasOwn(notices, notice) && <p role="status" className="success-note">{notices[notice]}{readingSummary && ` ${readingSummary}`}</p>}
 
-    <section className="dashboard-next" aria-labelledby="dashboard-next-heading">
+    <section className="dashboard-next" data-tour="dashboard-next" aria-labelledby="dashboard-next-heading">
       <DashboardSectionHeader id="dashboard-next-heading" icon="progress" title="What’s Next" />
       <ol className="dashboard-journey" aria-label="Your Generalist journey" role="list">
         {journey.map((stage, index) => {

@@ -1,5 +1,6 @@
 "use server";
 
+import { tourFormRequested, tourDestination } from "../../lib/tour-intent";
 import { assessmentReturnPath } from "../../lib/assessment-return";
 import { redirect } from "next/navigation";
 import { requireCandidate, signIn } from "../../lib/auth";
@@ -16,7 +17,9 @@ export async function startGoogleSignIn(version: string, connect: boolean, formD
   let target: string;
   try {
     await beginGoogleIntent(env.AUTH_SECRET, { consent: formData.get("consent") === "accepted", local });
-    target = await signIn("google", { redirect: false, redirectTo: connect ? "/account?notice=google-linked" : assessmentReturnPath(formData.get("redirectTo")) ?? "/dashboard" });
+    const redirectTo = connect ? "/account?notice=google-linked"
+      : tourFormRequested(formData) ? tourDestination : assessmentReturnPath(formData.get("redirectTo")) ?? "/dashboard";
+    target = await signIn("google", { redirect: false, redirectTo });
   } catch { redirect("/login?error=GoogleSignIn"); }
   redirect(target);
 }

@@ -2,8 +2,9 @@ import { CLOSED_ALPHA_TERMS, CLOSED_ALPHA_TERMS_VERSION } from "../../lib/regist
 import { startGoogleSignIn } from "./google-action";
 
 /** A native submit button supports keyboard use and progressive enhancement. */
-export function GoogleControl({ connect = false, redirectTo }: { connect?: boolean; redirectTo?: string }) {
+export function GoogleControl({ connect = false, tour = false, redirectTo }: { tour?: boolean; connect?: boolean; redirectTo?: string }) {
   return <form className={connect ? "google-sign-in" : "google-sign-in auth-inset"} action={startGoogleSignIn.bind(null, CLOSED_ALPHA_TERMS_VERSION, connect)}>
+    {tour && !redirectTo && <input type="hidden" name="tour" value="1" />}
     {redirectTo && <input type="hidden" name="redirectTo" value={redirectTo} />}
     <button type="submit" className="google-button">
       <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 18 18"

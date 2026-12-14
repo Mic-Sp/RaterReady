@@ -6,6 +6,7 @@ import { routeAccess } from "./server/auth/route-policy";
 import type { NextAuthRequest } from "next-auth";
 import { missingPageResponse } from "./lib/page-not-found";
 
+import { tourDestination } from "./lib/tour-intent";
 import { assessmentReturnPath, assessmentSessionDenied } from "./lib/assessment-return";
 
 const checkAccess: (request: NextAuthRequest, event: NextFetchEvent) => Promise<Response> = async (request) => {
@@ -16,6 +17,10 @@ const checkAccess: (request: NextAuthRequest, event: NextFetchEvent) => Promise<
     return NextResponse.next();
   } catch (error) {
     const status = error instanceof AuthorizationError ? error.status : 401;
+    const sharedTour = request.nextUrl.pathname + request.nextUrl.search === tourDestination;
+    if (sharedTour && status === 403 && request.method === "GET" && request.headers.get("accept")?.includes("text/html")) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
     // Browser page navigation goes to sign-in. APIs, RSC and mutation requests retain
     // an explicit denial; never redirect/replay an unauthorized POST or Server Action.
     if (status === 401 && ["GET", "HEAD"].includes(request.method)
@@ -25,7 +30,8 @@ const checkAccess: (request: NextAuthRequest, event: NextFetchEvent) => Promise<
       if (access === "authenticated") return missingPageResponse(request.method);
       const login = new URL("/login", request.url);
       const target = assessmentReturnPath(request.nextUrl.pathname + request.nextUrl.search);
-      if (target) login.searchParams.set("redirectTo", target);
+      if (sharedTour) login.searchParams.set("tour", "1");
+      else if (target) login.searchParams.set("redirectTo", target);
       const response = NextResponse.redirect(login);
       response.headers.set("Cache-Control", "no-store");
       return response;

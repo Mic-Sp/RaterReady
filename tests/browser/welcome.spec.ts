@@ -70,7 +70,7 @@ test("new member can skip anytime, try optional workflow help and accept a gentl
     const result = page.getByRole("region", { name: "A Starting Point for You", exact: true });
     await expect(result.getByRole("heading", { name: "Foundations", exact: true })).toBeVisible();
     await expect(result).toContainText("Switch anytime; completed lessons stay saved");
-    await expect(result.getByRole("complementary", { name: "Optional computer practice" })).toContainText("It is never required");
+    await expect(result.getByRole("complementary", { name: "Workflow Skills Lab", exact: true })).toContainText("using shortcuts at your own pace");
     await accessible(page);
     await page.screenshot({ path: test.info().outputPath("welcome-foundations-desktop.png"), fullPage: true });
     await result.getByRole("link", { name: "Workflow Skills Lab", exact: true }).press("Enter");
@@ -127,7 +127,7 @@ test("welcome recommendations allow overrides, mobile keyboard reflow and a sepa
     await suggest(page, [2, 2, 2]);
     const result = page.getByRole("region", { name: "A Starting Point for You", exact: true });
     await expect(result.getByRole("heading", { name: "Advanced Calibration", exact: true })).toBeVisible();
-    await expect(result.getByRole("complementary", { name: "Optional computer practice" })).toHaveCount(0);
+    await expect(result.getByRole("complementary", { name: "Workflow Skills Lab", exact: true })).toHaveCount(0);
     expect((await db.candidateProfile.findUniqueOrThrow({ where: { userId: user.id } })).selectedLevel).toBe("FOUNDATIONS");
     await suggest(page, [1, 1, 0]);
     await expect(result.getByRole("heading", { name: "Intermediate Practice", exact: true })).toBeVisible();

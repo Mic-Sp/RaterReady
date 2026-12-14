@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generalistCompetencyOrder } from "../../lib/generalist-competencies";
 import { LearningDashboard } from "../dashboard/learning-dashboard";
+import CandidateDashboardPage from "../dashboard/page";
 import CapstoneReadinessPage from "./page";
 import type { CapstoneReadiness } from "../../server/capstone/service";
 
@@ -52,6 +53,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Generalist Qualification Exam Readiness page", () => {
+  it.each([CandidateDashboardPage, CapstoneReadinessPage])("authorizes a synthetic preview without readiness or live controls", async page => {
+    const { container } = render(await page({ searchParams: Promise.resolve({ tour: "1" }) }));
+    expect(mocks.guard).toHaveBeenCalledWith("CANDIDATE");
+    expect(mocks.readiness).not.toHaveBeenCalled();
+    expect(screen.getByText("DEMO - SYNTHETIC")).toBeDefined();
+    expect(container.querySelector("[data-tour]")).toBeTruthy();
+    expect(container.querySelector("form,button,a")).toBeNull();
+  });
+
   it("explains email verification while keeping learning available and start disabled", async () => {
     mocks.readiness.mockResolvedValue({ ...ready, kind: "EMAIL_UNVERIFIED" });
     const { container } = await renderEntry();

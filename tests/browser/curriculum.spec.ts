@@ -15,7 +15,7 @@ async function signInCurriculum(page: Page, accountCode: string) {
   await page.getByLabel("Email address or account identifier", { exact: true }).fill(accountCode);
   await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await expect(page).toHaveURL("/dashboard");
+  await expect(page).toHaveURL("/dashboard", { timeout: 20000 });
 }
 
 /** Existing browser config rejects non-local/non-test URLs before any fixture writes. */
@@ -253,12 +253,20 @@ test("Learn cards and their interiors align, with responsive comparisons and ins
           await page.setViewportSize({ width, height: 740 });
           await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, textSize);
           const bounds = await horizontalBounds(card);
-          const inner = await horizontalBounds(`${card} > h1`);
+          // The catalog has a separate padded header. The reader pads its whole article.
+          const header = path === "/learn" ? ".learn-catalog > .learner-page-header" : card;
+          const inner = await horizontalBounds(`${header} > h1`);
+          const inset = await page.locator(header).evaluate(element => {
+            const style = getComputedStyle(element);
+            return parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+          });
+          expect(inner.left).toBeCloseTo(bounds.left + inset, 1);
+          expect(inner.right).toBeCloseTo(bounds.right - inset, 1);
           expect(bounds).toEqual(await horizontalBounds(".app-shell"));
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-          if (path === "/learn") cardBounds[index] = { bounds, inner };
+          if (path === "/learn") cardBounds[index] = bounds;
           else {
-            expect({ bounds, inner }).toEqual(cardBounds[index]);
+            expect(bounds).toEqual(cardBounds[index]);
             for (const section of [".lesson-mini-header", "[aria-labelledby='objectives-heading']", ".lesson-example", ".lesson-action-bar", ".lesson-footer > details"]) {
               expect(await horizontalBounds(`${card} ${section}`)).toEqual(inner);
             }

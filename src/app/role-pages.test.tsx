@@ -31,7 +31,7 @@ vi.mock("../server/learning/progression", () => ({ getLevelContinuation: async (
 vi.mock("../server/capstone/service", () => ({ getCapstoneReadiness: async () => ({ latestFinalized: null }) }));
 vi.mock("../server/credentials/service", () => ({ listCandidateCredentials: async () => [], listAdminCredentials: async () => [] }));
 vi.mock("../server/opportunities/service", () => ({ getCandidateOpportunities: async () => ({ unlocked: false, listings: [] }) }));
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound, usePathname: mocks.usePathname }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: mocks.notFound, usePathname: mocks.usePathname, useSearchParams: () => new URLSearchParams() }));
 vi.mock("./login/google-action", () => ({ startGoogleSignIn: vi.fn() }));
 vi.mock("./login/sign-in-form", () => ({ SignInForm: () => <form aria-label="Sign in to RaterReady" /> }));
 vi.mock("./register/registration-form", () => ({ RegistrationForm: () => null }));
@@ -137,6 +137,7 @@ describe("protected role-routing shell", () => {
     expect(html.match(/<main /g)).toHaveLength(1);
     expect(html.match(/data-synthetic-badge="true"/g)).toHaveLength(1);
     expect(html).not.toContain("demo-notice");
+    expect(html.includes('aria-label="Tour"')).toBe(identity.role === "CANDIDATE");
     expect(html.includes("Operator Console")).toBe(identity.role === "ADMIN_REVIEWER");
     expect(html.includes("RaterReady · Reviewer operations")).toBe(identity.role === "ADMIN_REVIEWER");
     const footer = html.slice(html.indexOf('<footer class="site-footer">'));
@@ -216,4 +217,9 @@ describe("protected role-routing shell", () => {
     mocks.requireSession.mockResolvedValue(candidate);
     expect(renderToStaticMarkup(await RootLayout({ children: <p>Learning</p> }))).not.toContain("Email verification pending");
   });
+});
+
+it.each([[candidate, "/dashboard?tour=1"], [admin, "/admin"]] as const)("routes a shared tour by the verified $0.role identity", async (user, path) => {
+  mocks.requireSession.mockResolvedValue(user);
+  await expect(SignInPage({ searchParams: Promise.resolve({ tour: "1" }) })).rejects.toThrow(`REDIRECT:${path}`);
 });

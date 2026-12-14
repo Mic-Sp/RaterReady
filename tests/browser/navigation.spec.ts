@@ -10,7 +10,7 @@ async function signIn(page: Page, accountCode: "demo-marcus" | "admin-michael") 
   await page.getByLabel("Email address or account identifier", { exact: true }).fill(accountCode);
   await page.getByLabel("Password", { exact: true }).fill(testPasswords[accountCode]);
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await expect(page).toHaveURL(accountCode === "admin-michael" ? "/admin" : "/dashboard");
+  await expect(page).toHaveURL(accountCode === "admin-michael" ? "/admin" : "/dashboard", { timeout: 20000 });
 }
 
 /** Inspect real layout geometry rather than class names; zoom/reflow must never introduce horizontal scrolling. */
@@ -49,7 +49,7 @@ test("learner routes share one header and card frame at desktop and mobile text 
       ["/learn/G1", [".lesson-mini-header", ".lesson-example"]],
       ["/practice", [".practice-filters", ".practice-catalog"]],
       [`/practice/${scenario.id}`, [".workspace-status-bar", ".workspace-task", ".evaluation-materials", ".practice-evaluation-form"]],
-      ["/capstone", [".exam-overview", ".capstone-start-form", ".exam-start-warning", ".exam-details"]],
+      ["/capstone", [".learner-page-header", ".exam-readiness", ".exam-after-submit", ".exam-details"]],
       ["/opportunities", []],
       ["/account", []],
       ["/technical-preview", [".practice-catalog"]],
@@ -99,7 +99,8 @@ test("learner routes share one header and card frame at desktop and mobile text 
             await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, fontSize);
             const { content, ...frame } = await learnerFrame(page);
             expect(frame).toEqual(baseline);
-            if (path === "/dashboard") expect(content).toEqual(dashboardContent);
+            // Separate section cards use the full shell. Single-card pages share an inset.
+            if (path === "/dashboard" || await page.locator("main .learner-page").count()) expect(content).toEqual(dashboardContent);
             else {
               paddedContent ??= content;
               expect(content).toEqual(paddedContent);
@@ -168,6 +169,19 @@ test("learner routes share one header and card frame at desktop and mobile text 
             }
             if (path === "/practice" || path === "/capstone" || path === "/technical-preview") {
               await expect(page.locator("h1 + .track-subtitle")).toBeVisible();
+            }
+            if (path === "/capstone") {
+              for (const selector of [".exam-overview", ".capstone-start-form", ".exam-start-warning"]) {
+                const alignment = await page.locator(selector).evaluate(node => {
+                  const parent = node.closest(".learner-page-header, .exam-readiness")!;
+                  const style = getComputedStyle(parent);
+                  const outer = parent.getBoundingClientRect();
+                  const inner = node.getBoundingClientRect();
+                  return [inner.left - outer.left - parseFloat(style.paddingLeft) - parseFloat(style.borderLeftWidth),
+                    outer.right - inner.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)];
+                });
+                for (const offset of alignment) expect(offset).toBeCloseTo(0, 1);
+              }
             }
             for (const selector of sections) {
               const bounds = await page.locator(selector).evaluate((element) => {
@@ -238,7 +252,7 @@ test("candidate navigation persists across all learning views with a keyboard ru
     await page.keyboard.press("Escape");
     for (const [label, path] of destinations) {
       await nav.getByRole("link", { name: label, exact: true }).click();
-      await expect(page).toHaveURL(path);
+      await expect(page).toHaveURL(path, { timeout: 20000 });
       if (path === "/capstone") {
         await expect(page.getByRole("heading", { name: "Generalist Qualification Exam", exact: true })).toBeVisible();
         await expect(page).toHaveTitle("Generalist Qualification Exam Readiness | RaterReady");

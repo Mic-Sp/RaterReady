@@ -58,3 +58,20 @@ describe("public sign-in Server Action", () => {
     expect(mocks.redirect).toHaveBeenCalledWith(expected);
   });
 });
+
+it("forwards only a single fixed tour intent to the verified role check", async () => {
+  const data = credentials();
+  data.set("tour", "1");
+  data.set("role", "CANDIDATE");
+  data.set("callbackUrl", "https://other.invalid");
+  const submit = () => submitSignIn({ attempt: 0, accountCode: "" }, data);
+  await expect(submit()).rejects.toThrow("NEXT_REDIRECT");
+  expect(mocks.redirect).toHaveBeenLastCalledWith("/dashboard?tour=1");
+  data.append("tour", "1");
+  await expect(submit()).rejects.toThrow("NEXT_REDIRECT");
+  expect(mocks.redirect).toHaveBeenLastCalledWith("/");
+  data.set("tour", "1");
+  data.set("redirectTo", "/practice/demo?resume=yes");
+  await expect(submit()).rejects.toThrow("NEXT_REDIRECT");
+  expect(mocks.redirect).toHaveBeenLastCalledWith("/practice/demo?resume=yes");
+});

@@ -50,13 +50,15 @@ export function NavigationLinks({ role, userId, workflowLab }: {
   const isCandidate = role === "CANDIDATE";
   const links = isCandidate ? candidateLinks : [{ href: "/admin", label: "Reviewer Console" }];
   const current = (href: string) => pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "location" : undefined;
+  // These pages can run the live readiness transaction. Keep preview navigation read-only.
+  const readinessLinks = new Set(["/dashboard", "/capstone", "/opportunities"]);
   const renderLinks = (items: typeof candidateLinks) => items.map(({ href, label }) => {
     const recommendation = href === promptingLabEntry.href
       ? { id: "nav-prompting-lab-recommendation", badge: <PromptingLabRecommendation userId={userId} /> }
       : href === "/workflow-lab" && workflowLab
         ? { id: "nav-workflow-lab-recommendation", badge: <WorkflowLabRecommendation userId={userId} {...workflowLab} /> }
         : null;
-    return <li key={href}><Link href={href} aria-current={current(href)}
+    return <li key={href}><Link href={href} prefetch={readinessLinks.has(href) ? false : null} aria-current={current(href)}
       aria-label={recommendation ? label : undefined} aria-describedby={recommendation?.id}>
       {recommendation ? <span className="workflow-lab-entry-title">
         {label}<span id={recommendation.id} className="empty:hidden">{recommendation.badge}</span>
