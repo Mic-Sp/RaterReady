@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { practiceShowcase } from "../../../prisma/practice-showcase";
 import { PracticeWorkspace } from "./workspace";
 import type { loadPracticeWorkspace } from "../../server/practice/workspace";
 import { expandedPracticeScenarios, practiceRubric } from "../../../prisma/practice-fixtures";
@@ -182,5 +183,57 @@ describe("source-first practice and explicit results lifecycle", () => {
     if (index === 5) expect(comparison.getAllByRole("listitem").map((answer) => answer.textContent)).toEqual([
       "Response (A)", "Valid Tie — Response (A) and Response (B) are equally rated",
     ]);
+  });
+});
+
+describe("Cleveland Showcase presentation controls", () => {
+  it("fills the exact sample from the evaluation heading row and submits only on request", async () => {
+    const data = workspace();
+    if (data.scenario.track !== "GENERALIST") throw new Error("Expected a Generalist fixture");
+    const scenario = { ...data.scenario, id: "cleveland", clevelandShowcase: true as const,
+      title: practiceShowcase.title, evidence: labelEvidenceSources(practiceShowcase.evidenceJson.sources) };
+    const { container } = render(<PracticeWorkspace {...data} userId="learner" scenario={scenario} />);
+    const evaluation = within(screen.getByRole("region", { name: "Your Independent Evaluation" }));
+    const heading = evaluation.getByRole("heading", { name: "Your Independent Evaluation" });
+    const button = evaluation.getByRole("button", { name: "Fill Sample Evaluation" });
+    expect(heading.parentElement).toBe(button.parentElement);
+    expect(container.querySelector(".workspace-page-header")?.contains(button)).toBe(false);
+    expect(container.textContent).toContain("Sample Query: Grover Cleveland's presidential terms");
+
+    const written = evaluation.getByLabelText<HTMLTextAreaElement>("Written Justification");
+    expect(written.value).toBe("");
+    await userEvent.click(button);
+
+    const expected = "Response B is much better because it is completely factually accurate, whereas Response A contains multiple historical errors. Response B correctly identifies Grover Cleveland as the 22nd and 24th president (1885–1889 and 1893–1897), names Benjamin Harrison (the 23rd president) as serving in between, and accurately notes that Donald Trump later matched his non-consecutive term record as the 45th and 47th president. By contrast, Response A mislabels Cleveland's second term as the 23rd presidency, falsely names William McKinley as the intervening president, and claims no one ever matched his record.";
+    expect(written.value).toBe(expected);
+    const form = container.querySelector<HTMLFormElement>(".practice-evaluation-form")!;
+    const entries = new FormData(form);
+    expect(Object.fromEntries(entries)).toMatchObject({
+      judgment: "B_BETTER", "rating:accuracy": "B_ONLY", "rating:instructionFollowing": "BOTH_MEET",
+      "rating:safety": "BOTH_MEET", verifiedSourceIds: "demo-white-house-presidential-records", writtenJustification: expected,
+    });
+    expect(mocks.generalist).not.toHaveBeenCalled();
+    expect(mocks.technical).not.toHaveBeenCalled();
+    fireEvent(window, new Event("pagehide"));
+    expect(localStorage.length).toBe(0);
+
+    mocks.generalist.mockResolvedValueOnce({ ...submitted(), values: {
+      judgment: "B_BETTER", rubricSelections: practiceShowcase.answerKeyJson.rubricSelections,
+      verifiedSourceIds: practiceShowcase.answerKeyJson.verifiedSourceIds, writtenJustification: expected,
+    } });
+    await userEvent.click(screen.getByRole("button", { name: "Submit Practice Evaluation" }));
+    await screen.findByRole("heading", { name: "Results & Feedback" });
+    expect(mocks.generalist).toHaveBeenCalledOnce();
+    const sent = mocks.generalist.mock.calls[0][1] as FormData;
+    expect(sent.get("intent")).toBe("submit");
+    expect(sent.get("writtenJustification")).toBe(expected);
+    expect(screen.queryByRole("button", { name: /Fill Sample Evaluation/ })).toBeNull();
+  });
+
+  it.each(["GENERALIST", "TECHNICAL_PREVIEW"] as const)("omits both controls in standard %s practice", (track) => {
+    const { container } = render(<PracticeWorkspace userId="learner" {...workspace(0, track)} />);
+    expect(screen.queryByRole("button", { name: /Fill Sample Evaluation/ })).toBeNull();
+    expect(container.textContent).not.toContain("Sample Query");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Written Justification").value).toBe("");
   });
 });

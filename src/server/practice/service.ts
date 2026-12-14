@@ -61,6 +61,7 @@ export async function loadPracticeScenario(db: PrismaClient, candidateId: string
     return { ...publicScenario, track, competencies: [competency] as const };
   }
   return { ...publicScenario, track,
+    ...(scenario.family.code === practiceShowcaseFamily && scenario.version === 1 ? { clevelandShowcase: true as const } : {}),
     competencies: scenario.competencies.map((code) => ({ code, title: generalistPracticeCompetencies[code] })),
   };
 }

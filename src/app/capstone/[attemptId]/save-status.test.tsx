@@ -24,6 +24,8 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
   it("orders the task, full-width evidence and A/B outputs before the form", () => {
     const { container } = render(<CapstoneExam userId="learner" initial={initial} />);
     expect(container.innerHTML).not.toMatch(/\bForm\s+[AB]\b|unused scenario sets/i);
+    expect(container.textContent).not.toMatch(/Fill Sample Evaluation|Sample Query/);
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Written Justification for Slot 1" }).value).toBe("");
     const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
     const order = ["Task Prompt", "Supplied Verification Evidence", "Response A", "Response B"].map((title) => headings.indexOf(title));
     expect(order.every((position, index) => position >= 0 && (index === 0 || position > order[index - 1]))).toBe(true);

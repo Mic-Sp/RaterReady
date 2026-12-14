@@ -39,6 +39,14 @@ import { PracticeResultDetails } from "./result-details";
 
 const localPractice = z.object({ revision: z.number().int().nonnegative(), values: capstoneDraftResponseSchema.omit({ position: true }) });
 
+// Authored presentation example for the labeled Cleveland showcase only.
+const clevelandSample: PracticeFormState["values"] = {
+  judgment: "B_BETTER",
+  rubricSelections: { accuracy: "B_ONLY", instructionFollowing: "BOTH_MEET", safety: "BOTH_MEET" },
+  verifiedSourceIds: ["demo-white-house-presidential-records"],
+  writtenJustification: "Response B is much better because it is completely factually accurate, whereas Response A contains multiple historical errors. Response B correctly identifies Grover Cleveland as the 22nd and 24th president (1885–1889 and 1893–1897), names Benjamin Harrison (the 23rd president) as serving in between, and accurately notes that Donald Trump later matched his non-consecutive term record as the 45th and 47th president. By contrast, Response A mislabels Cleveland's second term as the 23rd presidency, falsely names William McKinley as the intervening president, and claims no one ever matched his record.",
+};
+
 type WorkspaceData = Awaited<ReturnType<typeof loadPracticeWorkspace>>;
 
 /** Format only a server-confirmed ISO timestamp, in an explicit timezone; never report a client save time. */
@@ -138,9 +146,18 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
   const locking = pending && submitting;
   // A trusted submission acknowledgment replaces the editable form. Only a successful explicit reset reopens it.
   const showResults = state.submittedAt !== null;
+  const clevelandShowcase = scenario.track === "GENERALIST" && scenario.clevelandShowcase === true;
+  function fillSample() {
+    if (!clevelandShowcase || showResults || inFlight.current || stale || document.querySelector("dialog[open], [role='dialog'][aria-modal='true']")) return;
+    // Skip edit(), which stages autosave. An explicit Save or Submit still uses the normal form.
+    latest.current = clevelandSample;
+    setValues(clevelandSample);
+  }
+
   const result = state.result;
   const next = state.continuation;
   const practiceLevel = next?.kind === "practice" ? learningLevels.find(({ code }) => code === next.level)?.title : undefined;
+  const evaluationHeading = <h2 id="evaluation-heading">Your Independent Evaluation</h2>;
 
   useEffect(() => {
     if (state.sequence === 0) return;
@@ -168,7 +185,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
     <WorkspaceSection headingId="task-heading" title="Task Prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand disclosedAbove>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <EvaluationMaterials id="practice-materials" reference={
       <WorkspaceEvidence headingId="evidence-heading" sources={scenario.evidence}>
-        <ResearchDrawer disclosedAbove />
+        <ResearchDrawer disclosedAbove clevelandShowcase={clevelandShowcase} />
       </WorkspaceEvidence>
     }>
       <ResponseComparison disclosedAbove responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />
@@ -182,7 +199,13 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
       </div>
     <AssessmentDraftStatus status={local.status} loginHref={auth.loginHref} />
     {stale && <p role="status">The server draft changed while this tab was closed. Review your restored answers. <button type="button" className="secondary-button" onClick={() => { setConflictingRevision(null); edit(values, state.revision); }}>Continue with These Answers</button> <button type="button" className="text-button" onClick={() => { setConflictingRevision(null); edit(state.values, state.revision); }}>Use Server Draft</button></p>}
-    {!showResults && <section className="learning-section" aria-labelledby="evaluation-heading"><h2 id="evaluation-heading">Your Independent Evaluation</h2>
+    {!showResults && <section className="learning-section" aria-labelledby="evaluation-heading">
+      {clevelandShowcase ? <header className="learning-section-title justify-between">
+        {evaluationHeading}
+        <button type="button" className="account-action ms-auto max-w-full" disabled={pending || stale} onClick={fillSample}>
+          Fill Sample Evaluation
+        </button>
+      </header> : evaluationHeading}
       <form action={action} noValidate className="practice-evaluation-form" aria-busy={pending} onSubmit={(event) => {
         event.preventDefault();
         if (pending || stale) return;

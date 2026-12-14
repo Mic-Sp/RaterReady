@@ -52,8 +52,10 @@ function Reader({ entry, back }: { entry: ResearchEntry; back: () => void }) {
   </section>;
 }
 
+const clevelandQuery = "Grover Cleveland's presidential terms";
+
 /** In-tab research with native dialog focus management. An exam attempt enables metering and omits practice coaching. */
-export function ResearchDrawer({ attemptId, disclosedAbove = false }: { attemptId?: string; disclosedAbove?: boolean }) {
+export function ResearchDrawer({ attemptId, disclosedAbove = false, clevelandShowcase = false }: { attemptId?: string; disclosedAbove?: boolean; clevelandShowcase?: boolean }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -133,6 +135,13 @@ export function ResearchDrawer({ attemptId, disclosedAbove = false }: { attemptI
       <p className="demo-notice">Verify primary sources directly — never rely on Google AI summaries or answer boxes for factual verification.</p>
       <form onSubmit={search}>
         <p id={id + "-scope"} className="field-hint">Look up primary sources using public search terms. Submit your evaluation separately when you are ready.</p>
+        {clevelandShowcase && !attemptId && <div>
+          <button type="button" className="secondary-button research-chip" onClick={() => {
+            setQuery(clevelandQuery);
+            setError("");
+            input.current?.focus();
+          }}>Sample Query: {clevelandQuery}</button>
+        </div>}
         <label htmlFor={id + "-query"}>Web Search Terms</label>
         <input ref={input} id={id + "-query"} type="text" maxLength={300} required autoComplete="off"
           value={q} onChange={(event) => setQuery(event.target.value)} aria-describedby={id + "-scope"} />
