@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RaterReady — Demo Day Intro</title>
+  <style>
+    :root {
+      --bg-top: #f3f5ff;
+      --bg-bottom: #e5eafc;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-border: rgba(43, 42, 140, 0.14);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #2b2a8c;
+      --accent-soft: #6366f1;
+      --accent-dark: #1e1d6b;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.08);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-primary);
+      background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      -webkit-font-smoothing: antialiased;
+      transition: opacity 0.28s ease;
+    }
+
+    body.leaving {
+      opacity: 0;
+    }
+
+    /* Subtle dot grid + flowing wave background */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(43, 42, 140, 0.11) 1.25px, transparent 1.25px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-waves {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    /* Top brand bar (keeps subtle clearance for QPrompt) */
+    .topbar {
+      position: fixed;
+      top: 28px;
+      left: 44px;
+      right: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .brand-mini.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .brand-mini span {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .slide-counter {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--surface-border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Slide container */
+    .deck {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 72px 84px;
+      opacity: 0;
+      transform: translateY(18px) scale(0.99);
+      pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(43, 42, 140, 0.08);
+      border: 1px solid rgba(43, 42, 140, 0.18);
+      padding: 7px 16px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow.danger {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: rgba(220, 38, 38, 0.2);
+    }
+
+    h1 {
+      font-size: clamp(2.8rem, 5.2vw, 4.6rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      max-width: 980px;
+    }
+
+    h2 {
+      font-size: clamp(2.1rem, 3.8vw, 3.3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.14;
+      max-width: 920px;
+      margin-bottom: 42px;
+    }
+
+    .subtitle {
+      margin-top: 20px;
+      font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+      color: var(--text-secondary);
+      max-width: 720px;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    /* Slide 1: Hero Monogram */
+    .hero-mark {
+      margin-bottom: 26px;
+      filter: drop-shadow(0 16px 32px rgba(43, 42, 140, 0.2));
+    }
+
+    .tagline {
+      margin-top: 16px;
+      font-size: clamp(1.2rem, 2vw, 1.6rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent-dark);
+    }
+
+    .catch-pill {
+      margin-top: 40px;
+      padding: 14px 26px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .catch-pill strong {
+      color: var(--text-primary);
+    }
+
+    /* Slide 2: Stat Row */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(220px, 300px));
+      gap: 28px;
+      width: 100%;
+      max-width: 980px;
+      justify-content: center;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 24px;
+      padding: 38px 28px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-card.highlight-danger {
+      border-color: rgba(220, 38, 38, 0.25);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(254, 242, 242, 0.92));
+    }
+
+    .stat-num {
+      font-size: clamp(2.8rem, 4.4vw, 4rem);
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--accent-dark);
+    }
+
+    .stat-card.highlight-danger .stat-num {
+      color: var(--danger);
+    }
+
+    .stat-label {
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    /* Slide 3: Split Bottleneck */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      width: 100%;
+      max-width: 980px;
+      text-align: left;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel h3 {
+      font-size: 1.45rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--text-primary);
+    }
+
+    .panel p {
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .tag-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .domain-tag {
+      font-size: 0.98rem;
+      font-weight: 650;
+      color: var(--accent);
+      background: rgba(43, 42, 140, 0.08);
+      border: 1px solid rgba(43, 42, 140, 0.18);
+      padding: 9px 16px;
+      border-radius: 12px;
+    }
+
+    .rlhf-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--success);
+      background: var(--success-soft);
+      padding: 10px 16px;
+      border-radius: 12px;
+    }
+
+    /* Slide 4: Proof Point */
+    .hero-stat {
+      font-size: clamp(5rem, 11vw, 8.2rem);
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      line-height: 0.95;
+      background: linear-gradient(135deg, #1e1d6b 0%, #2b2a8c 55%, #4f46e5 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 28px;
+    }
+
+    .proof-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .proof-pill {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      padding: 16px 26px;
+      border-radius: 16px;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Slide 5: The Catch -> Launch */
+    .danger-stat {
+      font-size: clamp(5.2rem, 11.5vw, 8.6rem);
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      line-height: 0.95;
+      color: var(--danger);
+      margin-bottom: 18px;
+    }
+
+    .cta-btn {
+      margin-top: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 34px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #2b2a8c 0%, #1e1d6b 100%);
+      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 14px 32px rgba(43, 42, 140, 0.32);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 38px rgba(43, 42, 140, 0.42);
+    }
+
+    /* Bottom progress bar */
+    .progress-bar {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .dot {
+      width: 34px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(43, 42, 140, 0.18);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .dot.active {
+      width: 56px;
+      background: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <svg class="bg-waves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,640 C320,540 580,760 960,650 C1180,586 1320,620 1440,590 L1440,900 L0,900 Z" fill="rgba(99, 102, 241, 0.14)" />
+    <path d="M0,740 C420,660 720,840 1120,730 C1280,686 1380,710 1440,700 L1440,900 L0,900 Z" fill="rgba(43, 42, 140, 0.1)" />
+  </svg>
+
+  <header class="topbar">
+    <div class="brand-mini" id="brandMini">
+      <svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="color: #2b2a8c;" aria-hidden="true">
+        <g transform="translate(4.5, -3.5)" fill-opacity="0.28">
+          <path d="M8 6H25.5C35 6 40.5 11.5 40.5 19.5C40.5 26 36.5 30.5 30 32L41.5 42H33.5L22.5 32.5H18.5V26.5H25C31 26.5 34 23.8 34 19.5C34 15.2 31 12.5 25 12.5H14.5L8 6Z" fill="currentColor" />
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M8 13.5L14.5 20V27.5L29 42H8V13.5ZM13 31.5V37.5H19L13 31.5Z" fill="currentColor" />
+        </g>
+        <g transform="translate(-2, 2.5)">
+          <path d="M8 6H25.5C35 6 40.5 11.5 40.5 19.5C40.5 26 36.5 30.5 30 32L41.5 42H33.5L22.5 32.5H18.5V26.5H25C31 26.5 34 23.8 34 19.5C34 15.2 31 12.5 25 12.5H14.5L8 6Z" fill="currentColor" />
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M8 13.5L14.5 20V27.5L29 42H8V13.5ZM13 31.5V37.5H19L13 31.5Z" fill="currentColor" />
+        </g>
+      </svg>
+      <span>RaterReady</span>
+    </div>
+    <div class="slide-counter" id="slideCounter">1 / 5</div>
+  </header>
+
+  <main class="deck">
+    <!-- SLIDE 1: Hook / Landing -->
+    <section class="slide active">
+      <svg class="hero-mark" width="112" height="112" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="color: #2b2a8c;" aria-label="RaterReady Logo">
+        <g transform="translate(4.5, -3.5)" fill-opacity="0.28">
+          <path d="M8 6H25.5C35 6 40.5 11.5 40.5 19.5C40.5 26 36.5 30.5 30 32L41.5 42H33.5L22.5 32.5H18.5V26.5H25C31 26.5 34 23.8 34 19.5C34 15.2 31 12.5 25 12.5H14.5L8 6Z" fill="currentColor" />
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M8 13.5L14.5 20V27.5L29 42H8V13.5ZM13 31.5V37.5H19L13 31.5Z" fill="currentColor" />
+        </g>
+        <g transform="translate(-2, 2.5)">
+          <path d="M8 6H25.5C35 6 40.5 11.5 40.5 19.5C40.5 26 36.5 30.5 30 32L41.5 42H33.5L22.5 32.5H18.5V26.5H25C31 26.5 34 23.8 34 19.5C34 15.2 31 12.5 25 12.5H14.5L8 6Z" fill="currentColor" />
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M8 13.5L14.5 20V27.5L29 42H8V13.5ZM13 31.5V37.5H19L13 31.5Z" fill="currentColor" />
+        </g>
+      </svg>
+      <h1>RaterReady</h1>
+      <div class="tagline">Learn. Practice. Qualify.</div>
+      <div class="catch-pill">
+        <strong>The Reentry Catch-22:</strong> Overqualified for standard jobs. Locked out of professional roles.
+      </div>
+    </section>
+
+    <!-- SLIDE 2: Reentry Statistics -->
+    <section class="slide">
+      <div class="eyebrow">The Reentry Reality</div>
+      <h2>Credentials alone don't clear the barrier.</h2>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-num">&lt; 1 in 6</div>
+          <div class="stat-label">Incarcerated adults hold a postsecondary credential</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">4%</div>
+          <div class="stat-label">Returning citizens hold a four-year bachelor's degree</div>
+        </div>
+        <div class="stat-card highlight-danger">
+          <div class="stat-num">27%+</div>
+          <div class="stat-label">Unemployment rate among formerly incarcerated job seekers</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: The AI Bottleneck -->
+    <section class="slide">
+      <div class="eyebrow">The Opposite Bottleneck</div>
+      <h2>AI labs urgently need human judgment.</h2>
+      <div class="split-grid">
+        <div class="panel">
+          <h3>Reinforcement Learning from Human Feedback</h3>
+          <p>
+            To make AI models accurate and safe, labs rely on human evaluators to grade outputs, apply strict rubrics, and catch subtle errors.
+          </p>
+          <div class="rlhf-badge">● High-demand remote evaluation work</div>
+        </div>
+        <div class="panel">
+          <h3>Domain Expertise Needed Now</h3>
+          <p>
+            Labs need sharp generalists and specialists—knowledge many returning citizens already hold:
+          </p>
+          <div class="tag-wrap">
+            <span class="domain-tag">Law</span>
+            <span class="domain-tag">Finance</span>
+            <span class="domain-tag">Trades</span>
+            <span class="domain-tag">Math</span>
+            <span class="domain-tag">Healthcare</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: Proof Point -->
+    <section class="slide">
+      <div class="eyebrow">A Real Doorway</div>
+      <div class="hero-stat">$25/hr</div>
+      <div class="proof-pills">
+        <div class="proof-pill">No Background Check</div>
+        <div class="proof-pill">No Resume</div>
+        <div class="proof-pill">Pure Skill &amp; a Laptop</div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: The Catch -> Launch -->
+    <section class="slide">
+      <div class="eyebrow danger">Here's the Catch</div>
+      <div class="danger-stat">~97%</div>
+      <h2>Fail the unpaid qualification exam.</h2>
+      <p class="subtitle">
+        Platforms judge purely on output—yet applicants walk into complex rubrics completely blind.
+      </p>
+      <button class="cta-btn" id="launchBtn" type="button">
+        Launch RaterReady <span>→</span>
+      </button>
+    </section>
+  </main>
+
+  <nav class="progress-bar" id="progressBar" aria-label="Slide progress"></nav>
+
+  <script>
+    const TARGET_URL = "https://rater-ready.vercel.app/";
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const brandMini = document.getElementById("brandMini");
+    const slideCounter = document.getElementById("slideCounter");
+    const progressBar = document.getElementById("progressBar");
+    const launchBtn = document.getElementById("launchBtn");
+
+    let current = 0;
+    let navigating = false;
+
+    slides.forEach((_, idx) => {
+      const dot = document.createElement("div");
+      dot.className = "dot" + (idx === 0 ? " active" : "");
+      dot.addEventListener("click", () => goTo(idx));
+      progressBar.appendChild(dot);
+    });
+
+    const dots = Array.from(document.querySelectorAll(".dot"));
+
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle("active", i === current));
+      dots.forEach((d, i) => d.classList.toggle("active", i === current));
+      slideCounter.textContent = `${current + 1} / ${slides.length}`;
+      brandMini.classList.toggle("visible", current > 0);
+    }
+
+    function goTo(index) {
+      if (navigating) return;
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      render();
+    }
+
+    function launchApp() {
+      if (navigating) return;
+      navigating = true;
+      document.body.classList.add("leaving");
+      setTimeout(() => {
+        window.location.href = TARGET_URL;
+      }, 280);
+    }
+
+    function next() {
+      if (current < slides.length - 1) {
+        goTo(current + 1);
+      } else {
+        launchApp();
+      }
+    }
+
+    function prev() {
+      if (current > 0) goTo(current - 1);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        next();
+      } else if (e.key === "ArrowLeft" || e.key === "Backspace") {
+        e.preventDefault();
+        prev();
+      } else if (e.key.toLowerCase() === "f") {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+    });
+
+    launchBtn.addEventListener("click", launchApp);
+  </script>
+</body>
+</html>
