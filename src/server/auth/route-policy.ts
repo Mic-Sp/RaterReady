@@ -1,5 +1,5 @@
 /**
- * Default-private route policy: only explicit auth pages, homepage, public credential
+ * Default-private route policy: only explicit auth pages, homepage, demo intro, credential
  * verification and Auth.js protocol are public. Nested/new learner routes inherit authentication.
  */
 export function routeAccess(pathname: string): "public" | "authenticated" | "candidate" | "admin" | "account" {
@@ -17,6 +17,6 @@ export function routeAccess(pathname: string): "public" | "authenticated" | "can
   if (inTree("/admin") || inTree("/api/admin")) return "admin";
   if (inTree("/account")) return "account";
   if (["/dashboard", "/onboarding", "/welcome", "/diagnostic", "/learn", "/practice", "/workflow-lab", "/technical-preview", "/capstone", "/opportunities", "/appeals"].some(inTree)) return "candidate";
-  if (["/", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password"].includes(path) || inTree("/verify") || inTree("/api/auth")) return "public";
+  if (["/", "/raterready-intro.html", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password"].includes(path) || inTree("/verify") || inTree("/api/auth")) return "public";
   return "authenticated";
 }
