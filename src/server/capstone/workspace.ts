@@ -32,6 +32,7 @@ type Meta = Prisma.AssessmentAttemptGetPayload<{ select: typeof metaSelect }>;
 
 // Deliberate deep allowlists: practice coaching, answer keys, alternatives and expert explanations never enter a workspace DTO.
 const publicScenarioSelect = { id: true, version: true, title: true, prompt: true, responseA: true, responseB: true, bank: true, track: true, status: true, isSyntheticFixture: true,
+  expectedSentenceMin: true, expectedSentenceMax: true, lengthInstruction: true,
   evidenceJson: true, rubric: { select: { version: true, criteriaJson: true } } } as const satisfies Prisma.ScenarioSelect;
 const publicRubricSchema = z.object({
   written: writtenRubricSchema,
@@ -104,6 +105,7 @@ async function loadPublicSlots(tx: Prisma.TransactionClient, a: Meta) {
     const draft = capstoneDraftResponseSchema.parse({ position: row.position, ...selections, writtenJustification: row.writtenJustification ?? "" });
     return { position: row.position, competency: slot.competency, writtenPrompt: slot.writtenPrompt,
       title: s.title, scenarioVersion: s.version, prompt: s.prompt, responseA: s.responseA, responseB: s.responseB, evidence: labelEvidenceSources(evidence),
+      expectedSentenceMin: s.expectedSentenceMin, expectedSentenceMax: s.expectedSentenceMax, lengthInstruction: s.lengthInstruction,
       rubric: { title: assessmentRubricTitles.CAPSTONE, version: s.rubric.version, criteria: rubric.practice.criteria,
         deterministicWeights, writtenWeight: policy.writtenJustificationPoints }, draft };
   });

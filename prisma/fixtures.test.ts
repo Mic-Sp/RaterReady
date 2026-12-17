@@ -1,3 +1,4 @@
+import { practiceShowcase } from "./practice-showcase";
 import { practiceBank } from "./practice-bank";
 import { capstoneScenarios, formBScenarios } from "./capstone-fixtures";
 import { describe, expect, it } from "vitest";
@@ -7,6 +8,16 @@ import { generalistPracticeCompetencies } from "../src/lib/generalist-competenci
 import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures";
 
 describe("Stage A synthetic fixtures", () => {
+  it("configures a positive, ordered sentence range and guidance for every seeded scenario", () => {
+    const scenarios = [...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank, practiceShowcase,
+      ...technicalPreviewScenarios, ...capstoneScenarios, ...formBScenarios];
+    for (const { familyCode, expectedSentenceMin: min, expectedSentenceMax: max, lengthInstruction } of scenarios) {
+      expect(Number.isInteger(min) && min > 0, familyCode).toBe(true);
+      expect(Number.isInteger(max) && max >= min, familyCode).toBe(true);
+      expect(lengthInstruction.trim(), familyCode).not.toBe("");
+    }
+  });
+
   it("covers every level of each practice competency and four disjoint exam families per slot", () => {
     const practice = new Set(practiceBank.map((item) => item.familyCode));
     const exam = new Set(capstoneScenarios.map((item) => item.familyCode));

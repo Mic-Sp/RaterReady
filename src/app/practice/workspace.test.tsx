@@ -29,6 +29,7 @@ function workspace(index = 0, track: "GENERALIST" | "TECHNICAL_PREVIEW" = "GENER
   return { draft: null, result: undefined, scenario: { id: `practice-${index}`, familyId: "family", version: fixture.version,
     title: fixture.title, difficulty: fixture.difficulty, ...metadata,
     demoLabel: "DEMO - SYNTHETIC", prompt: fixture.prompt, responseA: fixture.responseA, responseB: fixture.responseB, evidence: labelEvidenceSources(fixture.evidenceJson.sources),
+    expectedSentenceMin: fixture.expectedSentenceMin, expectedSentenceMax: fixture.expectedSentenceMax, lengthInstruction: fixture.lengthInstruction,
     rubric: { ...rubric.criteriaJson, id: "rubric", title: assessmentRubricTitles[track], version: rubric.version,
       deterministicWeights: { evaluationJudgment: 40, rubricApplication: 30, factualVerification: 25 }, writtenWeight: 5,
       written: { alignment: { ...written.alignment, min: 0, max: 2 }, evidence: { ...written.evidence, min: 0, max: 2 }, clarity: { ...written.clarity, min: 0, max: 1 } } } } };

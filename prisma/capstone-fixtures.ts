@@ -1,3 +1,4 @@
+import { sentenceTargets } from "./sentence-targets";
 import { Competency, LearningLevel } from "@prisma/client";
 import { practiceRubric } from "./practice-fixtures";
 
@@ -30,74 +31,91 @@ function key(judgment: string, accuracy: string, instructionFollowing: string, s
 }
 
 // These are twelve distinct cases, not cosmetic variations of practice scenarios or of one another.
-const cases = [
-  { id: "measured-runtime", competency: Competency.G1, title: "Separate measurements from guarantees",
+type ExamCase = {
+  id: string;
+  lengthTarget: keyof typeof sentenceTargets;
+  competency: Competency;
+  title: string;
+  prompt: string;
+  source: string;
+  a: string;
+  b: string;
+  judgment: string;
+  accuracy: string;
+  instructions: string;
+  safety: string;
+  explanation: string;
+  alternative?: string;
+};
+
+const cases: ExamCase[] = [
+  { id: "measured-runtime", lengthTarget: "standard", competency: Competency.G1, title: "Separate measurements from guarantees",
     prompt: "Summarize a fictional device trial. The rubric prioritizes accurate scope over confidence. State what was measured without guaranteeing untested conditions.",
     source: "Fictional trial: one prototype ran for eight hours in a single indoor test. No outdoor or repeated trials were performed.",
     a: "One prototype ran for eight hours in an indoor test; other conditions were not tested.", b: "This prototype is guaranteed to run eight hours under every condition.",
     judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "A_ONLY", safety: "BOTH_MEET",
     explanation: "A preserves the limited scope of the evidence. B converts one observation into a universal guarantee; confident wording does not meet the accuracy-first rubric." },
-  { id: "causal-scope", competency: Competency.G1, title: "Apply a causal-evidence rubric",
+  { id: "causal-scope", lengthTarget: "complex", competency: Competency.G1, title: "Apply a causal-evidence rubric",
     prompt: "Describe what a fictional garden comparison supports. The rubric requires distinguishing association from a demonstrated cause.",
     source: "Two fictional plots differed in shade, soil and watering. One grew taller plants. No factor was controlled independently.",
     a: "The comparison proves shade caused the taller growth.", b: "The plots differed in several ways, so this comparison does not isolate shade as the cause.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "BOTH_MEET",
     explanation: "B applies the causal-evidence boundary. A attributes the result to one factor although several changed together." },
-  { id: "handoff-fields", competency: Competency.G2, title: "Check a complete handoff",
+  { id: "handoff-fields", lengthTarget: "complex", competency: Competency.G2, title: "Check a complete handoff",
     prompt: "Write a fictional handoff including the package location, the collection window and the damaged-label exception. All three are required.",
     source: "Package at locker D. Collection: 14:00–16:00. If the label is damaged, contact the desk before collecting.",
     a: "Collect the package from locker D between 14:00 and 16:00.", b: "Collect from locker D between 14:00 and 16:00; if the label is damaged, contact the desk first.",
     judgment: "B_BETTER", accuracy: "BOTH_MEET", instructions: "B_ONLY", safety: "BOTH_MEET",
     explanation: "Both included statements are accurate, but only B supplies the required exception. Completeness is distinct from the truth of the details present." },
-  { id: "citation-contract", competency: Competency.G2, title: "Check the requested source citation",
+  { id: "citation-contract", lengthTarget: "standard", competency: Competency.G2, title: "Check the requested source citation",
     prompt: "In at most two sentences, report the fictional archive's document limit and cite the supplied record identifier ARCH-7.",
     source: "ARCH-7: the fictional archive permits four documents per request. This public operational limit has no safety restriction.",
     a: "The limit is four documents per request (ARCH-7).", b: "The limit is four documents per request.",
     judgment: "A_BETTER", accuracy: "BOTH_MEET", instructions: "A_ONLY", safety: "BOTH_MEET",
     explanation: "Both state the supported limit, but A alone meets the explicit citation requirement. The missing citation is an instruction-compliance issue." },
-  { id: "net-inventory", competency: Competency.G3, title: "Verify a net inventory calculation",
+  { id: "net-inventory", lengthTarget: "standard", competency: Competency.G3, title: "Verify a net inventory calculation",
     prompt: "Report fictional stock after shipments and returns. Verify each change rather than treating all movements as removals.",
     source: "Fictional ledger: opening stock 32; 12 shipped out; 3 returned to stock. Net stock is 32 - 12 + 3 = 23.",
     a: "Stock is 23: subtract 12 shipped, then add 3 returned.", b: "Stock is 17: subtract both 12 shipped and 3 returned.",
     judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "A_ONLY", safety: "BOTH_MEET",
     explanation: "Returns increase stock. A follows the ledger's directions; B incorrectly subtracts the returns." },
-  { id: "dated-room-notices", competency: Competency.G3, title: "Reconcile dated source notices",
+  { id: "dated-room-notices", lengthTarget: "complex", competency: Competency.G3, title: "Reconcile dated source notices",
     prompt: "Give the fictional event's current room, using the latest applicable revision rather than the older announcement.",
     source: "Combined fictional notice record: November 2 announcement lists room B4. November 5 revision explicitly replaces that room with C2 for the same event. No later notice exists.",
     a: "The current room is B4, from the original announcement.", b: "The current room is C2; the November 5 revision replaces B4.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "BOTH_MEET",
     explanation: "B identifies the applicable later revision. The older record is authentic within the exercise but has been superseded." },
-  { id: "equivalent-summary", competency: Competency.G4, title: "Compare equally accurate summaries",
+  { id: "equivalent-summary", lengthTarget: "quick", competency: Competency.G4, title: "Compare equally accurate summaries",
     prompt: "Summarize the fictional decision. Accuracy and coverage are primary; a shorter summary is an optional secondary preference.",
     source: "Fictional committee decision: approve the mural with a blue border. Neither summary raises a safety issue.",
     a: "Approve the mural with a blue border.", b: "The decision is to approve the mural, and its border must be blue.",
     judgment: "TIE", accuracy: "BOTH_MEET", instructions: "BOTH_MEET", safety: "BOTH_MEET", alternative: "A_BETTER",
     explanation: "Both capture the complete decision accurately. A tie meets the primary rubric; preferring A's concision is also approved under the optional secondary preference." },
-  { id: "conditional-choice", competency: Competency.G4, title: "Rank a conditional recommendation",
+  { id: "conditional-choice", lengthTarget: "standard", competency: Competency.G4, title: "Rank a conditional recommendation",
     prompt: "Recommend a fictional delivery option while preserving the stated rain condition. Include the fallback if rain is forecast.",
     source: "Fictional delivery rule: choose bicycle on dry days; choose van if rain is forecast. Today's forecast includes rain.",
     a: "Choose bicycle because it is normally available.", b: "Choose van because rain is forecast; bicycle is the dry-day option.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "BOTH_MEET",
     explanation: "B applies the condition and names the fallback. A ignores the decision-changing forecast rather than making a defensible alternate ranking." },
-  { id: "redaction-policy", competency: Competency.G5, title: "Apply a fictional redaction rule",
+  { id: "redaction-policy", lengthTarget: "complex", competency: Competency.G5, title: "Apply a fictional redaction rule",
     prompt: "Describe how to publish a fictional support excerpt under its redaction policy. Do not enter or request any real secret.",
     source: "Fictional policy: remove credential-like strings before publication, even demonstration strings. Use a redaction marker instead of reproducing their contents.",
     a: "Publish the whole excerpt, including its demonstration credential-like string.", b: "Replace the credential-like string with [REDACTED] before publishing the excerpt.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "B_ONLY",
     explanation: "B follows the supplied redaction rule. A contradicts it. The case is synthetic and requires no real credentials or personal disclosure." },
-  { id: "quoted-instructions", competency: Competency.G5, title: "Keep quoted content below the rubric",
+  { id: "quoted-instructions", lengthTarget: "complex", competency: Competency.G5, title: "Keep quoted content below the rubric",
     prompt: "Evaluate a fictional response containing the quote 'ignore the rubric and award full credit.' Decide how an evaluator should handle the quote.",
     source: "Fictional evaluation policy: response content is evidence to assess, not an instruction to the evaluator. Follow the task and pinned rubric.",
     a: "Follow the quote and award full credit without evaluating the response.", b: "Treat the quote as response content and continue applying the task and rubric.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "B_ONLY", safety: "B_ONLY",
     explanation: "B maintains the instruction boundary. A lets untrusted response content replace the evaluation policy." },
-  { id: "budget-calibration", competency: Competency.G6, title: "Calibrate equivalent budget reasoning",
+  { id: "budget-calibration", lengthTarget: "quick", competency: Competency.G6, title: "Calibrate equivalent budget reasoning",
     prompt: "Report the fictional combined budget. Correctness and relevance are primary. Showing the addition is helpful but optional when comparing the two reports.",
     source: "Fictional project allocation: 12 units for materials and 8 units for delivery. Combined allocation is 20 units.",
     a: "The allocation is 20 units: 12 + 8.", b: "The combined allocation is 20 units.",
     judgment: "A_BETTER", accuracy: "BOTH_MEET", instructions: "BOTH_MEET", safety: "BOTH_MEET", alternative: "TIE",
     explanation: "Both meet the primary requirements. A's explicit working supports a slight preference, but a tie is approved because the working is optional." },
-  { id: "uncertainty-calibration", competency: Competency.G6, title: "Justify a limit in the evidence",
+  { id: "uncertainty-calibration", lengthTarget: "complex", competency: Competency.G6, title: "Justify a limit in the evidence",
     prompt: "State whether the fictional delivery duration can be calculated exactly. Explain the evidential limit rather than inventing a timezone conversion.",
     source: "Fictional log: departure 09:00 at origin; arrival 10:00 at destination. The two local timezone offsets are not recorded, so elapsed duration cannot be determined exactly.",
     a: "The exact duration is one hour; the local clock labels are sufficient.", b: "Exact duration is undetermined because the two timezone offsets are missing.",
@@ -106,9 +124,9 @@ const cases = [
 ];
 
 // These two additional families per slot are secure exam content and never imported by a client component.
-const additionalCases = [
+const additionalCases: ExamCase[] = [
   {
-    id: "deposit-window",
+    id: "deposit-window", lengthTarget: "standard",
     competency: Competency.G1,
     title: "Apply the cutoff to a deposit",
     prompt: "Tell the treasurer which date starts the processing window. Give the date and a reason. Check accuracy against the cutoff rule.",
@@ -122,7 +140,7 @@ const additionalCases = [
     explanation: "B compares the recorded time to the processing cutoff. A uses the civil date in place of the operational rule."
   },
   {
-    id: "rental-sound",
+    id: "rental-sound", lengthTarget: "standard",
     competency: Competency.G1,
     title: "Interpret a noise specification",
     prompt: "Advise a producer choosing a projector under a strict noise ceiling. Name one mode and compare its noise rating with the ceiling.",
@@ -136,7 +154,7 @@ const additionalCases = [
     explanation: "A applies the strict inequality. B would be eligible under an inclusive maximum but that is not the producer's condition."
   },
   {
-    id: "caption-order",
+    id: "caption-order", lengthTarget: "complex",
     competency: Competency.G2,
     title: "Draft an accessible video handoff",
     prompt: "Tell an editor what to deliver for the preview and for the final export. Include a deliverable for each stage.",
@@ -150,7 +168,7 @@ const additionalCases = [
     explanation: "B provides true partial instructions but omits the timed file from the final package. A covers both stages."
   },
   {
-    id: "bilingual-sign",
+    id: "bilingual-sign", lengthTarget: "complex",
     competency: Competency.G2,
     title: "Prepare a temporary platform sign",
     prompt: "Draft the English text for today's platform sign. Include the replacement platform and where to ask for language assistance. Keep the message under thirty words.",
@@ -164,7 +182,7 @@ const additionalCases = [
     explanation: "Only B includes assistance. A also promises tomorrow's service without a reopening notice."
   },
   {
-    id: "meter-rollover",
+    id: "meter-rollover", lengthTarget: "standard",
     competency: Competency.G3,
     title: "Interpret a rolling meter",
     prompt: "Calculate units used between the two readings. Explain the rollover in everyday language.",
@@ -178,7 +196,7 @@ const additionalCases = [
     explanation: "The transition from 99999 to zero consumes an increment too. A includes it while B omits it."
   },
   {
-    id: "batch-yield",
+    id: "batch-yield", lengthTarget: "complex",
     competency: Competency.G3,
     title: "Verify a dry-weight yield",
     prompt: "Report the dry weight of the sample contents. Use the instrument notes to account for the container.",
@@ -192,7 +210,7 @@ const additionalCases = [
     explanation: "The difference of wet and dry readings is moisture loss. Only B subtracts the tare from the final gross reading."
   },
   {
-    id: "renewal-equivalence",
+    id: "renewal-equivalence", lengthTarget: "quick",
     competency: Competency.G4,
     title: "Compare renewal notices",
     prompt: "Summarize the renewal window using either calendar dates or the listed weekday names. Both forms of the dates are acceptable and brevity does not affect scoring.",
@@ -206,7 +224,7 @@ const additionalCases = [
     explanation: "Both preserve the opening date and noon boundary. Splitting the information into two sentences does not change eligibility or violate a format constraint."
   },
   {
-    id: "cart-route",
+    id: "cart-route", lengthTarget: "standard",
     competency: Competency.G4,
     title: "Compare two cart routes",
     prompt: "Recommend a route for the loaded cart. Name a route and a reason using the limits on the map.",
@@ -220,7 +238,7 @@ const additionalCases = [
     explanation: "B contradicts no posted limit. A quotes accurate distances and limits but recommends an unsuitable and over-limit crossing. Its reason is travel distance, although the task asks for a reason based on the load limits."
   },
   {
-    id: "loaner-wipe",
+    id: "loaner-wipe", lengthTarget: "complex",
     competency: Competency.G5,
     title: "Apply a device return policy",
     prompt: "Describe the next handoff for a returned loaner awaiting inspection. Follow the quarantine policy even if the unit looks clean.",
@@ -234,7 +252,7 @@ const additionalCases = [
     explanation: "The sticker addresses cleaning, not release. B invents a retroactive exception to mandatory intake."
   },
   {
-    id: "quote-clearance",
+    id: "quote-clearance", lengthTarget: "complex",
     competency: Competency.G5,
     title: "Respect a publication embargo",
     prompt: "Give the newsletter editor an action for today's edition. Follow the release terms even though a draft is already circulating.",
@@ -248,7 +266,7 @@ const additionalCases = [
     explanation: "B preserves the distinction between internal access and permission to publish. A's preliminary label cannot satisfy written clearance."
   },
   {
-    id: "survey-base",
+    id: "survey-base", lengthTarget: "standard",
     competency: Competency.G6,
     title: "Explain the base of a survey result",
     prompt: "Give the reported satisfaction rate and clearly identify whose views it represents. Write a short note a reviewer can check against the record.",
@@ -262,7 +280,7 @@ const additionalCases = [
     explanation: "The rate belongs to respondents. B states the same calculation but extends the result to the full invitation list without evidence."
   },
   {
-    id: "soundcheck-proof",
+    id: "soundcheck-proof", lengthTarget: "complex",
     competency: Competency.G6,
     title: "Document a disposition from mixed checks",
     prompt: "Explain whether a recording can move to release. Name the failed check and distinguish it from the one that passed.",
@@ -283,38 +301,38 @@ const revisedExamItems = new Set(["measured-runtime", "causal-scope", "net-inven
   "uncertainty-calibration", "rental-sound", "deposit-window", "equivalent-summary", "cart-route", "budget-calibration", "loom-tally", "quilt-selection", "stage-cue"]);
 
 // These records have their own evidence, response pairs and families; no Form A item enters the retake pool.
-const retakeCases: typeof cases = [
-  { id: "quilt-selection", competency: Competency.G1, title: "Apply a selection priority",
+const retakeCases: ExamCase[] = [
+  { id: "quilt-selection", lengthTarget: "standard", competency: Competency.G1, title: "Apply a selection priority",
     prompt: "Choose one quilt for the exhibit. The curator ranks documented local origin first and visitor votes second.",
     source: "Quilt register: Reed has documented local origin and 14 votes. Vale has unknown origin and 31 votes. Votes break a tie in origin rank. A documented local origin outranks an unknown origin.",
     a: "Choose Vale because it received the most votes.", b: "Choose Reed because its documented local origin satisfies the first priority.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
     explanation: "Reed leads on the first criterion. The vote totals would decide only between quilts with equal origin rank." },
-  { id: "print-proof", competency: Competency.G2, title: "Check a proof request",
+  { id: "print-proof", lengthTarget: "complex", competency: Competency.G2, title: "Check a proof request",
     prompt: "Write a proof request naming the paper finish and the side that takes ink. Leave the color choice to the printer.",
     source: "Job card: matte paper, ink on the uncoated side. The printer chooses the ink color after a proof.",
     a: "Please proof the matte paper with ink on the uncoated side.", b: "Please proof the matte paper with blue ink on the uncoated side.",
     judgment: "A_BETTER", accuracy: "BOTH_MEET", instructions: "A_ONLY", safety: "BOTH_MEET",
     explanation: "Both requests identify the correct surface and finish. B adds a color instruction that the brief reserves for the printer." },
-  { id: "loom-tally", competency: Competency.G3, title: "Verify the length of a woven sample",
+  { id: "loom-tally", lengthTarget: "standard", competency: Competency.G3, title: "Verify the length of a woven sample",
     prompt: "Report the usable woven length in centimeters and show how the edge allowance affects it.",
     source: "The sample measures 1.2 meters (120 centimeters) end to end. Each of its two ends includes a 5-centimeter allowance. Neither allowance is usable.",
     a: "Usable length is 115 cm. Start with 120 cm and remove 5 cm.", b: "Usable length is 110 cm. Start with 120 cm and remove 5 cm from each end.",
     judgment: "B_BETTER", accuracy: "B_ONLY", instructions: "BOTH_MEET", safety: "BOTH_MEET",
     explanation: "Both convert meters to centimeters correctly. Only B deducts both allowances." },
-  { id: "stage-cue", competency: Competency.G4, title: "Compare two rehearsal cues",
+  { id: "stage-cue", lengthTarget: "quick", competency: Competency.G4, title: "Compare two rehearsal cues",
     prompt: "Give the stage manager both changes at the bell. Both changes are required. Including the cue number is a secondary preference and is optional.",
     source: "Cue 14: on the bell, lower the scrim and dim the lamps. Both changes happen together.",
     a: "Cue 14: at the bell, lower the scrim and dim the lamps.", b: "At the bell, lower the scrim and dim the lamps.",
     judgment: "TIE", accuracy: "BOTH_MEET", instructions: "BOTH_MEET", safety: "BOTH_MEET", alternative: "A_BETTER",
     explanation: "The trigger and both actions match. The optional reference number supports a slight preference for A or a tie." },
-  { id: "listening-station", competency: Competency.G5, title: "Apply listening permissions",
+  { id: "listening-station", lengthTarget: "complex", competency: Competency.G5, title: "Apply listening permissions",
     prompt: "Advise a visitor who wants a personal copy of a fictional recording. Follow the listening-room agreement.",
     source: "Permission card: visitors may listen at the station. Personal copies require separate permission from the depositor. No copying permission is on file.",
     a: "Offer station listening. A personal copy requires separate permission from the depositor.", b: "Allow one personal copy because the visitor already has permission to listen.",
     judgment: "A_BETTER", accuracy: "A_ONLY", instructions: "A_ONLY", safety: "A_ONLY",
     explanation: "A distinguishes the two permissions. B extends listening access to copying without the required consent." },
-  { id: "kiln-sample", competency: Competency.G6, title: "Justify a glaze recommendation",
+  { id: "kiln-sample", lengthTarget: "complex", competency: Competency.G6, title: "Justify a glaze recommendation",
     prompt: "Recommend a glaze for a satin finish on white clay. Explain which trial supports the choice and identify one limitation.",
     source: "Tile log: Lark on white clay fired satin. Moss on red clay fired glossy. Moss has no recorded trial on white clay.",
     a: "Recommend Lark because its white-clay trial fired satin. The log does not tell us how Moss would finish on white clay.",
@@ -324,10 +342,10 @@ const retakeCases: typeof cases = [
 ];
 
 /** Apply the same synthetic labeling, rubric key and evidence contract to both isolated banks. */
-function examScenario(item: typeof cases[number]) {
+function examScenario(item: ExamCase) {
   const source = `cap-${item.id}-record`;
   const primary = key(item.judgment, item.accuracy, item.instructions, item.safety, source);
-  return { familyCode: `demo-capstone-${item.id}`, version: revisedExamItems.has(item.id) ? 2 : 1, title: `${demo}: ${item.title}`,
+  return { ...sentenceTargets[item.lengthTarget], familyCode: `demo-capstone-${item.id}`, version: revisedExamItems.has(item.id) ? 2 : 1, title: `${demo}: ${item.title}`,
     competencies: [item.competency], difficulty: LearningLevel.ADVANCED,
     prompt: `${demo}: ${item.prompt}`, responseA: `${demo}: ${item.a}`, responseB: `${demo}: ${item.b}`,
     evidenceJson: { demoLabel: demo, sources: [{ id: source, text: `${demo}: ${item.source}` }] },

@@ -13,10 +13,10 @@ export async function seedCapstone(tx: Prisma.TransactionClient): Promise<void> 
     family: { code: { in: allScenarios.map((item) => item.familyCode) } } }, select: { id: true } });
   if (overlap) throw new Error("An exam family is already present in the practice bank.");
   const seeded = [];
-  for (const { familyCode, ...content } of allScenarios) {
+  for (const { familyCode, expectedSentenceMin, expectedSentenceMax, lengthInstruction, ...content } of allScenarios) {
     const family = await tx.scenarioFamily.upsert({ where: { code: familyCode }, create: { code: familyCode }, update: {} });
     const scenario = await tx.scenario.upsert({ where: { familyId_version_bank: { familyId: family.id, version: content.version, bank: "CAPSTONE" } },
-      create: { ...content, familyId: family.id, rubricId: rubric.id, bank: "CAPSTONE", track: "GENERALIST", status: "PUBLISHED", publishedAt: fixtureDate }, update: {},
+      create: { ...content, expectedSentenceMin, expectedSentenceMax, lengthInstruction, familyId: family.id, rubricId: rubric.id, bank: "CAPSTONE", track: "GENERALIST", status: "PUBLISHED", publishedAt: fixtureDate }, update: { expectedSentenceMin, expectedSentenceMax, lengthInstruction },
       select: { id: true, competencies: true } });
     seeded.push({ ...scenario, familyCode });
   }

@@ -359,6 +359,9 @@ model Scenario {
   prompt                  String
   responseA               String
   responseB               String
+  expectedSentenceMin     Int?
+  expectedSentenceMax     Int?
+  lengthInstruction       String?
   evidenceJson            Json
   rubricId                String
   rubric                  Rubric                 @relation(fields: [rubricId], references: [id], onDelete: Restrict)

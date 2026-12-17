@@ -1,3 +1,4 @@
+import { sentenceTargets } from "./sentence-targets";
 import { DEMO_LABEL } from "./fixtures";
 import { practiceShowcaseFamily } from "../src/lib/practice-showcase";
 
@@ -5,6 +6,7 @@ export const showcaseSourceId = "demo-white-house-presidential-records";
 
 /** Synthetic responses use a supplied summary of public White House records. */
 export const practiceShowcase = {
+  ...sentenceTargets.complex,
   familyCode: practiceShowcaseFamily,
   version: 1,
   title: `${DEMO_LABEL}: Verify non-consecutive presidential terms (Grover Cleveland)`,

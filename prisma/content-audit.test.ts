@@ -12,6 +12,22 @@ import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures
 
 vi.mock("server-only", () => ({}));
 
+it("uses positive, ordered sentence ranges from all three target bands in Practice and Exam", () => {
+  const practice = [...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank, practiceShowcase,
+    ...technicalPreviewScenarios];
+  const exam = [...capstoneScenarios, ...formBScenarios];
+  for (const scenarios of [practice, exam]) {
+    const bands = new Set<string>();
+    for (const { familyCode, expectedSentenceMin: min, expectedSentenceMax: max, lengthInstruction } of scenarios) {
+      expect(Number.isInteger(min) && min > 0 && Number.isInteger(max) && max >= min, familyCode).toBe(true);
+      expect(lengthInstruction, familyCode).toContain(`${min}–${max} sentences`);
+      bands.add(`${min}–${max}`);
+    }
+    expect([...bands].sort()).toEqual(["1–2", "2–4", "3–5"]);
+  }
+});
+
+
 // Independent editorial witnesses. The fragments are decisive public details in the task, evidence, A, B and feedback,
 // respectively. A changed verdict, exchanged response, missing fact or new family needs an explicit review.
 const A = "A_BETTER", B = "B_BETTER", tie = "TIE";

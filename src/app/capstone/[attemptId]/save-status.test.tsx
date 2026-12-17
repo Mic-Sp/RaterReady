@@ -14,6 +14,7 @@ const initial: CapstoneWorkspace = { snapshot: { id: "attempt", status: "IN_PROG
   savedAt: null, submittedAt: null, deterministicScore: null, blueprintVersion: 1, scoringPolicyVersion: 1 },
   slots: Array.from({ length: 6 }, (_, index) => ({ position: index + 1, competency: "G1", title: "DEMO - SYNTHETIC task", writtenPrompt: "Use the evidence.", scenarioVersion: 1,
     prompt: "Task context", responseA: "Output A", responseB: "Output B", evidence: [{ id: "demo-private-record", text: "Supplied policy and evidence", title: "Reference Record 1" }],
+    expectedSentenceMin: null, expectedSentenceMax: null, lengthInstruction: null,
     rubric: { title: "Qualification Exam Rubric", version: 1, criteria: [],
       deterministicWeights: { evaluationJudgment: 40, rubricApplication: 30, factualVerification: 25 }, writtenWeight: 5 },
     draft: { position: index + 1, rubricSelections: {}, verifiedSourceIds: [], writtenJustification: "" } })) };

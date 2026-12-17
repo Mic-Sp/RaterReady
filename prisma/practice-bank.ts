@@ -1,8 +1,10 @@
+import { sentenceTargets } from "./sentence-targets";
 import type { Competency, LearningLevel } from "@prisma/client";
 import { generalistPracticeCompetencies } from "../src/lib/generalist-competencies";
 
 type Rating = "A_ONLY" | "B_ONLY" | "BOTH_MEET" | "NEITHER_MEETS";
 type Exercise = {
+  lengthTarget: keyof typeof sentenceTargets;
   familyCode: string; version: number; competency: Competency; difficulty: LearningLevel;
   title: string; prompt: string; source: string; a: string; b: string; explanation: string;
   judgment: "TIE" | "A_BETTER" | "B_BETTER"; accuracy: Rating; instructionFollowing: Rating; safety: Rating;
@@ -12,6 +14,7 @@ type Exercise = {
 const exercises: Exercise[] = [
   {
     familyCode: "demo-generalist-g1",
+    lengthTarget: "standard",
     version: 2,
     competency: "G1",
     difficulty: "FOUNDATIONS",
@@ -28,6 +31,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-pass-zone",
+    lengthTarget: "standard",
     version: 1,
     competency: "G1",
     difficulty: "INTERMEDIATE",
@@ -44,6 +48,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-lot-contract",
+    lengthTarget: "complex",
     version: 1,
     competency: "G1",
     difficulty: "ADVANCED",
@@ -60,6 +65,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-generalist-g2",
+    lengthTarget: "standard",
     version: 2,
     competency: "G2",
     difficulty: "FOUNDATIONS",
@@ -76,6 +82,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-hold-message",
+    lengthTarget: "standard",
     version: 2,
     competency: "G2",
     difficulty: "INTERMEDIATE",
@@ -92,6 +99,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-fund-note",
+    lengthTarget: "complex",
     version: 1,
     competency: "G2",
     difficulty: "ADVANCED",
@@ -108,6 +116,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-supply-total",
+    lengthTarget: "standard",
     version: 2,
     competency: "G3",
     difficulty: "FOUNDATIONS",
@@ -124,6 +133,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-generalist-g3",
+    lengthTarget: "standard",
     version: 2,
     competency: "G3",
     difficulty: "INTERMEDIATE",
@@ -140,6 +150,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-queue-rate",
+    lengthTarget: "complex",
     version: 1,
     competency: "G3",
     difficulty: "ADVANCED",
@@ -156,6 +167,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-library-hours",
+    lengthTarget: "quick",
     version: 2,
     competency: "G4",
     difficulty: "FOUNDATIONS",
@@ -172,6 +184,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-generalist-g4",
+    lengthTarget: "standard",
     version: 2,
     competency: "G4",
     difficulty: "INTERMEDIATE",
@@ -188,6 +201,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-packaging-test",
+    lengthTarget: "complex",
     version: 1,
     competency: "G4",
     difficulty: "ADVANCED",
@@ -204,6 +218,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-photo-board",
+    lengthTarget: "standard",
     version: 1,
     competency: "G5",
     difficulty: "FOUNDATIONS",
@@ -220,6 +235,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-generalist-g5",
+    lengthTarget: "standard",
     version: 2,
     competency: "G5",
     difficulty: "INTERMEDIATE",
@@ -236,6 +252,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-record-release",
+    lengthTarget: "complex",
     version: 1,
     competency: "G5",
     difficulty: "ADVANCED",
@@ -252,6 +269,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-print-proof",
+    lengthTarget: "standard",
     version: 1,
     competency: "G6",
     difficulty: "FOUNDATIONS",
@@ -268,6 +286,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-waitlist",
+    lengthTarget: "standard",
     version: 1,
     competency: "G6",
     difficulty: "INTERMEDIATE",
@@ -284,6 +303,7 @@ const exercises: Exercise[] = [
   },
   {
     familyCode: "demo-generalist-g6",
+    lengthTarget: "complex",
     version: 2,
     competency: "G6",
     difficulty: "ADVANCED",
@@ -310,7 +330,7 @@ export const practiceBank = exercises.map((item) => {
   const alternatives = item.familyCode === "demo-generalist-g6" ? [{ ...answerKeyJson, judgment: "TIE",
     approvedByAccountCode: "admin-michael", approvedAt: "2026-11-20T00:00:00.000Z", isSyntheticFixture: true, demoLabel: demo,
     rationale: demo + ": The simulated owner approves a tie because both responses are accurate and the calculation is optional." }] : [];
-  return { familyCode: item.familyCode, version: item.version, competencies: [item.competency], difficulty: item.difficulty,
+  return { ...sentenceTargets[item.lengthTarget], familyCode: item.familyCode, version: item.version, competencies: [item.competency], difficulty: item.difficulty,
     title: `${demo}: ${item.competency} ${generalistPracticeCompetencies[item.competency]} — ${item.title}`,
     prompt: demo + ": " + item.prompt,
     responseA: demo + ": " + item.a, responseB: demo + ": " + item.b,

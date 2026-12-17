@@ -1,3 +1,4 @@
+import { sentenceTargets } from "./sentence-targets";
 import { Competency, LearningLevel, OpportunityLinkType, Role, Track } from "@prisma/client";
 
 /** All accounts and assessment content below are Stage A fixtures, never real learner data. */
@@ -40,6 +41,7 @@ const syntheticApproval = {
 /** Two separate Generalist practice families; no capstone keys or real AI calls are seeded. */
 export const practiceScenarios = [
   {
+    ...sentenceTargets.quick,
     familyCode: "demo-library-hours",
     version: 1,
     title: `${DEMO_LABEL}: Compare two library notices`,
@@ -54,6 +56,7 @@ export const practiceScenarios = [
     expertExplanation: `${DEMO_LABEL}. Both responses give the supported closing time in one sentence, so a tie earns full credit. The synthetic owner-approved preference for A's concision also earns full credit. Cite the notice; do not invent additional hours.`,
   },
   {
+    ...sentenceTargets.standard,
     familyCode: "demo-supply-total",
     version: 1,
     title: `${DEMO_LABEL}: Verify a supply total`,

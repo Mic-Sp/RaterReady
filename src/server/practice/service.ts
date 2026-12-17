@@ -15,7 +15,7 @@ export type PracticeTrack = "GENERALIST" | "TECHNICAL_PREVIEW";
 // Explicit pre-submission projection: keys, alternatives and expert coaching are not even selected.
 const publicPracticeSelect = {
   id: true, familyId: true, family: { select: { code: true } }, track: true, version: true, title: true, difficulty: true, competencies: true,
-  demoLabel: true, prompt: true, responseA: true, responseB: true, evidenceJson: true,
+  demoLabel: true, prompt: true, responseA: true, responseB: true, expectedSentenceMin: true, expectedSentenceMax: true, lengthInstruction: true, evidenceJson: true,
   rubric: { select: { id: true, version: true, criteriaJson: true } },
 } as const satisfies Prisma.ScenarioSelect;
 const eligiblePractice = { bank: "PRACTICE", status: "PUBLISHED", isSyntheticFixture: true } as const;
@@ -50,6 +50,7 @@ export async function loadPracticeScenario(db: PrismaClient, candidateId: string
   const publicScenario = {
     id: scenario.id, familyId: scenario.familyId, version: scenario.version, title: scenario.title, difficulty: scenario.difficulty,
     demoLabel: "DEMO - SYNTHETIC" as const, prompt: scenario.prompt, responseA: scenario.responseA, responseB: scenario.responseB,
+    expectedSentenceMin: scenario.expectedSentenceMin, expectedSentenceMax: scenario.expectedSentenceMax, lengthInstruction: scenario.lengthInstruction,
     evidence: labelEvidenceSources(evidence.data.sources),
     rubric: { id: scenario.rubric.id, title: assessmentRubricTitles[track], version: scenario.rubric.version, ...rubric.data,
       practice: rubric.data.practice ?? legacyPracticeControls(scenario.family.code) },

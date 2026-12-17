@@ -62,12 +62,12 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
       update: {},
     });
 
-    for (const { familyCode, ...scenario } of practiceScenarios) {
+    for (const { familyCode, expectedSentenceMin, expectedSentenceMax, lengthInstruction, ...scenario } of practiceScenarios) {
       const family = await tx.scenarioFamily.upsert({ where: { code: familyCode }, create: { code: familyCode }, update: {} });
       await tx.scenario.upsert({
         where: { familyId_version_bank: { familyId: family.id, version: scenario.version, bank: ScenarioBank.PRACTICE } },
         create: {
-          ...scenario,
+          ...scenario, expectedSentenceMin, expectedSentenceMax, lengthInstruction,
           familyId: family.id,
           rubricId: rubric.id,
           track: Track.GENERALIST,
@@ -77,7 +77,7 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
           demoLabel: DEMO_LABEL,
           publishedAt: fixtureDate,
         },
-        update: {},
+        update: { expectedSentenceMin, expectedSentenceMax, lengthInstruction },
       });
     }
 
@@ -85,14 +85,14 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
       where: { code_version: { code: practiceRubric.code, version: practiceRubric.version } },
       create: { ...practiceRubric, demoLabel: DEMO_LABEL }, update: {},
     });
-    for (const { familyCode, ...scenario } of [...expandedPracticeScenarios, ...practiceBank, practiceShowcase]) {
+    for (const { familyCode, expectedSentenceMin, expectedSentenceMax, lengthInstruction, ...scenario } of [...expandedPracticeScenarios, ...practiceBank, practiceShowcase]) {
       const family = await tx.scenarioFamily.upsert({ where: { code: familyCode }, create: { code: familyCode }, update: {} });
       await tx.scenario.upsert({
         where: { familyId_version_bank: { familyId: family.id, version: scenario.version, bank: ScenarioBank.PRACTICE } },
-        create: { ...scenario, familyId: family.id, rubricId: expandedRubric.id, track: Track.GENERALIST, bank: ScenarioBank.PRACTICE,
+        create: { ...scenario, expectedSentenceMin, expectedSentenceMax, lengthInstruction, familyId: family.id, rubricId: expandedRubric.id, track: Track.GENERALIST, bank: ScenarioBank.PRACTICE,
           status: PublicationStatus.PUBLISHED, isSyntheticFixture: true, demoLabel: DEMO_LABEL, publishedAt: fixtureDate },
         // Additive versions only: reseeding cannot rewrite a key/rubric pinned by historical responses.
-        update: {},
+        update: { expectedSentenceMin, expectedSentenceMax, lengthInstruction },
       });
     }
 
@@ -102,14 +102,14 @@ export async function seedSyntheticData(prisma: PrismaClient, passwords: DemoPas
       where: { code_version: { code: technicalRubric.code, version: technicalRubric.version } },
       create: { ...technicalRubric, demoLabel: DEMO_LABEL }, update: {},
     });
-    for (const { familyCode, ...scenario } of technicalPreviewScenarios) {
+    for (const { familyCode, expectedSentenceMin, expectedSentenceMax, lengthInstruction, ...scenario } of technicalPreviewScenarios) {
       const family = await tx.scenarioFamily.upsert({ where: { code: familyCode }, create: { code: familyCode }, update: {} });
       await tx.scenario.upsert({
         where: { familyId_version_bank: { familyId: family.id, version: scenario.version, bank: ScenarioBank.PRACTICE } },
-        create: { ...scenario, familyId: family.id, rubricId: previewRubric.id, track: Track.TECHNICAL_PREVIEW, bank: ScenarioBank.PRACTICE,
+        create: { ...scenario, expectedSentenceMin, expectedSentenceMax, lengthInstruction, familyId: family.id, rubricId: previewRubric.id, track: Track.TECHNICAL_PREVIEW, bank: ScenarioBank.PRACTICE,
           status: PublicationStatus.PUBLISHED, isSyntheticFixture: true, demoLabel: DEMO_LABEL, publishedAt: fixtureDate },
         // Preserve every published version and historical draft/attempt on repeat seeding.
-        update: {},
+        update: { expectedSentenceMin, expectedSentenceMax, lengthInstruction },
       });
     }
 
