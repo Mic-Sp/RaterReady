@@ -362,7 +362,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await expect(comparison.getByRole("listitem")).toHaveText(["Response (A)", /^Valid Tie — Response \(A\) and Response \(B\)/]);
     await expect(page.getByRole("radio")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Submit Practice Evaluation", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.getByText("Structured picks score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
     await expect(page.getByText("Skill check complete", { exact: true })).toBeVisible();
     await expectPracticeResultsLayout(page);

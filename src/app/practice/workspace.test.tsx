@@ -3,6 +3,7 @@ import { fireEvent, cleanup, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { practiceShowcase } from "../../../prisma/practice-showcase";
+import { PracticeResultDetails } from "./result-details";
 import { PracticeWorkspace } from "./workspace";
 import type { loadPracticeWorkspace } from "../../server/practice/workspace";
 import { expandedPracticeScenarios, practiceRubric } from "../../../prisma/practice-fixtures";
@@ -162,14 +163,16 @@ describe("source-first practice and explicit results lifecycle", () => {
     for (const [id, value] of Object.entries(state.values.rubricSelections)) expect(posted.get(`rating:${id}`)).toBe(value);
   });
 
-  it("keeps the same passed input callout when the structured score is below full credit", async () => {
+  it("shows the partial structured score and pending writing note in the revision banner", async () => {
     const acknowledgment = submitted(0, "A_BETTER");
     mocks.generalist.mockResolvedValueOnce(acknowledgment);
     render(<PracticeWorkspace userId="learner" {...workspace()} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Submit Practice Evaluation" }));
     expect(await screen.findByText("Tier 1 submission checks passed")).toBeDefined();
     expect(acknowledgment.result.deterministicScore).toBeLessThan(95);
-    expect(screen.getByText(`Automated structured score: ${acknowledgment.result.deterministicScore} / 95`)).toBeDefined();
+    const score = screen.getByText(`Structured picks score: ${acknowledgment.result.deterministicScore} / 95`);
+    expect(score.closest(".practice-score-summary")?.classList.contains("practice-score-summary-revision")).toBe(true);
+    expect(score.nextElementSibling?.textContent).toBe("Written justification still needs revision to complete this check.");
   });
 
   it.each([[0, "A_BETTER", "Response (A)"], [0, "TIE", "Tie — Response (A) and Response (B) are equally rated"],
@@ -184,6 +187,63 @@ describe("source-first practice and explicit results lifecycle", () => {
     if (index === 5) expect(comparison.getAllByRole("listitem").map((answer) => answer.textContent)).toEqual([
       "Response (A)", "Valid Tie — Response (A) and Response (B) are equally rated",
     ]);
+  });
+});
+
+describe("justification coaching presentation", () => {
+  it.each([
+    [95, true, false],
+    [95, false, true],
+    [55, false, false],
+  ] as const)("styles a structured score of %i with needsRevision=%s", (score, needsRevision, isGreen) => {
+    const { result, values } = submitted();
+    result.deterministicScore = score;
+    result.feedback.rationale.needsRevision = needsRevision;
+    render(<PracticeResultDetails result={result} criteria={[]} writtenJustification={values.writtenJustification} />);
+    const banner = screen.getByText(`Structured picks score: ${score} / 95`).closest(".practice-score-summary");
+    expect(banner?.classList.contains("automated-checks-passed")).toBe(isGreen);
+    expect(banner?.classList.contains("practice-score-summary-revision")).toBe(needsRevision);
+    expect(Boolean(screen.queryByText("Written justification still needs revision to complete this check."))).toBe(needsRevision);
+  });
+
+  it("leads with the revision callout and puts unmet guidance before recognized signals", () => {
+    const { result, values } = submitted();
+    const rationale = result.feedback.rationale;
+    rationale.needsRevision = true;
+    rationale.narrative = "Incomplete Coverage. Explain what Response A did using a specific detail.";
+    rationale.signals = [
+      { label: "Comparative judgment", met: true },
+      { label: "Evidence grounding", met: false },
+      { label: "Rubric alignment", met: true },
+      { label: "Both-Response Coverage", met: false },
+    ];
+    render(<PracticeResultDetails result={result} criteria={[]} writtenJustification={values.writtenJustification} />);
+    const coaching = within(screen.getByRole("region", { name: "Justification Coaching" }));
+    expect(coaching.getByText("Needs revision", { exact: true }).classList.contains("practice-revision-badge")).toBe(true);
+    const callout = coaching.getByText(rationale.narrative);
+    const checklist = coaching.getByRole("list", { name: "Justification signals" });
+    expect(callout.classList.contains("practice-coaching-callout")).toBe(true);
+    expect(coaching.getByRole("heading").parentElement?.nextElementSibling).toBe(callout);
+    expect(callout.nextElementSibling).toBe(checklist);
+    const rows = within(checklist).getAllByRole("listitem");
+    expect(rows.map(row => row.getAttribute("data-state"))).toEqual(["unmet", "unmet", "recognized", "recognized"]);
+    expect(rows.map(row => row.querySelector("strong")?.textContent))
+      .toEqual(["Evidence grounding", "Both-Response Coverage", "Comparative judgment", "Rubric alignment"]);
+    expect(rows[1].querySelector(".practice-coaching-action")?.textContent).toContain("Explain what each reply does");
+    expect(within(checklist).getAllByText("Recognized", { exact: true })).toHaveLength(2);
+  });
+
+  it("shows the positive completion badge and keeps ordinary coaching below the checklist", () => {
+    const { result, values } = submitted();
+    const rationale = result.feedback.rationale;
+    rationale.needsRevision = false;
+    rationale.signals = [{ label: "Both-Response Coverage", met: true }];
+    rationale.narrative = "You connected the comparison to the task.";
+    render(<PracticeResultDetails result={result} criteria={[]} writtenJustification={values.writtenJustification} />);
+    const coaching = within(screen.getByRole("region", { name: "Justification Coaching" }));
+    expect(coaching.getByText("Skill check complete").classList.contains("status-success")).toBe(true);
+    expect(coaching.queryByText("Needs revision")).toBeNull();
+    expect(coaching.getByRole("list").nextElementSibling).toBe(coaching.getByText(rationale.narrative));
   });
 });
 

@@ -949,6 +949,8 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .practice-score-card progress::-webkit-progress-value { background: var(--practice-score-fill); }
 .practice-score-card progress::-moz-progress-bar { background: var(--practice-score-fill); }
 .practice-result-details .automated-checks { margin-block: .75rem 0; }
+.practice-score-summary.practice-score-summary-revision { border-color: var(--warning-border); background: var(--surface-warning); color: var(--warning); }
+.practice-score-revision-note { font-weight: 600; }
 .practice-judgment-grid dt { margin-bottom: .4rem; color: var(--muted); font-weight: 700; }
 .practice-judgment-grid dd { margin: 0; font-weight: 600; }
 .practice-result-details .practice-accepted-answers ul { padding-inline-start: 1.1em; }
@@ -963,6 +965,13 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 .practice-criterion-list li .practice-criterion-aligned { color: var(--success-strong); }
 .practice-result-note { margin-block-start: .65rem; color: var(--muted); font-size: .875rem; }
 .practice-result-panel .candidate-justification { margin: 0; }
+.practice-coaching { margin-block-start: 1rem; }
+.practice-coaching-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem; margin-block-end: .65rem; }
+.practice-coaching-header h4 { margin: 0; }
+.practice-coaching-header .practice-revision-badge { color: var(--warning); background: var(--surface-warning); border-color: var(--warning-border); }
+.practice-coaching .practice-coaching-callout { max-inline-size: none; margin: 0 0 .8rem; padding: .7rem .85rem; border-inline-start: .25rem solid var(--warning-border); border-radius: .35rem; background: var(--surface-warning); color: var(--warning); font-weight: 650; }
+.practice-coaching-signals li .practice-coaching-action { color: var(--warning); font-weight: 700; }
+.practice-coaching-signals li[data-state="recognized"] .icon-badge { background: transparent; }
 @media (min-width: 48rem) {
   .practice-result-details .practice-score-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .practice-result-details :is(.practice-judgment-grid, .practice-review-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }

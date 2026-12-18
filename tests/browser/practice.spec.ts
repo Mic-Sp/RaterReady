@@ -182,7 +182,7 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expect(comparison.getByRole("listitem")).toHaveText(["Response (A)", /^Valid Tie — Response \(A\) and Response \(B\)/]);
     await expect(page.getByRole("button", { name: "Submit Practice Evaluation", exact: true })).toHaveCount(0);
     await expect(page.getByRole("radio")).toHaveCount(0);
-    await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
+    await expect(page.getByText("Structured picks score: 95 / 95", { exact: true })).toBeVisible();
     const passed = page.locator(".automated-checks-passed");
     await expect(passed).toContainText("Tier 1 submission checks passed");
     await expect(page.getByRole("link", { name: "Review Skill 6: Evaluation Justification & Calibration", exact: true })).toHaveAttribute("href", "/learn/G5");

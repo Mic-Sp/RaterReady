@@ -1,6 +1,5 @@
 import { practiceJudgmentLabel } from "../../lib/practice-controls";
 import { SyntheticText } from "../components/demo-badge";
-import { EvaluationChecks } from "../components/evaluation-checks";
 import { IconBadge, IconHeading } from "../components/icon-badge";
 import { StatusBadge } from "../components/status-badge";
 import type { PracticeFormState } from "./form-state";
@@ -19,6 +18,10 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
 }) {
   const { feedback } = result;
   const { rationale } = feedback;
+  const scoreTone = rationale.needsRevision
+    ? "practice-score-summary-revision"
+    : result.deterministicScore === result.deterministicMax ? "automated-checks-passed" : "";
+  const signals = [...rationale.signals].sort((first, second) => Number(first.met) - Number(second.met));
   const prompts: Record<string, string> = {
     "Comparative judgment": "Name your choice and contrast what each reply does, or explain why they tie.",
     "Evidence grounding": "Quote a figure, rule, or observation and identify which reply it supports.",
@@ -45,7 +48,14 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
           </li>;
         })}
       </ul>
-      <EvaluationChecks score={result.deterministicScore} maximum={result.deterministicMax} />
+      <div className={`automated-checks practice-score-summary ${scoreTone}`}>
+        <p><strong>Tier 1 submission checks passed</strong></p>
+        <p>Response format, justification length, and input safety passed validation. Input safety checks that rubric criteria and evidence sources belong to this workspace.</p>
+        <p>
+          <strong>Structured picks score: {result.deterministicScore} / {result.deterministicMax}</strong>
+          {rationale.needsRevision && <> <span className="practice-score-revision-note">Written justification still needs revision to complete this check.</span></>}
+        </p>
+      </div>
     </section>
 
     <section aria-labelledby="practice-comparison-heading">
@@ -97,10 +107,31 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
     <section className="practice-result-panel" aria-labelledby="practice-justification-heading">
       <h3 id="practice-justification-heading">Your Submitted Justification</h3>
       <blockquote className="candidate-justification"><SyntheticText disclosedAbove>{writtenJustification}</SyntheticText></blockquote>
-      <h4>Justification Coaching</h4>
-      <StatusBadge tone={rationale.needsRevision ? "neutral" : "success"}>{rationale.needsRevision ? "Needs revision" : "Skill check complete"}</StatusBadge>
-      <ul>{rationale.signals.map(signal => <li key={signal.label}><strong>{signal.label}</strong> · {signal.met ? "Recognized" : prompts[signal.label]}</li>)}</ul>
-      <p className="practice-result-note wrap-anywhere"><SyntheticText disclosedAbove>{rationale.narrative}</SyntheticText></p>
+      <section className="practice-coaching" aria-labelledby="practice-coaching-heading">
+        <div className="practice-coaching-header">
+          <h4 id="practice-coaching-heading">Justification Coaching</h4>
+          {rationale.needsRevision
+            ? <span className="status-badge practice-revision-badge">Needs revision</span>
+            : <StatusBadge tone="success">Skill check complete</StatusBadge>}
+        </div>
+        {rationale.needsRevision && <p className="practice-coaching-callout">
+          <SyntheticText disclosedAbove>{rationale.narrative}</SyntheticText>
+        </p>}
+        <ul className="practice-criterion-list practice-coaching-signals" role="list" aria-label="Justification signals">
+          {signals.map(({ label, met }) => <li key={label} data-state={met ? "recognized" : "unmet"}>
+            <IconBadge icon={met ? "complete" : "review"} tone={met ? "emerald" : "amber"} />
+            <div>
+              <strong>{label}</strong>
+              {met
+                ? <span className="practice-criterion-aligned">Recognized</span>
+                : <span className="practice-coaching-action">{prompts[label]}</span>}
+            </div>
+          </li>)}
+        </ul>
+        {!rationale.needsRevision && <p className="practice-result-note">
+          <SyntheticText disclosedAbove>{rationale.narrative}</SyntheticText>
+        </p>}
+      </section>
     </section>
   </div>;
 }
