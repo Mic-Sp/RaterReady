@@ -21,13 +21,13 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
   const { competency, level } = await searchParams;
   if ((competency && !competencySchema.safeParse(competency).success) || (level && level !== "ALL" && !learningLevelSchema.safeParse(level).success)) notFound();
   const [scenarios, profile, showcase] = await Promise.all([
-    listPracticeScenarios(prisma),
+    listPracticeScenarios(prisma, { includeOptional: true }),
     prisma.candidateProfile.findUniqueOrThrow({ where: { userId: user.id }, select: { selectedLevel: true } }),
     getPracticeShowcase(prisma),
   ]);
   const activity = await listPracticeCatalogActivity(prisma, user.id, scenarios);
   const cards = buildPracticeCatalog(scenarios, activity);
-  const levelCards = cards.filter((card) => card.difficulty === profile.selectedLevel);
+  const levelCards = cards.filter((card) => !card.optional && card.difficulty === profile.selectedLevel);
   const continuation = levelCards.length && levelCards.every((card) => card.status !== "New")
     ? await getLevelContinuation(prisma, user.id, profile.selectedLevel)
     : undefined;

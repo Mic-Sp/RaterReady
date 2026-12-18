@@ -271,3 +271,28 @@ test("Markdown stays inside each response panel at desktop and mobile widths", a
     await db.$disconnect();
   }
 });
+
+test("the rationale lesson links to optional drills and domain filters compose with difficulty", async ({ page }) => {
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  try {
+    const user = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
+    await db.candidateProfile.update({ where: { userId: user.id }, data: { onboardingCompletedAt: new Date() } });
+    await signIn(page);
+    await page.goto("/learn/G5?level=FOUNDATIONS");
+    const anatomy = page.getByRole("region", { name: "Anatomy of a Passing Rationale" });
+    await expect(anatomy.getByRole("heading", { name: "Passing (Comprehensive)" })).toHaveCount(2);
+    await expect(anatomy.getByRole("heading", { name: "Failing (Surface-Level)" })).toHaveCount(2);
+    await anatomy.getByRole("link", { name: "Practice Mechanical Traps" }).click();
+    await expect(page.getByLabel("Domain", { exact: true })).toHaveValue("mechanical");
+    await expect(page.locator(".practice-catalog > li")).toHaveCount(8);
+    await page.getByLabel("Scenario Difficulty").selectOption("ADVANCED");
+    await expect(page.locator(".practice-catalog > li")).toHaveCount(3);
+    await page.getByLabel("Domain", { exact: true }).selectOption("coding");
+    await expect(page.locator(".practice-catalog > li")).toHaveCount(1);
+    await page.getByRole("link", { name: "Open Scenario", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Response B", exact: true }).locator("pre code")).toContainText("archived = FALSE");
+    await expect(page.locator(".sentence-target")).toContainText("3–5 sentences");
+  } finally {
+    await db.$disconnect();
+  }
+});

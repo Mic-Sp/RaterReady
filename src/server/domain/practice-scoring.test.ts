@@ -1,3 +1,4 @@
+import { mechanicalTraps } from "../../../prisma/mechanical-traps";
 import { describe, expect, it, vi } from "vitest";
 import { expandedPracticeScenarios, practiceRubric } from "../../../prisma/practice-fixtures";
 import { evaluatePracticeScenario, type PracticeScoringScenario } from "./practice-scoring";
@@ -67,10 +68,42 @@ describe("deterministic practice evaluation", () => {
       writtenJustification: "B is better because it accurately gives Friday’s closing time as 6 p.m.; A gives 5 instead. Factual accuracy decides this." });
     const coaching = result.feedback.rationale;
     expect(coaching.needsRevision).toBe(false);
-    expect(coaching.signals.map(signal => signal.met)).toEqual([true, true, true, true]);
+    expect(coaching.signals.map(signal => signal.met)).toEqual([true, true, true, true, true]);
     expect(coaching.narrative).toContain("Factual accuracy");
     expect(coaching.narrative).toContain("6 p.m.");
     expect(result.writtenScore).toBeNull();
+  });
+
+  it.each([
+    "Response B accurately gives the Friday closing time as 6 p.m. at Birch Library. That is why I prefer it.",
+    "B is better than A. Response B accurately gives the Friday closing time as 6 p.m. at Birch Library.",
+  ])("flags a correct preference with only one response audited", writtenJustification => {
+    const result = evaluatePracticeScenario(scenario(), { ...submission(), writtenJustification });
+    expect(result.deterministicScore).toBe(95);
+    expect(result.feedback.rationale).toMatchObject({ needsRevision: true,
+      coverage: { incomplete: true, missingResponses: ["A"], missingConstraints: [] } });
+    expect(result.feedback.rationale.signals).toContainEqual({ label: "Both-Response Coverage", met: false });
+    expect(result.feedback.rationale.narrative).toContain("Incomplete Coverage. Explain what Response A");
+  });
+
+  it("accepts a grounded contrast with an implicit second label", () => {
+    const result = evaluatePracticeScenario(scenario(), { ...submission(),
+      writtenJustification: "Response B accurately reports the Friday closing time of 6 p.m. at Birch Library, whereas the other reply gives 5." });
+    expect(result.feedback.rationale.coverage).toEqual({ incomplete: false, missingResponses: [], missingConstraints: [] });
+    expect(result.feedback.rationale.needsRevision).toBe(false);
+  });
+
+  it("flags a reviewed secondary constraint even when both replies are compared", () => {
+    const trap = mechanicalTraps[0];
+    const pin = { ...scenario(), ...trap, id: trap.familyCode };
+    const structured = { ...trap.answerKeyJson, scenarioId: pin.id, scenarioVersion: pin.version, rubricVersion: 2 };
+    const partial = evaluatePracticeScenario(pin, { ...structured,
+      writtenJustification: "Response A correctly says 18 June. Response B incorrectly says 18 July." });
+    expect(partial.feedback.rationale.coverage).toEqual({ incomplete: true, missingResponses: [], missingConstraints: ["depot spelling"] });
+    expect(partial.feedback.rationale.needsRevision).toBe(true);
+    expect(partial.feedback.rationale.narrative).toBe("Incomplete Coverage. Check how both replies handle the depot spelling.");
+    const complete = evaluatePracticeScenario(pin, { ...structured, writtenJustification: trap.expertExplanation });
+    expect(complete.feedback.rationale.needsRevision).toBe(false);
   });
 
   it.each(["zzzzzzzzzz", "word ".repeat(60), "Response B is better than Response A because it meets the rubric and provides better information.",

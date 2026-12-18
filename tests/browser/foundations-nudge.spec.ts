@@ -57,7 +57,7 @@ async function submitPractice(page: Page, revise: boolean) {
   const evidence = await page.getByRole("region", { name: "Supplied Verification Evidence" }).locator("li p").first().innerText();
   await page.getByLabel("Written Justification", { exact: true }).fill(revise
     ? "I think this response is better. I prefer it to the other response."
-    : `I prefer A over B. A matches this record: ${evidence.replace(/[.!?]+/g, " ")}`);
+    : `I prefer A because it matches this record: ${evidence.replace(/[.!?]+/g, " ")}. B gives a different account of that detail.`);
   await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();
   if (revise) await expect(page.getByText("Needs revision", { exact: true })).toBeVisible();

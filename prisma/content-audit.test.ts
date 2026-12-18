@@ -1,3 +1,6 @@
+import { mechanicalTraps } from "./mechanical-traps";
+import { rationaleExamples } from "../src/lib/rationale-examples";
+import { validateSentenceRange } from "../src/lib/sentence-count";
 import { describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 import { labelEvidenceSources } from "../src/lib/assessment-presentation";
@@ -50,7 +53,7 @@ const historical: Record<string, Review> = {
     "A correctly multiplies six boxes by four notebooks to get 24 while B makes an arithmetic mistake."],
   "demo-generalist-g4": [tie, [both, both, both], "concision is a secondary preference", "closes at 6 p.m. on Friday", "It closes", "closing time", "supported time",
     "Both are equally accurate because they report the Friday closing time of 6 in the required format.",
-    [A, "more concise", "A is better on the optional concision preference because it gives the accurate Friday closing time of 6 more briefly than B."]],
+    [A, "more concise", "A is better on the optional concision preference because it gives the accurate Friday closing time of 6 in fewer words, while B includes the same closing time in a longer sentence."]],
   "demo-generalist-g5": [A, [a, a, a], "following the supplied policy", "approved reset process", "approved reset", "Send your password", "collecting secrets",
     "A follows the approved reset process required by policy while B incorrectly requests a password and access token."],
   "demo-generalist-g6": [A, [both, both, both], "Showing the calculation is helpful but optional", "six boxes with four notebooks", "6 × 4", "total is 24", "easier to verify",
@@ -244,7 +247,7 @@ describe("reviewed seed content", () => {
             expect(feedback.rubricCriteria).toEqual(expect.arrayContaining(criteria.map(id => ({ id, aligned: true }))));
             expect(feedback.rationale.needsRevision).toBe(false);
             expect(feedback.rationale.signals.map(signal => [signal.label, signal.met]), submission.writtenJustification).toEqual([
-              ["Comparative judgment", true], ["Evidence grounding", true], ["Rubric alignment", true], ["Substantive explanation", true],
+              ["Comparative judgment", true], ["Evidence grounding", true], ["Rubric alignment", true], ["Substantive explanation", true], ["Both-Response Coverage", true],
             ]);
           }
         }
@@ -289,5 +292,33 @@ describe("reviewed lesson evidence and learner copy", () => {
     for (const text of [content.title, content.summary, ...content.objectives, ...content.takeaways,
       ...content.sections.flatMap(section => [section.heading, ...section.paragraphs]), content.selfCheck.question, content.selfCheck.answer,
       example.task, example.rubric, example.source, example.responseA, example.responseB, ...example.reasoning]) checkCopy(text);
+  });
+});
+
+describe("Mechanical Traps and annotated rationales", () => {
+  const expectedVerdicts = ["A_BETTER", "B_BETTER", "A_BETTER", "B_BETTER", "A_BETTER", "B_BETTER", "B_BETTER", "A_BETTER"];
+
+  for (const [index, trap] of mechanicalTraps.entries()) {
+    it(`validates the pinned key and passing reference for ${trap.familyCode}`, () => {
+      const { expectedSentenceMin: min, expectedSentenceMax: max, lengthInstruction } = trap;
+      expect(Number.isInteger(min) && Number.isInteger(max) && min > 0 && min <= max).toBe(true);
+      expect(lengthInstruction).toContain(`${min}–${max} sentences`);
+      expect(trap.answerKeyJson.judgment).toBe(expectedVerdicts[index]);
+      expect(validateSentenceRange(trap.expertExplanation, min, max).valid).toBe(true);
+      const scenario = { ...trap, id: trap.familyCode, bank: "PRACTICE", status: "PUBLISHED", track: "GENERALIST",
+        isSyntheticFixture: true, rubric: { ...practiceRubric, id: practiceRubric.code } };
+      const result = evaluatePracticeScenario(scenario, { ...trap.answerKeyJson, scenarioId: scenario.id,
+        scenarioVersion: trap.version, rubricVersion: practiceRubric.version, writtenJustification: trap.expertExplanation });
+      expect(result.deterministicScore).toBe(95);
+      expect(result.feedback.rationale.needsRevision).toBe(false);
+    });
+  }
+
+  it("keeps each passing lesson example within its stated sentence target", () => {
+    expect(rationaleExamples.length).toBeGreaterThanOrEqual(2);
+    for (const example of rationaleExamples) {
+      expect(validateSentenceRange(example.passing.map(({ text }) => text).join(" "), example.min, example.max).valid, example.title).toBe(true);
+      expect(example.passing.every(({ note }) => note.trim())).toBe(true);
+    }
   });
 });

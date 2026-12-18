@@ -876,7 +876,7 @@ html:has(.practice-evaluation-form) { overflow-anchor: none; }
 }
 @media (min-width: 48rem) { .learning-page .learning-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .learning-page .competency-grid, .learning-page .curriculum-list.learning-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.practice-filters { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .65rem 1rem; align-items: end; margin-top: 1.25rem; }
+.practice-filters { display: grid; min-width: 0; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: .65rem 1rem; align-items: end; margin-top: 1.25rem; }
 .practice-filters .form-field { margin: 0; min-width: 0; }
 .practice-clear { justify-self: start; color: var(--accent-hover); }
 .practice-recommendation { margin-top: 1rem; padding: var(--space-card); border: 1px solid var(--accent); border-inline-start-width: 4px; border-radius: var(--radius-card); background: var(--surface-indigo); }

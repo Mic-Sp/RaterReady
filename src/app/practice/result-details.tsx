@@ -23,6 +23,7 @@ export function PracticeResultDetails({ result, criteria, writtenJustification }
     "Comparative judgment": "Name your choice and contrast what each reply does, or explain why they tie.",
     "Evidence grounding": "Quote a figure, rule, or observation and identify which reply it supports.",
     "Rubric alignment": `Explain why ${rationale.criterion} matters for this decision.`,
+    "Both-Response Coverage": "Explain what each reply does using a specific detail, or identify what both do in common.",
     "Substantive explanation": "Walk another evaluator from a concrete detail to your conclusion in your own words.",
   };
   return <div className="practice-result-details">

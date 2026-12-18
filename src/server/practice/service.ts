@@ -5,6 +5,7 @@ import { z } from "zod";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { technicalPreviewCompetencies } from "../../lib/technical-preview-content";
 import { assessmentRubricTitles, labelEvidenceSources } from "../../lib/assessment-presentation";
+import { mechanicalTrapPrefix } from "../../lib/practice-domains";
 import { practiceShowcaseFamily } from "../../lib/practice-showcase";
 import { legacyPracticeControls } from "../../lib/practice-controls";
 import { evaluatePracticeScenario, practiceSubmissionSchema, PracticeEvaluationError } from "../domain/practice-scoring";
@@ -100,7 +101,7 @@ export async function persistPracticeEvaluation(tx: Prisma.TransactionClient, ca
     if (track === "GENERALIST") {
       await tx.scenarioExposure.upsert({ where: { candidateId_familyId: { candidateId, familyId: scenario.familyId } }, create: { candidateId, familyId: scenario.familyId }, update: {} });
     }
-    if (track === "GENERALIST" && scenario.family.code !== practiceShowcaseFamily && !evaluation.feedback.rationale.needsRevision) {
+    if (track === "GENERALIST" && scenario.family.code !== practiceShowcaseFamily && !scenario.family.code.startsWith(mechanicalTrapPrefix) && !evaluation.feedback.rationale.needsRevision) {
       for (const competency of scenario.competencies) {
         await tx.practiceProgress.upsert({ where: { candidateId_competency_level: { candidateId, competency, level: scenario.difficulty } },
           create: { candidateId, competency, level: scenario.difficulty }, update: { submissionCount: { increment: 1 } } });

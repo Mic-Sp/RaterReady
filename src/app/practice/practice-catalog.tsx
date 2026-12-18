@@ -1,5 +1,6 @@
 "use client";
 
+import { practiceDomains, type PracticeDomain } from "../../lib/practice-domains";
 import { skillLabel } from "../../lib/skill-labels";
 import { CompetencyTag } from "../components/icon-badge";
 
@@ -23,14 +24,16 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
   const params = useSearchParams();
   const competency = params.get("competency") ?? "";
   const level = params.get("level") || activeLevel;
+  const domain = params.get("domain") ?? "";
   const firstFilter = useRef<HTMLSelectElement>(null);
   const matches = cards.filter((card) => (!competency || card.competencies.includes(competency as Competency))
-    && (level === "ALL" || card.difficulty === level));
+    && ((!domain && !card.optional) || (domain && card.domains.includes(domain as PracticeDomain)))
+    && ((domain && !params.has("level")) || level === "ALL" || card.difficulty === level));
   // Intentional browsing can change the list. Guidance still follows the learner's active level.
-  const recommendation = matches.find((card) => card.status === "New" && card.difficulty === activeLevel);
-  const completedPractice = !competency && (level === activeLevel || level === "ALL") && continuation;
+  const recommendation = matches.find((card) => !card.optional && card.status === "New" && card.difficulty === activeLevel);
+  const completedPractice = !domain && !competency && (level === activeLevel || level === "ALL") && continuation;
 
-  function changeFilter(name: "competency" | "level", value: string) {
+  function changeFilter(name: "competency" | "level" | "domain", value: string) {
     // Merge changes against the current URL, even if the first selection has not re-rendered yet.
     const query = new URLSearchParams(window.location.search);
     if (value) query.set(name, value);
@@ -62,14 +65,21 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
       </div>
       <div className="form-field">
         <label htmlFor="level-filter">Scenario Difficulty</label>
-        <select id="level-filter" name="level" value={level} onChange={(event) => changeFilter("level", event.target.value)}>
+        <select id="level-filter" name="level" value={domain && !params.has("level") ? "ALL" : level} onChange={(event) => changeFilter("level", event.target.value)}>
           <option value="ALL">All levels</option>
           {(Object.keys(practiceDifficulties) as LearningLevel[]).map((difficulty) => (
             <option key={difficulty} value={difficulty}>{practiceDifficulties[difficulty]}</option>
           ))}
         </select>
       </div>
-      {(competency || level !== activeLevel) && <button type="button" className="text-button practice-clear" onClick={() => {
+      <div className="form-field">
+        <label htmlFor="domain-filter">Domain</label>
+        <select id="domain-filter" value={domain} onChange={(event) => changeFilter("domain", event.target.value)}>
+          <option value="">Core practice</option>
+          {Object.entries(practiceDomains).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </div>
+      {(domain || competency || level !== activeLevel) && <button type="button" className="text-button practice-clear" onClick={() => {
         firstFilter.current?.focus();
         window.history.replaceState(null, "", "/practice");
       }}>Clear Filters</button>}
@@ -82,6 +92,7 @@ export function PracticeCatalog({ cards, activeLevel, continuation }: {
       <LearningCard headingId={`scenario-${card.id}`} title={card.title} href={`/practice/${card.id}`}
         metadata={<>
           <CompetencyTag codes={card.competencies}>{card.competencies.map(skillLabel).join(", ")} · {practiceDifficulties[card.difficulty]}</CompetencyTag>
+          {domain && card.domains.map((tag) => <StatusBadge key={tag} tone="neutral">{practiceDomains[tag]}</StatusBadge>)}
           <StatusBadge tone={statusTones[card.status]}>{card.status}</StatusBadge>
         </>}
         summary={<p>{card.summary}</p>} />

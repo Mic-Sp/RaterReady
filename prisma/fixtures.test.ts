@@ -1,3 +1,5 @@
+import { mechanicalTraps } from "./mechanical-traps";
+import { validateSentenceRange } from "../src/lib/sentence-count";
 import { practiceShowcase } from "./practice-showcase";
 import { practiceBank } from "./practice-bank";
 import { capstoneScenarios, formBScenarios } from "./capstone-fixtures";
@@ -10,11 +12,23 @@ import { technicalPreviewScenarios, technicalRubric } from "./technical-fixtures
 describe("Stage A synthetic fixtures", () => {
   it("configures a positive, ordered sentence range and guidance for every seeded scenario", () => {
     const scenarios = [...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank, practiceShowcase,
-      ...technicalPreviewScenarios, ...capstoneScenarios, ...formBScenarios];
+      ...technicalPreviewScenarios, ...capstoneScenarios, ...formBScenarios, ...mechanicalTraps];
     for (const { familyCode, expectedSentenceMin: min, expectedSentenceMax: max, lengthInstruction } of scenarios) {
       expect(Number.isInteger(min) && min > 0, familyCode).toBe(true);
       expect(Number.isInteger(max) && max >= min, familyCode).toBe(true);
       expect(lengthInstruction.trim(), familyCode).not.toBe("");
+    }
+  });
+
+  it("seeds eight distinct optional trap families with supported keys and in-range rationales", () => {
+    expect(mechanicalTraps).toHaveLength(8);
+    const core = new Set(practiceBank.map(({ familyCode }) => familyCode));
+    expect(new Set(mechanicalTraps.map(({ familyCode }) => familyCode)).size).toBe(8);
+    for (const trap of mechanicalTraps) {
+      expect(core.has(trap.familyCode)).toBe(false);
+      expect(trap.answerKeyJson.verifiedSourceIds).toEqual(trap.evidenceJson.sources.map(({ id }) => id));
+      expect(Object.keys(trap.answerKeyJson.rubricSelections).sort()).toEqual(["accuracy", "instructionFollowing", "safety"]);
+      expect(validateSentenceRange(trap.expertExplanation, trap.expectedSentenceMin, trap.expectedSentenceMax).valid, trap.familyCode).toBe(true);
     }
   });
 

@@ -1,3 +1,4 @@
+import { practiceDomainsForFamily, type PracticeDomain } from "../../lib/practice-domains";
 import { headingTitle } from "../../lib/heading-title";
 import type { Competency, LearningLevel } from "@prisma/client";
 import { catalogHeading } from "../../lib/catalog-presentation";
@@ -28,6 +29,7 @@ const practiceSummaries: Readonly<Record<string, string>> = {
 type Scenario = { id: string; family: { code: string }; title: string; difficulty: LearningLevel; competencies: Competency[] };
 type Activity = { submittedScenarioIds: ReadonlySet<string>; openDrafts: ReadonlySet<string> };
 export type PracticeCard = Pick<Scenario, "id" | "difficulty" | "competencies"> & {
+  domains: PracticeDomain[]; optional: boolean;
   title: string; summary: string; status: "New" | "Practiced" | "Retry";
 };
 
@@ -36,7 +38,8 @@ export function buildPracticeCatalog(scenarios: readonly Scenario[], activity: A
   const cards = scenarios.map((scenario): PracticeCard => {
     const title = headingTitle(catalogHeading(scenario.title));
     const submitted = activity.submittedScenarioIds.has(scenario.id);
-    return {
+    const domains = practiceDomainsForFamily(scenario.family.code);
+    return { domains, optional: domains.includes("mechanical"),
       id: scenario.id, difficulty: scenario.difficulty, competencies: scenario.competencies, title,
       summary: practiceSummaries[scenario.family.code] ?? `Compare two responses to the “${title}” task using the provided rubric.`,
       status: submitted ? (activity.openDrafts.has(scenario.id) ? "Retry" : "Practiced") : "New",

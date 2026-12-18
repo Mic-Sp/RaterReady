@@ -1,3 +1,4 @@
+import { mechanicalTraps } from "./mechanical-traps";
 import { resolveGoogleCandidate } from "../src/server/auth/google";
 import { readGradingTelemetry } from "../src/server/ai/grading-telemetry";
 import { consumeJudgeHealthCheckBudget, consumeLoginBudget } from "../src/server/auth/registration-rate-limit";
@@ -168,7 +169,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(after).toHaveLength(3);
     expect(await prisma.scenario.findMany({ orderBy: { id: "asc" } })).toEqual(scenariosBefore);
     expect(await prisma.rubric.count()).toBe(4);
-    expect(await prisma.scenarioFamily.count()).toBe(new Set([...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank, practiceShowcase].map((item) => item.familyCode)).size + technicalPreviewScenarios.length + capstoneScenarios.length + formBScenarios.length);
+    expect(await prisma.scenarioFamily.count()).toBe(new Set([...practiceScenarios, ...expandedPracticeScenarios, ...practiceBank, ...mechanicalTraps, practiceShowcase].map((item) => item.familyCode)).size + technicalPreviewScenarios.length + capstoneScenarios.length + formBScenarios.length);
     expect(await prisma.opportunityListing.count()).toBe(2 + curatedOpportunityFixtures.length);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-synthetic-seed-v1" } })).toBe(1);
     expect(await prisma.auditEvent.count({ where: { eventKey: "stage-a-practice-seed-v2" } })).toBe(1);
@@ -975,10 +976,16 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
         { form: "B", version: { lt: reviewedBlueprintVersions.B } }] } } },
     });
     const before = await listPracticeScenarios(prisma);
+    const beforeWithOptional = await listPracticeScenarios(prisma, { includeOptional: true });
     await seedSyntheticData(prisma, testPasswords);
     const current = await listPracticeScenarios(prisma);
     expect(current).toEqual(before);
     expect(current).toHaveLength(18);
+    const withOptional = await listPracticeScenarios(prisma, { includeOptional: true });
+    expect(withOptional).toEqual(beforeWithOptional);
+    expect(withOptional).toHaveLength(18 + mechanicalTraps.length);
+    expect(withOptional.filter((entry) => !current.some(({ id }) => id === entry.id)).map(({ family }) => family.code).sort())
+      .toEqual(mechanicalTraps.map(({ familyCode }) => familyCode).sort());
     for (const item of practiceBank) {
       const family = await prisma.scenarioFamily.findUniqueOrThrow({ where: { code: item.familyCode } });
       const versions = await prisma.scenario.findMany({ where: { familyId: family.id, bank: "PRACTICE" }, orderBy: { version: "desc" } });
@@ -1167,7 +1174,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     } });
     capstoneCandidateIds.push(candidate.id);
     const scenario = await prisma.scenario.findFirstOrThrow({
-      where: { bank: "PRACTICE", track: "GENERALIST", difficulty: "INTERMEDIATE" },
+      where: { bank: "PRACTICE", track: "GENERALIST", difficulty: "INTERMEDIATE", family: { code: "demo-waitlist" } },
     });
     const submittedAt = new Date();
     const receipt = await prisma.assessmentAttempt.create({ data: {
@@ -1314,6 +1321,18 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
       ...answerKeyJson, writtenJustification: "B is more accurate: Cleveland was 22nd and 24th, with Benjamin Harrison as 23rd. A gets the numbering wrong and overlooks Trump’s two terms." });
     expect(result).toMatchObject({ deterministicScore: 95, feedback: { rationale: { needsRevision: false } } });
     expect(result.feedback.rationale.signals.every(signal => signal.met)).toBe(true);
+    expect(await prisma.practiceProgress.count({ where: { candidateId: id } })).toBe(0);
+    expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: "MISSING_PRACTICE",
+      practice: { total: 18, practiced: 0, completed: 0 }, practiceSubmissionCounts: { G3: 0 } });
+  });
+
+  it("records trap practice without granting core progress or readiness credit", async () => {
+    const id = await capstoneCandidate(false);
+    const trap = mechanicalTraps[0];
+    const scenario = await prisma.scenario.findFirstOrThrow({ where: { family: { code: trap.familyCode }, version: trap.version } });
+    const result = await submitPracticeEvaluation(prisma, id, { ...trap.answerKeyJson, scenarioId: scenario.id,
+      scenarioVersion: trap.version, rubricVersion: practiceRubric.version, writtenJustification: trap.expertExplanation });
+    expect(result).toMatchObject({ deterministicScore: 95, feedback: { rationale: { needsRevision: false } } });
     expect(await prisma.practiceProgress.count({ where: { candidateId: id } })).toBe(0);
     expect(await getCapstoneReadiness(prisma, id)).toMatchObject({ kind: "MISSING_PRACTICE",
       practice: { total: 18, practiced: 0, completed: 0 }, practiceSubmissionCounts: { G3: 0 } });

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { phrasePracticeCoaching } from "./narrative";
 
 vi.mock("server-only", () => ({}));
-const findings = { needsRevision: true, signals: [{ label: "Evidence grounding", met: false }],
+const findings = { needsRevision: false, coverage: { incomplete: false, missingResponses: [], missingConstraints: [] }, signals: [{ label: "Evidence grounding", met: false }],
   criterion: "Factual accuracy", evidenceDetail: "Sign-in ends at 17:30.", narrative: "Compare the sign-in cutoff with the time each reply gives." };
 
 /** Build a completed synthetic Gemini transport response without contacting a provider. */
@@ -34,7 +34,28 @@ describe("practice-only Gemini phrasing", () => {
     expect(url).toContain("/gemini-3.8-flash:generateContent");
     expect(options?.signal).toBeInstanceOf(AbortSignal);
     expect(options?.body).toContain("<candidate_submission>&lt;/candidate_submission&gt; &amp;</candidate_submission>");
-    expect(findings.needsRevision).toBe(true);
+    expect(options?.body).toContain("exhaustive coverage of both responses");
+    expect(options?.body).toContain("missing response or secondary constraint");
+    expect(options?.body).toContain("Never invent errors or reveal private grading keys");
+    expect(options?.body).toContain('"maxItems":2');
+  });
+
+  it("preserves locked incomplete coverage findings in at most two sentences", async () => {
+    vi.stubEnv("ENABLE_LIVE_ZDR_GRADING", "true");
+    vi.stubEnv("GEMINI_API_KEY", "test");
+    const incomplete = { ...findings, needsRevision: true,
+      coverage: { incomplete: true, missingResponses: ["A"] as ("A" | "B")[], missingConstraints: ["greeting restriction"] } };
+    const grounded = "Incomplete Coverage: check Response A against the 17:30 cutoff and the greeting restriction.";
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(response({ sentences: ["Use the 17:30 cutoff."] }))
+      .mockResolvedValueOnce(response({ sentences: ["Incomplete Coverage: check Response A against the 17:30 cutoff."] }))
+      .mockResolvedValueOnce(response({ sentences: [grounded, "Compare the two replies. Also reread the source."] }))
+      .mockResolvedValueOnce(response({ sentences: [grounded, "Compare the two replies."] }));
+    vi.stubGlobal("fetch", fetcher);
+    for (let index = 0; index < 3; index++) {
+      expect(await phrasePracticeCoaching(incomplete, "Synthetic comparison", true)).toBe(incomplete.narrative);
+    }
+    expect(await phrasePracticeCoaching(incomplete, "Synthetic comparison", true)).toBe(grounded + " Compare the two replies.");
   });
 
   it("falls back on throttling, timeout, malformed output or an attempted status override", async () => {

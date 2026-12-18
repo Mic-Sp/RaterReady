@@ -1,14 +1,17 @@
 import "server-only";
 import type { PrismaClient } from "@prisma/client";
+import { mechanicalTrapPrefix } from "../../lib/practice-domains";
 import { diagnosticSuggestedLevelSchema } from "../domain/diagnostic";
 
 export type FoundationsRecommendation = "diagnostic-start" | "diagnostic-suggestion" | "review";
 
 /** Use the guarded learner's submitted Intermediate revisions to decide whether to suggest Foundations. */
 export async function getFoundationsRecommendation(db: PrismaClient, candidateId: string): Promise<FoundationsRecommendation | undefined> {
+  const coreHistory = { responses: { none: { scenario: { family: { code: { startsWith: mechanicalTrapPrefix } } } } } };
   const revisions = await db.assessmentAttempt.findMany({
     where: {
       candidateId, mode: "PRACTICE", level: "INTERMEDIATE", submittedAt: { not: null },
+      ...coreHistory,
       OR: [{ practiceFailureCount: { gt: 0 } }, { status: "NEEDS_REVISION" }],
     },
     take: 3,
@@ -37,7 +40,7 @@ export async function getFoundationsRecommendation(db: PrismaClient, candidateId
     select: { startedIntermediateFromDiagnostic: true, onboardingCompletedAt: true,
       diagnostic: { select: { status: true, suggestedLevel: true, completedAt: true } },
       moduleProgress: { where: { level: "FOUNDATIONS" }, take: 1, select: { id: true } },
-      attempts: { where: { mode: "PRACTICE", track: "GENERALIST", level: "FOUNDATIONS" }, take: 1, select: { id: true } },
+      attempts: { where: { mode: "PRACTICE", track: "GENERALIST", level: "FOUNDATIONS", ...coreHistory }, take: 1, select: { id: true } },
     },
   }).catch(() => null);
   if (profile?.startedIntermediateFromDiagnostic) return "diagnostic-start";

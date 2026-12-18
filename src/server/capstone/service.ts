@@ -8,7 +8,7 @@ import type { FinalizedCapstoneResult } from "../../lib/capstone-results";
 import { appealSelect, appealOrder } from "../appeals/projection";
 import { generalistCompetencyOrder as competencies } from "../../lib/generalist-competencies";
 import { capstonePracticeProgress } from "../domain/capstone-practice";
-import { practiceShowcaseFamily } from "../../lib/practice-showcase";
+import { corePracticeFamily } from "../../lib/practice-domains";
 import { listPracticeScenarios } from "../practice/workspace";
 import { effectiveResult } from "../domain/effective-result";
 
@@ -115,7 +115,7 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
   // Only accepted core Generalist practice counts toward Form A depth or Form B remediation.
   const [practice, catalog, diagnostic] = await Promise.all([
     tx.submissionResponse.findMany({ where: { attempt: { candidateId, mode: "PRACTICE", track: "GENERALIST", status: { in: ["SUBMITTED", "FINALIZED"] } },
-      scenario: { bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true, family: { code: { not: practiceShowcaseFamily } } } },
+      scenario: { bank: "PRACTICE", track: "GENERALIST", isSyntheticFixture: true, family: corePracticeFamily } },
     select: { attempt: { select: { submittedAt: true } }, scenario: { select: { competencies: true, difficulty: true, family: { select: { code: true } } } } } }),
     listPracticeScenarios(tx),
     tx.diagnosticSession.findUnique({ where: { candidateId }, select: { status: true, suggestedLevel: true, completedAt: true } }),

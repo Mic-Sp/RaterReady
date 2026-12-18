@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma, type LearningLevel, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import { corePracticeFamily } from "../../lib/practice-domains";
 import { practiceShowcaseFamily } from "../../lib/practice-showcase";
 import { compareGeneralistScenarios } from "../../lib/learning-progression";
 import { getFoundationsRecommendation } from "../learning/foundations-nudge";
@@ -27,11 +28,11 @@ export class PracticeDraftConflict extends Error {
 }
 
 /** Read public catalog metadata for the server-selected track; no draft/unpublished/capstone scenarios are browsable. */
-export async function listPracticeScenarios(db: Prisma.TransactionClient, filters: { competency?: string; level?: string } = {}, track: PracticeTrack = "GENERALIST") {
+export async function listPracticeScenarios(db: Prisma.TransactionClient, filters: { competency?: string; level?: string; includeOptional?: boolean } = {}, track: PracticeTrack = "GENERALIST") {
   const parsed = z.object({ competency: z.enum(["G1", "G2", "G3", "G4", "G5", "G6"]).optional(), level: z.enum(["FOUNDATIONS", "INTERMEDIATE", "ADVANCED"]).optional() }).parse(filters);
   // Choose the newest published version BEFORE filtering: a superseded version may have other tags.
   // Historical links, saved drafts and grading continue to resolve their own immutable scenario IDs.
-  const current = await db.scenario.findMany({ where: { bank: "PRACTICE", status: "PUBLISHED", track, isSyntheticFixture: true, family: { code: { not: practiceShowcaseFamily } } },
+  const current = await db.scenario.findMany({ where: { bank: "PRACTICE", status: "PUBLISHED", track, isSyntheticFixture: true, family: filters.includeOptional ? { code: { not: practiceShowcaseFamily } } : corePracticeFamily },
     distinct: ["familyId"], orderBy: { version: "desc" },
     select: { id: true, title: true, version: true, competencies: true, difficulty: true, family: { select: { code: true } } } });
   const matches = current.filter((item) => (!parsed.competency || item.competencies.includes(parsed.competency))
@@ -71,7 +72,7 @@ export async function listPracticeCatalogActivity(db: Prisma.TransactionClient, 
 export function getLatestPracticeDraft(db: Prisma.TransactionClient, candidateId: string, level: LearningLevel) {
   return db.practiceDraft.findFirst({
     where: { candidateId, submittedAt: null, scenario: {
-      bank: "PRACTICE", status: "PUBLISHED", track: "GENERALIST", isSyntheticFixture: true, difficulty: level, family: { code: { not: practiceShowcaseFamily } },
+      bank: "PRACTICE", status: "PUBLISHED", track: "GENERALIST", isSyntheticFixture: true, difficulty: level, family: corePracticeFamily,
     } },
     orderBy: { savedAt: "desc" }, select: { scenarioId: true, scenario: { select: { title: true } } },
   });

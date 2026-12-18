@@ -1,3 +1,4 @@
+import { RationaleAnatomy } from "./rationale-anatomy";
 import { headingTitle } from "../../lib/heading-title";
 import { skillLabel } from "../../lib/skill-labels";
 import { IconHeading, competencyIcon } from "../components/icon-badge";
@@ -57,6 +58,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
       </div>
       <WorkedComparisonCheck key={`${lesson.level}-${lesson.competency}`} judgment={judgment} reasoning={example.reasoning} />
     </section>
+    {lesson.competency === "G5" && lesson.level !== "ADVANCED" && <RationaleAnatomy />}
     <section className="learning-section" aria-labelledby="takeaways-heading">
       <h2 id="takeaways-heading">Key Takeaways</h2>
       <ul>{lesson.takeaways.map((takeaway) => <li key={takeaway}>{takeaway}</li>)}</ul>

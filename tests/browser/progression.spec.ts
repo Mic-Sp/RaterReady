@@ -30,7 +30,7 @@ async function submitEvaluation(page: Page, min: number | null, exerciseRevision
     await expect(justification).toHaveValue(weak);
     await expect(form.locator("input[type=radio]:checked")).toHaveCount(await form.locator("fieldset:has(input[type=radio])").count());
   }
-  const reasoning = `I prefer A over B. A matches this record: ${evidence.replace(/[.!?]+/g, " ")}.`;
+  const reasoning = `I prefer A because it matches this record: ${evidence.replace(/[.!?]+/g, " ")}. B gives a different account of that detail.`;
   await justification.fill(min === 3 ? reasoning + " The other reply misses a required detail." : reasoning);
   await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
 }
