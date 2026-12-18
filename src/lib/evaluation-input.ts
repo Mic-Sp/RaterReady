@@ -3,7 +3,7 @@ import type { ZodIssue } from "zod";
 /** Published response limit shared by the editor and server validation. */
 export const evaluationJustificationLimit = 12_000;
 
-export type EvaluationInputIssue = "format" | "length" | "unsupported-choice" | "unexpected-justification"
+export type EvaluationInputIssue = "format" | "length" | "sentence-count" | "unsupported-choice" | "unexpected-justification"
   | "comparison-required" | "rubric-required" | "justification-required" | "exam-incomplete";
 
 /** Classify only public input rules. Never surface parser details or submitted values. */

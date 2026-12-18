@@ -1,4 +1,5 @@
 import "server-only";
+import { countSentences } from "../../lib/sentence-count";
 import { z } from "zod";
 import type { evaluatePracticeRationale } from "../domain/practice-rationale";
 import { postProviderJson } from "../ai/judge-providers";
@@ -22,7 +23,7 @@ export async function phrasePracticeCoaching(findings: ReturnType<typeof evaluat
       }, AbortSignal.timeout(2500));
     const parts = envelope.parse(result).candidates[0].content.parts;
     const prose = reply.parse(JSON.parse(parts.filter(part => !part.thought).map(part => part.text ?? "").join(""))).sentences.join(" ");
-    const sentenceCount = [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(prose)].length;
+    const sentenceCount = countSentences(prose);
     // Shape validation alone would allow a sentence claiming a grade or unrelated encouragement.
     const mentionsDecision = /\b(?:score[ds]?|points?|pass(?:ed)?|fail(?:ed)?|credentials?|needs revision|skill check complete)\b/i.test(prose);
     const evidenceTerms = (findings.evidenceDetail.toLowerCase().match(/[a-z]{4,}|\d+(?::\d+)?/g) ?? [])

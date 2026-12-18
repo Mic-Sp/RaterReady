@@ -7,7 +7,7 @@ import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
 import { learningLevels } from "../../src/lib/learning-content";
 
 /** Submit an owned practice response without requiring a particular score. */
-async function submitEvaluation(page: Page, exerciseRevision = false) {
+async function submitEvaluation(page: Page, min: number | null, exerciseRevision = false) {
   const form = page.locator(".practice-evaluation-form");
   for (const group of await form.locator("fieldset:has(input[type=radio])").all()) {
     await group.locator("input[type=radio]").first().check();
@@ -15,7 +15,7 @@ async function submitEvaluation(page: Page, exerciseRevision = false) {
   const evidence = await page.getByRole("region", { name: "Supplied Verification Evidence" }).locator("li p").first().innerText();
   const justification = page.getByLabel("Written Justification", { exact: true });
   if (exerciseRevision) {
-    const weak = "I think this response is better than the other response.";
+    const weak = "I think this response is better. I prefer it to the other response.";
     await justification.fill(weak);
     await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
     await expect(page.getByText("Needs revision", { exact: true })).toBeVisible();
@@ -30,7 +30,8 @@ async function submitEvaluation(page: Page, exerciseRevision = false) {
     await expect(justification).toHaveValue(weak);
     await expect(form.locator("input[type=radio]:checked")).toHaveCount(await form.locator("fieldset:has(input[type=radio])").count());
   }
-  await justification.fill(`I prefer A over B because A matches this record: ${evidence}`);
+  const reasoning = `I prefer A over B. A matches this record: ${evidence.replace(/[.!?]+/g, " ")}.`;
+  await justification.fill(min === 3 ? reasoning + " The other reply misses a required detail." : reasoning);
   await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
 }
 
@@ -77,8 +78,9 @@ test("Generalist and Technical practice progress in competency order and only Ad
         const scenarioId = new URL(page.url()).pathname.split("/").pop()!;
         expect(visited.has(scenarioId)).toBe(false);
         visited.add(scenarioId);
-        expect(await db.scenario.findUniqueOrThrow({ where: { id: scenarioId } })).toMatchObject({ difficulty: level.code, competencies: [`G${count + 1}`] });
-        await submitEvaluation(page, index === 0 && count === 0);
+        const scenario = await db.scenario.findUniqueOrThrow({ where: { id: scenarioId } });
+        expect(scenario).toMatchObject({ difficulty: level.code, competencies: [`G${count + 1}`] });
+        await submitEvaluation(page, scenario.expectedSentenceMin, index === 0 && count === 0);
         const next = page.getByRole("region", { name: "What’s Next" });
         await expect(next).toBeVisible();
         if (count < 5) {
@@ -125,7 +127,8 @@ test("Generalist and Technical practice progress in competency order and only Ad
     for (let number = 1; number <= 6; number++) {
       await expect(page.getByRole("region", { name: "Evaluation workspace status" }).locator(".competency-tag")).toHaveText(`Technical Skill ${number} · Untimed`);
       await expect(page.getByRole("region", { name: "Your Independent Evaluation" })).toBeVisible();
-      await submitEvaluation(page);
+      const scenario = await db.scenario.findUniqueOrThrow({ where: { id: new URL(page.url()).pathname.split("/").pop()! } });
+      await submitEvaluation(page, scenario.expectedSentenceMin);
       await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();
       if (number === 1) {
         await expect(technicalNext).toBeVisible();

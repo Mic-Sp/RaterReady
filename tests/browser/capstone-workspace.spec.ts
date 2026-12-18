@@ -84,6 +84,8 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.getByLabel("Research Scratchpad", { exact: true }).fill("PRIVATE_CAPSTONE_SCRATCHPAD_SENTINEL");
     const firstProse = "DEMO - SYNTHETIC: slot one independently relates the source to the rubric.";
     await page.getByLabel("Written Justification for Slot 1", { exact: true }).fill(firstProse);
+    await expect(page.locator(".sentence-target")).toContainText(rows[0].scenario.lengthInstruction!);
+    await expect(page.locator(".sentence-count")).toHaveAttribute("data-state", "too-short");
     await expect.poll(async () => (await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } })).writtenJustification).toBe(firstProse);
     await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
     const saveStatus = page.getByRole("status", { name: "Qualification Exam save status" });
@@ -131,7 +133,11 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       const source = page.getByRole("checkbox", { name: "Use source: Reference Record 1", exact: true });
       await expect(source).toHaveValue(key.verifiedSourceIds[0]);
       await source.check();
-      if ([1, 3, 6].includes(row.position)) await page.getByLabel(`Written Justification for Slot ${row.position}`, { exact: true }).fill(`DEMO - SYNTHETIC: slot ${row.position} uses the supplied source and the pinned rubric; my reasoning is independently worded.`);
+      if ([1, 3, 6].includes(row.position)) {
+        const prose = ["DEMO - SYNTHETIC: I checked the supplied source.", "I compared the replies.", "I applied the pinned rubric."];
+        await page.getByLabel(`Written Justification for Slot ${row.position}`, { exact: true })
+          .fill(prose.slice(0, row.scenario.expectedSentenceMin ?? 1).join(" "));
+      }
       else await expect(page.getByRole("textbox", { name: /^Written Justification/ })).toHaveCount(0);
     }
     expect(alternatives).toBe(2);
@@ -261,7 +267,8 @@ test("active exam protects materials and records advisory signals for independen
       const key = row.scenario.answerKeyJson as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] };
       const { judgment, rubricSelections, verifiedSourceIds } = key;
       await db.submissionResponse.update({ where: { id: row.id }, data: { selectionsJson: { judgment, rubricSelections, verifiedSourceIds },
-        writtenJustification: [1, 3, 6].includes(row.position) ? "DEMO - SYNTHETIC independent reasoning." : null } });
+        writtenJustification: [1, 3, 6].includes(row.position) ? ["DEMO - SYNTHETIC independent reasoning.", "I compared both replies.", "I checked the source."]
+          .slice(0, row.scenario.expectedSentenceMin ?? 1).join(" ") : null } });
     }
     const response = await page.reload();
     const flight = await page.request.get(path, { headers: { RSC: "1" } });
@@ -346,6 +353,7 @@ test("active exam protects materials and records advisory signals for independen
     await page.route("**/api/capstone/*/integrity", (route) => route.abort());
     await field.press("Control+v");
     await expect(field).toHaveValue("DEMO - SYNTHETIC typed. ");
+    await field.fill("DEMO - SYNTHETIC typed. I reviewed the source. I compared the replies.");
     await page.getByRole("button", { name: "Review Final Submission", exact: true }).click();
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();

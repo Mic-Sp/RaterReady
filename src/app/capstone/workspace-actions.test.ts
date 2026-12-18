@@ -36,3 +36,14 @@ describe("exam action authorization boundaries", () => {
     expect(mocks.after).toHaveBeenCalledTimes(2);
   });
 });
+
+it("returns the autosave receipt and forwards out-of-range positions without scheduling grading", async () => {
+  const snapshot = { id: "attempt", status: "IN_PROGRESS", revision: 1, writtenGrading: "NOT_STARTED" };
+  const responses = [{ position: 1, writtenJustification: "One sentence." }];
+  mocks.save.mockResolvedValue({ ok: true, code: "SAVED", snapshot });
+  mocks.submit.mockResolvedValue({ ok: false, code: "INCOMPLETE", incompletePositions: [1], snapshot });
+  expect(await autosaveCapstoneAction({ attemptId: snapshot.id, revision: 0, responses })).toMatchObject({ code: "SAVED" });
+  expect(await submitCapstoneExamAction({ attemptId: snapshot.id, revision: 1, confirmed: true }))
+    .toMatchObject({ ok: false, code: "INCOMPLETE", incompletePositions: [1] });
+  expect(mocks.after).not.toHaveBeenCalled();
+});

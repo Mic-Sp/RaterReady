@@ -238,3 +238,42 @@ describe("Cleveland Showcase presentation controls", () => {
     expect(screen.getByLabelText<HTMLTextAreaElement>("Written Justification").value).toBe("");
   });
 });
+
+describe("written justification sentence guidance", () => {
+  it("associates the instruction with the input and tracks both boundaries as the learner edits", () => {
+    const data = workspace();
+    const { container } = render(<PracticeWorkspace userId="learner" {...data} />);
+    const editor = screen.getByLabelText("Written Justification");
+    const notice = screen.getByText(data.scenario.lengthInstruction!);
+    expect(editor.previousElementSibling).toBe(notice);
+    expect(editor.getAttribute("aria-describedby")).toContain(notice.id);
+    const counter = container.querySelector(".sentence-count")!;
+    for (const [count, state] of [[0, "empty"], [1, "too-short"], [2, "ok"], [4, "ok"], [5, "too-long"], [0, "empty"]] as const) {
+      fireEvent.change(editor, { target: { value: "A sentence. ".repeat(count) } });
+      expect(counter.textContent).toContain(`Sentences: ${count} / 2–4`);
+      expect(counter.getAttribute("data-state")).toBe(state);
+    }
+  });
+
+  it("omits the banner and counter for legacy scenarios", () => {
+    const data = workspace();
+    const { container } = render(<PracticeWorkspace userId="learner" {...data}
+      scenario={{ ...data.scenario, expectedSentenceMin: null, expectedSentenceMax: null }} />);
+    expect(container.querySelector(".sentence-target, .sentence-count")).toBeNull();
+    expect(screen.getByLabelText("Written Justification").getAttribute("aria-describedby")).toBe("justification-hint");
+  });
+
+  it("recomputes the count from the existing local draft after reopening", async () => {
+    const data = workspace();
+    const first = render(<PracticeWorkspace userId="learner" {...data} />);
+    const value = "I checked both responses. They agree.";
+    fireEvent.change(screen.getByLabelText("Written Justification"), { target: { value } });
+    first.unmount();
+    expect(localStorage.length).toBe(1);
+    render(<PracticeWorkspace userId="learner" {...data} />);
+    await screen.findByText("Restored saved progress.");
+    expect(screen.getByDisplayValue(value)).toBeDefined();
+    expect(screen.getByText("Sentences: 2 / 2–4").getAttribute("data-state")).toBe("ok");
+    expect(localStorage.length).toBe(1);
+  });
+});

@@ -14,7 +14,7 @@ test("an expired practice submission survives reload and same-account sign-in", 
     const path = `/practice/${scenario.id}?resume=yes#evaluation-heading`;
     await signInCapstone(page, "demo-marcus");
     await page.goto(path);
-    const prose = "DEMO - SYNTHETIC: Both responses use the supplied reference record.";
+    const prose = "DEMO - SYNTHETIC: Both responses use the supplied reference record. Both exclude the reserve packs.";
     const written = page.getByLabel("Written Justification", { exact: true });
     await page.getByRole("radio", { name: "A and B are tied", exact: true }).check();
     for (const rating of await page.getByRole("radio", { name: "Both meet the criterion", exact: true }).all()) await rating.check();

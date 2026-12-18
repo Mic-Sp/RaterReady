@@ -207,7 +207,10 @@ export async function submitCapstoneAttempt(db: PrismaClient, candidateId: strin
     if (a.status !== "IN_PROGRESS") return { ok: false, code: a.status === "EXPIRED" ? "EXPIRED" : "LOCKED", snapshot: current };
     if (a.revision !== data.revision) return { ok: false, code: "CONFLICT", snapshot: current };
     const slots = await loadPublicSlots(tx, a);
-    const incompletePositions = slots.filter((s) => !capstoneResponseComplete(s.draft, s.rubric.criteria.map((c) => c.id), Boolean(s.writtenPrompt))).map((s) => s.position);
+    const incompletePositions = slots.filter((slot) => !capstoneResponseComplete(
+      slot.draft, slot.rubric.criteria.map((c) => c.id), Boolean(slot.writtenPrompt),
+      slot.expectedSentenceMin, slot.expectedSentenceMax,
+    )).map((slot) => slot.position);
     if (incompletePositions.length) return { ok: false, code: "INCOMPLETE", snapshot: current, incompletePositions };
     // Private grading projection is confined to final submission and never shared with the public loader.
     const responses = await tx.submissionResponse.findMany({ where: { attemptId: a.id }, orderBy: { position: "asc" },

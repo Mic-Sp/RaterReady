@@ -22,6 +22,7 @@ import { practiceJudgments } from "../../lib/practice-controls";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { updatePractice, updateTechnicalPreview } from "./actions";
 import { TechnicalPreviewNotice } from "../components/technical-preview-notice";
+import { JustificationTextarea } from "../components/justification-textarea";
 import { ResponseComparison } from "../components/response-comparison";
 import { EvaluationMaterials } from "../components/evaluation-materials";
 import { WorkspaceSection } from "../components/workspace-section";
@@ -245,7 +246,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
               ? [...values.verifiedSourceIds, source.id] : values.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}
         </fieldset>
         <div className="form-field"><label htmlFor="written-justification">Written Justification</label><p className="field-hint" id="justification-hint">Use only synthetic task information. Name your verdict, compare the responses, and explain which fact and criterion decided it.</p>
-          <textarea id="written-justification" name="writtenJustification" rows={6} maxLength={evaluationJustificationLimit} value={values.writtenJustification} readOnly={locking}
+          <JustificationTextarea target={scenario} id="written-justification" name="writtenJustification" rows={6} maxLength={evaluationJustificationLimit} value={values.writtenJustification} readOnly={locking}
             onChange={({ target: { value } }) => edit({ ...values, writtenJustification: value })}
             aria-invalid={Boolean(state.fieldErrors?.writtenJustification)} aria-describedby={`justification-hint${state.fieldErrors?.writtenJustification ? " justification-error" : ""}`} />
           {state.fieldErrors?.writtenJustification && <p id="justification-error" className="field-error"><SyntheticText>{state.fieldErrors.writtenJustification}</SyntheticText></p>}

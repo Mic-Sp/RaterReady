@@ -1,3 +1,4 @@
+import { validateSentenceRange } from "./sentence-count";
 import { z } from "zod";
 import { evaluationJustificationLimit } from "./evaluation-input";
 
@@ -9,8 +10,12 @@ export const capstoneDraftResponseSchema = z.object({
 }).strict();
 export type CapstoneDraftResponse = z.infer<typeof capstoneDraftResponseSchema>;
 
-/** Presence/completeness only. Wording never earns deterministic points; these are not answer-key comparisons. */
-export function capstoneResponseComplete(response: CapstoneDraftResponse, criterionIds: string[], writtenRequired: boolean): boolean {
-  return Boolean(response.judgment) && criterionIds.every((id) => Boolean(response.rubricSelections[id]))
-    && (!writtenRequired || Boolean(response.writtenJustification.trim()));
+/** Check required controls and sentence bounds at submission. Partial drafts can still autosave. */
+export function capstoneResponseComplete(
+  response: CapstoneDraftResponse, criterionIds: string[], writtenRequired: boolean,
+  min?: number | null, max?: number | null,
+): boolean {
+  if (!response.judgment || !criterionIds.every((id) => Boolean(response.rubricSelections[id]))) return false;
+  if (!writtenRequired) return true;
+  return Boolean(response.writtenJustification.trim()) && validateSentenceRange(response.writtenJustification, min, max).valid;
 }

@@ -109,3 +109,31 @@ describe("qualification terminology and synthetic presentation", () => {
     expect(screen.getByRole("region", { name: "Response A" }).querySelector(".response-copy")?.textContent).toBe("A");
   });
 });
+
+describe("response Markdown", () => {
+  it("renders structured GFM under each labeled panel with a single synthetic disclosure", () => {
+    const responseA = ["DEMO - SYNTHETIC: # Findings", "", "1. First", "   - **Detail**", "", "> Cited claim",
+      "", "| Choice | Count |", "| --- | --- |", "| A | 24 |"].join("\n");
+    const responseB = "DEMO - SYNTHETIC: ~~~js\n  const x = '<b>';\n~~~";
+    render(<ResponseComparison responseA={responseA} responseB={responseB} />);
+    const a = screen.getByRole("region", { name: "Response A" });
+    expect(a.querySelector("h3")?.textContent).toBe("Findings");
+    expect(a.querySelector("ol li ul li strong")?.textContent).toBe("Detail");
+    expect(a.querySelector("blockquote")?.textContent).toContain("Cited claim");
+    expect(a.querySelector("table tbody td:last-child")?.textContent).toBe("24");
+    expect(a.querySelectorAll(".demo-badge")).toHaveLength(1);
+    const b = screen.getByRole("region", { name: "Response B" });
+    expect(b.querySelector("pre code")?.textContent).toBe("  const x = '<b>';\n");
+    expect(b.querySelectorAll(".demo-badge")).toHaveLength(1);
+  });
+
+  it("shows raw HTML literally and blocks active content and external image requests", () => {
+    const raw = '<script>alert(1)</script>\n\n<img src=x onerror="alert(2)">';
+    const { container } = render(<ResponseComparison disclosedAbove responseA={raw}
+      responseB="[unsafe](javascript:alert) ![example](https://example.com/image.png)" />);
+    expect(container.querySelector("script, img, a, [onerror], .demo-badge")).toBeNull();
+    expect(container.textContent).toContain("<script>alert(1)</script>");
+    expect(container.textContent).toContain('<img src=x onerror="alert(2)">');
+    expect(container.textContent).toContain("unsafe");
+  });
+});

@@ -1503,8 +1503,23 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
   async function completedCapstoneResponses(attempt: string): Promise<CapstoneDraftResponse[]> {
     const rows = await prisma.submissionResponse.findMany({ where: { attemptId: attempt }, include: { scenario: true }, orderBy: { position: "asc" } });
     return rows.map((row) => ({ position: row.position, ...(row.scenario.answerKeyJson as unknown as Omit<CapstoneDraftResponse, "position" | "writtenJustification">),
-      writtenJustification: [1, 3, 6].includes(row.position) ? "DEMO - SYNTHETIC: my independent reasoning cites the supplied source and pinned rubric." : "" }));
+      writtenJustification: [1, 3, 6].includes(row.position)
+        ? ["DEMO - SYNTHETIC: I compared both replies with the supplied source.", "I checked their factual claims.", "I applied the pinned rubric."]
+          .slice(0, row.scenario.expectedSentenceMin ?? 1).join(" ")
+        : "" }));
   }
+
+  it("autosaves short and long exam drafts but rejects their exact positions before grading", async () => {
+    const id = await capstoneCandidate();
+    const attemptId = (await startCapstoneAttempt(prisma, id, startInput())).attempt!.id;
+    const responses = await completedCapstoneResponses(attemptId);
+    responses[0].writtenJustification = "One sentence.";
+    responses[2].writtenJustification = "Another sentence. ".repeat(6);
+    expect(await saveCapstoneDraft(prisma, id, { attemptId, revision: 0, responses })).toMatchObject({ ok: true, code: "SAVED" });
+    expect(await submitCapstoneAttempt(prisma, id, { attemptId, revision: 1, confirmed: true }))
+      .toMatchObject({ ok: false, code: "INCOMPLETE", incompletePositions: [1, 3], snapshot: { revision: 1, status: "IN_PROGRESS" } });
+    expect(await prisma.aiGradingJob.count({ where: { response: { attemptId } } })).toBe(0);
+  });
 
   it("saves partial multi-slot drafts atomically, reloads owned prose and rejects stale concurrent snapshots", async () => {
     const id = await capstoneCandidate();

@@ -124,8 +124,11 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expect(stopped).toContainText("Comparison required. Select an overall judgment for the two responses.");
     await expectSyntheticLayoutInThemes(page, stopped);
     await page.getByRole("group", { name: "Comparative Judgment" }).getByRole("radio", { name: "A and B are tied", exact: true }).check();
-    const prose = "DEMO - SYNTHETIC: Both responses report six times four as 24. Showing the working is optional, so a tie is defensible.";
+    await expect(page.locator(".sentence-target")).toContainText("3–5 sentences");
+    await expect(page.locator(".sentence-count")).toHaveText("Sentences: 0 / 3–5");
+    const prose = "DEMO - SYNTHETIC: Both responses report six times four as 24. Showing the working is optional. A tie is defensible.";
     await page.getByLabel("Written Justification", { exact: true }).fill(prose);
+    await expect(page.locator(".sentence-count")).toHaveText("Sentences: 3 / 3–5 · Within range");
     await page.locator("summary", { hasText: "Temporary Research Scratchpad" }).click();
     await page.getByLabel("Research Scratchpad", { exact: true }).fill("PRIVATE_SCRATCHPAD_SENTINEL");
     const postedBodies: string[] = [];
@@ -237,4 +240,34 @@ test("key-free accessible A/B practice saves drafts, accepts approved ties and p
     await expect(page.getByRole("link", { name: "View Exam Readiness", exact: true })).toBeVisible();
     expect(await db.moduleProgress.findMany({ where: { candidateId: learner.id }, orderBy: { id: "asc" } })).toEqual(lessonBefore);
   } finally { await db.$disconnect(); }
+});
+
+test("Markdown stays inside each response panel at desktop and mobile widths", async ({ page }) => {
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  const original = await db.scenario.findFirstOrThrow({ where: { family: { code: "demo-generalist-g6" }, bank: "PRACTICE", version: 2 } });
+  const token = "notebooks".repeat(30);
+  try {
+    await db.scenario.update({ where: { id: original.id }, data: {
+      responseA: `DEMO - SYNTHETIC: # Inventory\n\n| Goods | Total |\n| --- | --- |\n| ${token} | 24 |`,
+      responseB: `DEMO - SYNTHETIC: > Count delivered goods.\n\n~~~js\nconst goods = "${token}";\n~~~`,
+    } });
+    await signIn(page);
+    await page.goto(`/practice/${original.id}`);
+    await expect(page.getByRole("heading", { name: "Inventory" })).toBeVisible();
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const selector of [".response-table", ".response-markdown pre"]) {
+        const scroller = page.locator(selector);
+        await expect(scroller).toBeVisible();
+        expect(await scroller.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const [a, b] = await page.locator(".response-panel").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+      if (width === 320) expect(b.top).toBeGreaterThan(a.bottom);
+      else expect(b.left).toBeGreaterThan(a.right);
+    }
+  } finally {
+    await db.scenario.update({ where: { id: original.id }, data: { responseA: original.responseA, responseB: original.responseB } });
+    await db.$disconnect();
+  }
 });

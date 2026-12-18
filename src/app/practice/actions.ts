@@ -1,5 +1,6 @@
 "use server";
 
+import { validateSentenceRange } from "../../lib/sentence-count";
 import { phrasePracticeCoaching } from "../../server/practice/narrative";
 import { revalidatePath } from "next/cache";
 import { requireCandidate } from "../../lib/auth";
@@ -60,8 +61,13 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
           inputIssue ??= "rubric-required";
         }
       }
-      // Presence validation only: prose quality/wording never determines practice points.
-      if (!writtenJustification.trim()) {
+      // Check the server-owned range before persistence so length corrections consume no attempts.
+      const range = validateSentenceRange(writtenJustification, scenario.expectedSentenceMin, scenario.expectedSentenceMax);
+      if (!range.valid) {
+        const target = range.min == null ? `at most ${range.max}` : range.max == null ? `at least ${range.min}` : `${range.min}–${range.max}`;
+        fieldErrors.writtenJustification = `We counted ${range.count} ${range.count === 1 ? "sentence" : "sentences"}. Write ${target} sentences.`;
+        inputIssue ??= "sentence-count";
+      } else if (!writtenJustification.trim()) {
         fieldErrors.writtenJustification = "Explain your judgment using the rubric and supplied evidence.";
         inputIssue ??= "justification-required";
       }
@@ -74,7 +80,7 @@ async function updateForTrack(previous: PracticeFormState, formData: FormData, t
     const foundations = saved.result && intermediate
       ? getFoundationsRecommendation(prisma, user.id).catch(() => undefined)
       : undefined;
-    if (saved.result) {
+    if (saved.result && !saved.result.feedback.rationale.needsRevision) {
       const findings = saved.result.feedback.rationale;
       findings.narrative = await phrasePracticeCoaching(findings, writtenJustification, user.isSyntheticFixture);
     }

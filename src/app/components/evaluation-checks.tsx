@@ -3,6 +3,7 @@ import { evaluationJustificationLimit, type EvaluationInputIssue } from "../../l
 const reasons: Record<EvaluationInputIssue, string> = {
   format: "Response format. One or more fields did not match the format required by this workspace.",
   length: `Justification length. Keep your written justification to ${evaluationJustificationLimit.toLocaleString("en-US")} characters or fewer.`,
+  "sentence-count": "Check the sentence range shown with your written justification.",
   "unsupported-choice": "Input safety. One or more rubric criteria or evidence sources are outside this workspace’s allowed choices.",
   "unexpected-justification": "Input safety. This slot accepts the structured choices only. Written justifications belong in designated slots.",
   "comparison-required": "Comparison required. Select an overall judgment for the two responses.",

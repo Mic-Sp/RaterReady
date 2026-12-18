@@ -1,3 +1,6 @@
+import { Children, memo } from "react";
+import Markdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { IconHeading } from "./icon-badge";
 import { SyntheticBlock, SyntheticText } from "./demo-badge";
 import { syntheticBody } from "../../lib/synthetic-presentation";
@@ -6,6 +9,33 @@ import { syntheticBody } from "../../lib/synthetic-presentation";
 function responseBody(text: string, technical: boolean) {
   return syntheticBody(text) ?? (technical ? text.replace(/^\/\/ DEMO - SYNTHETIC: simulated AI code\/text output\r?\n/, "") : text);
 }
+
+// Keep generated headings below the named response regions. Model links and images
+// remain inert so reading an answer never initiates a request to a model-supplied URL.
+const components: Components = {
+  h1: ({ children }) => <h3>{children}</h3>,
+  h2: ({ children }) => <h4>{children}</h4>,
+  h3: ({ children }) => <h5>{children}</h5>,
+  h4: ({ children }) => <h6>{children}</h6>,
+  h5: ({ children }) => <h6>{children}</h6>,
+  a: ({ children }) => <span>{children}</span>,
+  img: ({ alt }) => <span>{alt}</span>,
+  table: ({ children }) => <div className="response-table" role="region" aria-label="Response table" tabIndex={0}>
+    <table>{children}</table>
+  </div>,
+  pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
+};
+
+// Avoid parsing both responses again on every draft keystroke or timer tick.
+const MarkdownResponse = memo(function MarkdownResponse({ content, disclosedAbove }: { content: string; disclosedAbove: boolean }) {
+  return <div className="response-copy response-markdown">
+    <Markdown remarkPlugins={[remarkGfm]} components={{
+      ...components,
+      p: ({ children }) => <p>{Children.map(children, child => typeof child === "string"
+        ? <SyntheticText disclosedAbove={disclosedAbove}>{child}</SyntheticText> : child)}</p>,
+    }}>{content}</Markdown>
+  </div>;
+});
 
 /** Shared named A/B regions preserve identical reading order and synthetic labels at desktop/mobile widths. Code is escaped text. */
 export function ResponseComparison({ responseA, responseB, technical = false, idPrefix = "response", disclosedAbove = false }: {
@@ -21,7 +51,7 @@ export function ResponseComparison({ responseA, responseB, technical = false, id
         </header>
         <div className="workspace-card-content">
           {technical ? <pre className="response-copy code-response"><code>{content}</code></pre>
-            : <p className="response-copy"><SyntheticText disclosedAbove={disclosedAbove}>{content}</SyntheticText></p>}
+            : <MarkdownResponse content={content} disclosedAbove={disclosedAbove} />}
         </div>
       </section>;
     })}

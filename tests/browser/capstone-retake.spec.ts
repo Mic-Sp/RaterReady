@@ -53,7 +53,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     }
     await page.getByRole("checkbox", { name: "Use source: Calibration Reference Record", exact: true }).check();
     await page.getByRole("textbox", { name: "Written Justification", exact: true }).fill(
-      "Both responses tie because they report the 24 notebooks that reached the classroom and keep the two reserve packs in the stockroom separate.");
+      "Both responses tie because they report the 24 notebooks that reached the classroom. Both exclude the two reserve packs in the stockroom. Showing the calculation is optional.");
     await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).press("Enter");
     await expect(page.getByRole("heading", { name: "Results & Feedback", exact: true })).toBeFocused();
 
@@ -93,7 +93,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
       await page.getByRole("checkbox", { name: "Use source: Reference Record 1", exact: true }).check();
       if ([1, 3, 6].includes(row.position)) {
         await page.getByRole("textbox", { name: `Written Justification for Slot ${row.position}` }).fill(
-          "DEMO - SYNTHETIC: My judgment connects the supplied evidence to the rubric.");
+          "DEMO - SYNTHETIC: I compared both responses. I checked the supplied evidence. I applied the rubric.");
       }
     }
     await page.getByRole("button", { name: "Review Final Submission", exact: true }).press("Enter");

@@ -56,8 +56,8 @@ async function submitPractice(page: Page, revise: boolean) {
   for (const group of await groups.all()) await group.locator("input[type=radio]").first().check();
   const evidence = await page.getByRole("region", { name: "Supplied Verification Evidence" }).locator("li p").first().innerText();
   await page.getByLabel("Written Justification", { exact: true }).fill(revise
-    ? "I think this response is better than the other response."
-    : `I prefer A over B because A matches this record: ${evidence}`);
+    ? "I think this response is better. I prefer it to the other response."
+    : `I prefer A over B. A matches this record: ${evidence.replace(/[.!?]+/g, " ")}`);
   await page.getByRole("button", { name: "Submit Practice Evaluation", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Results & Feedback" })).toBeVisible();
   if (revise) await expect(page.getByText("Needs revision", { exact: true })).toBeVisible();
@@ -73,9 +73,11 @@ async function expectPopupPosition(nudge: Locator) {
     const header = document.querySelector(".site-header")!.getBoundingClientRect();
     const feedback = document.querySelector(".feedback-corner button")!.getBoundingClientRect();
     const rem = parseFloat(getComputedStyle(root).fontSize);
+    // Chromium includes the reserved scrollbar gutter in clientWidth on this page.
+    const layout = root.getBoundingClientRect();
     return {
       belowHeader: Math.abs(top - Math.max(0, header.bottom) - rem) <= 2,
-      centered: Math.abs(left + width / 2 - root.clientWidth / 2) <= 1,
+      centered: Math.abs(left + width / 2 - (layout.left + layout.width / 2)) <= 1,
       feedbackClear: top >= root.clientHeight || bottom < feedback.top,
     };
   })).toEqual({ belowHeader: true, centered: true, feedbackClear: true });

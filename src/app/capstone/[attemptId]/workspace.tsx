@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CapstoneWorkspace } from "../../../server/capstone/workspace";
 import { capstoneResponseComplete } from "../../../lib/capstone-responses";
 import { practiceJudgments } from "../../../lib/practice-controls";
+import { JustificationTextarea } from "../../components/justification-textarea";
 import { ResponseComparison } from "../../components/response-comparison";
 import { EvaluationMaterials } from "../../components/evaluation-materials";
 import { submitCapstoneExamAction } from "../workspace-actions";
@@ -53,7 +54,10 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
   const locked = session.current.status !== "IN_PROGRESS";
   const { exam, notice, integrityCheckpoint } = useExamIntegrity(initial.snapshot.id, !locked);
   const disabled = locked || remaining === 0 || confirming || preparing || submitting || session.blocked === "CONFLICT" || session.blocked === "INVALID";
-  const complete = initial.slots.map((slot, index) => capstoneResponseComplete(session.drafts[index], slot.rubric.criteria.map((c) => c.id), Boolean(slot.writtenPrompt)));
+  const complete = initial.slots.map((slot, index) => capstoneResponseComplete(
+    session.drafts[index], slot.rubric.criteria.map((c) => c.id), Boolean(slot.writtenPrompt),
+    slot.expectedSentenceMin, slot.expectedSentenceMax,
+  ));
   const completed = complete.filter(Boolean).length;
   const slot = initial.slots[active];
   const draft = session.drafts[active];
@@ -201,7 +205,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
         <fieldset disabled={disabled}><legend>Factual Verification Sources</legend>{slot.evidence.map((source) => <label key={source.id} className="radio-choice"><input type="checkbox" value={source.id} checked={draft.verifiedSourceIds.includes(source.id)}
           onChange={(event) => session.edit(slot.position, { verifiedSourceIds: event.target.checked ? [...draft.verifiedSourceIds, source.id] : draft.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}</fieldset>
         {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written Justification for Slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand disclosedAbove>{writtenSkillPrompt(slot.writtenPrompt)}</SyntheticText></p>
-          <textarea data-exam-response id={`slot-${slot.position}-written`} required rows={6} maxLength={evaluationJustificationLimit} value={draft.writtenJustification} disabled={disabled} aria-describedby={`slot-${slot.position}-written-prompt`}
+          <JustificationTextarea target={slot} data-exam-response id={`slot-${slot.position}-written`} required rows={6} maxLength={evaluationJustificationLimit} value={draft.writtenJustification} disabled={disabled} aria-describedby={`slot-${slot.position}-written-prompt`}
             onChange={(event) => session.edit(slot.position, { writtenJustification: event.target.value })} /></div>}
         <p role="status" aria-live="polite" className="exam-paste-notice">{notice}</p>
         <CapstoneSaveStatus session={session} compact />

@@ -4,7 +4,8 @@ import type { PracticeFormState } from "./form-state";
 import { evaluationJustificationLimit } from "../../lib/evaluation-input";
 import { PracticeEvaluationError } from "../../server/domain/practice-scoring";
 
-const mocks = vi.hoisted(() => ({ guard: vi.fn(), load: vi.fn(), save: vi.fn(), revalidate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ guard: vi.fn(), coach: vi.fn(), load: vi.fn(), save: vi.fn(), revalidate: vi.fn() }));
+vi.mock("../../server/practice/narrative", () => ({ phrasePracticeCoaching: mocks.coach }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../lib/auth", () => ({ requireCandidate: mocks.guard }));
 vi.mock("../../lib/prisma", () => ({ prisma: "TEST_DB" }));
@@ -112,5 +113,57 @@ describe("practice Server Action security and state", () => {
     const result = await updatePractice(previous, form("reset"));
     expect(result).toMatchObject({ revision: 4, submittedAt: previous.submittedAt, values: previous.values });
     expect(result.error).toBeDefined();
+  });
+});
+
+describe("practice sentence targets", () => {
+  function evaluation(count: number, intent = "submit") {
+    const data = form(intent);
+    data.set("judgment", "TIE");
+    data.set("rating:accuracy", "BOTH_MEET");
+    data.set("writtenJustification", "Both match the evidence. ".repeat(count));
+    data.set("expectedSentenceMin", "0");
+    data.set("expectedSentenceMax", "99");
+    return data;
+  }
+
+  beforeEach(() => {
+    mocks.load.mockResolvedValue({ expectedSentenceMin: 2, expectedSentenceMax: 4,
+      rubric: { practice: { criteria: [{ id: "accuracy" }] } } });
+  });
+
+  it.each([0, 1, 5])("keeps %i sentences editable without an attempt or practiceFailureCount write", async (count) => {
+    const data = evaluation(count);
+    const result = await updatePractice(initial, data);
+    expect(result).toMatchObject({ inputIssue: "sentence-count", submittedAt: null, revision: 0,
+      values: { judgment: "TIE", rubricSelections: { accuracy: "BOTH_MEET" }, writtenJustification: data.get("writtenJustification") } });
+    expect(result.fieldErrors?.writtenJustification).toContain(`${count} sentence`);
+    expect(result.fieldErrors?.writtenJustification).toContain("2–4");
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.coach).not.toHaveBeenCalled();
+  });
+
+  it.each([2, 4])("accepts the %i-sentence boundary and phrases successful feedback", async count => {
+    mocks.save.mockResolvedValue({ revision: 1, submittedAt: "2026-12-17T00:00:00Z",
+      result: { feedback: { rationale: { needsRevision: false, narrative: "Local" } } } });
+    mocks.coach.mockResolvedValue("Coached");
+    const result = await updatePractice(initial, evaluation(count));
+    expect(result.result?.feedback.rationale.narrative).toBe("Coached");
+    expect(mocks.coach).toHaveBeenCalledOnce();
+  });
+
+  it("saves short drafts without grading", async () => {
+    await updatePractice(initial, evaluation(1, "save"));
+    expect(mocks.save).toHaveBeenCalledWith("TEST_DB", "guarded-candidate",
+      expect.objectContaining({ writtenJustification: "Both match the evidence. " }), false, "GENERALIST");
+    expect(mocks.coach).not.toHaveBeenCalled();
+  });
+
+  it("keeps deterministic revision feedback local even for in-range submissions", async () => {
+    mocks.save.mockResolvedValue({ revision: 1, submittedAt: "2026-12-17T00:00:00Z",
+      result: { feedback: { rationale: { needsRevision: true, narrative: "Local" } } } });
+    const result = await updateTechnicalPreview(initial, evaluation(2));
+    expect(result.result?.feedback.rationale).toMatchObject({ needsRevision: true, narrative: "Local" });
+    expect(mocks.coach).not.toHaveBeenCalled();
   });
 });
