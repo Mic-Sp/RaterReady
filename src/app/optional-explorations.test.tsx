@@ -33,7 +33,7 @@ describe("optional exploration boundaries and semantics", () => {
     const panel = within(setup).getByRole("region", { name: "Arrange Your Comparison Windows" });
     expect(within(setup).queryByRole("region", { name: "Set Up Tabs and Zoom" })).toBeNull();
     expect(within(panel).getByText("Why this matters.")).toBeDefined();
-    expect(within(panel).getByText("DEMO - SYNTHETIC")).toBeDefined();
+    expect(within(panel).getByText("Synthetic practice material")).toBeDefined();
     expect(within(panel).getByText("Rushed setup")).toBeDefined();
     expect(within(panel).getByText("Ready workspace")).toBeDefined();
     expect(screen.getByRole("link", { name: "Try these habits in Generalist practice" }).getAttribute("href")).toBe("/practice");

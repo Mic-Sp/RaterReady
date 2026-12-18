@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { DemoBadge, SyntheticText } from "./demo-badge";
+import { DemoBadge, OperatorSyntheticText as SyntheticText, SyntheticText as LearnerSyntheticText } from "./demo-badge";
 import { WorkspaceSection } from "./workspace-section";
 import { ResponseComparison } from "./response-comparison";
 import { labelEvidenceSources, qualificationExamText } from "../../lib/assessment-presentation";
@@ -78,6 +78,13 @@ describe("qualification terminology and synthetic presentation", () => {
   it("preserves punctuation that begins the content instead of separating the marker", () => {
     const { container } = render(<SyntheticText>DEMO - SYNTHETIC /api returns -2.</SyntheticText>);
     expect(container.querySelector(".synthetic-body")?.textContent).toBe("/api returns -2.");
+  });
+
+  it("retains a plain synthetic disclosure without a learner badge", () => {
+    const { container } = render(<p><LearnerSyntheticText>DEMO - SYNTHETIC: Practice &lt;example&gt;.</LearnerSyntheticText></p>);
+    expect(screen.getByText("Synthetic example")).toBeDefined();
+    expect(container.textContent).toContain("Practice <example>.");
+    expect(container.querySelector("[data-synthetic-badge], example")).toBeNull();
   });
 
   it("labels Technical code once above the source and preserves indentation and escaping", () => {

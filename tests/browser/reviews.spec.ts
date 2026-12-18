@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { clearCapstones, setCoverage } from "./capstone-fixture";
-import { expectNoFixtureSlugs, expectPageDemoBadge, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectNoFixtureSlugs, expectPageSyntheticDisclosure, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 
 /** Exercise real Credentials sessions; no browser-selected role or synthetic auth endpoint exists. */
 async function signIn(page: Page, account: "admin-michael" | "demo-marcus") {
@@ -167,7 +167,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
         const credential = await db.credential.findUniqueOrThrow({ where: { attemptId: fixture.attempt.id } });
         expect(credential.publicShareEnabled).toBe(false);
         await expect(candidate.getByRole("heading", { name: "Your Earned Credentials", exact: true })).toBeVisible();
-        await expectPageDemoBadge(candidate);
+        await expectPageSyntheticDisclosure(candidate);
         await expect(candidate.getByText("Preliminary pilot credential · demonstration", { exact: true })).toBeVisible();
         const anonymous = await browser.newContext(); const verification = await anonymous.newPage();
         try {
@@ -207,7 +207,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
           await expect(verification.getByRole("heading", { name: "Verification & Provenance", exact: true })).toBeVisible();
           await expect(verification.getByText("PRELIMINARY PILOT CREDENTIAL", { exact: true })).toBeVisible();
           await expect(verification.locator(".certificate-competencies li")).toHaveCount(6);
-          await expect(verification.getByRole("complementary", { name: "Credential Scope" })).toContainText("DEMO - SYNTHETIC");
+          await expect(verification.getByRole("complementary", { name: "Credential Scope" })).toContainText("Synthetic example");
           expect((await verification.locator(".verification-certificate").boundingBox())!.width).toBeGreaterThan(850);
           const competencies = verification.getByRole("region", { name: "Verified Competencies" });
           const provenance = verification.getByRole("region", { name: "Verification & Provenance" });

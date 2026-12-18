@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { expectPracticeResultsLayout, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
-import { expectNoFixtureSlugs, expectPageDemoBadge, expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
+import { expectNoFixtureSlugs, expectPageSyntheticDisclosure, expectResponseDisclosures, expectSyntheticBadges } from "./presentation";
 import { technicalPreviewCompetencies } from "../../src/lib/technical-preview-content";
 
 /** Authenticate normally; config and setup restrict every database operation to a disposable local fixture database. */
@@ -274,7 +274,7 @@ test("Technical Preview reuses accessible practice scoring with approved ties an
     await page.getByRole("main").getByRole("link", { name: "Technical Preview", exact: true }).click();
     await expect(page.getByRole("main").locator("h1 + .track-subtitle")).toContainText("Build technical evaluation skills across six competencies");
     await expectNoFixtureSlugs(page);
-    await expectPageDemoBadge(page);
+    await expectPageSyntheticDisclosure(page);
     const cards = page.locator(".practice-catalog .learning-card");
     await expect(cards.getByRole("heading")).toHaveText([
       "Code Comprehension: Trace a Positive Sum",

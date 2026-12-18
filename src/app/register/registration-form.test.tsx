@@ -23,7 +23,7 @@ describe("accessible candidate registration", () => {
     expect(screen.queryByRole("textbox", { name: "Website" })).toBeNull();
     expect(container.querySelector<HTMLInputElement>('[name="website"]')!.tabIndex).toBe(-1);
     expect(container.querySelector('[name="website"]')!.closest("[hidden]")).not.toBeNull();
-    expect(screen.getByRole("group", { name: "Closed-Alpha Privacy & Non-Endorsement Terms" }).textContent).toContain("government IDs");
+    expect(screen.getByRole("group", { name: "Open Beta Privacy & Non-Endorsement Terms" }).textContent).toContain("government IDs");
     expect(screen.getByText("Read Full Terms").closest("details")?.open).toBe(false);
     expect(screen.queryByRole("combobox")).toBeNull();
   });

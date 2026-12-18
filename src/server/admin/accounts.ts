@@ -6,7 +6,7 @@ import { examWhere, learningAttemptSelect, practiceWhere, summarizeLearning } fr
 import { requireControlPanelOwner } from "./owner";
 
 export const accountFilters = {
-  all: "All", live: "Live Closed Alpha", demo: "Synthetic Demo", unverified: "Unverified Email", deactivated: "Deactivated",
+  all: "All", live: "Live Open Beta", demo: "Synthetic Demo", unverified: "Unverified Email", deactivated: "Deactivated",
 } as const;
 const filters = {
   all: {}, live: { role: "CANDIDATE", isSyntheticFixture: false }, demo: { isSyntheticFixture: true },

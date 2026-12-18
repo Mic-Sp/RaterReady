@@ -21,6 +21,6 @@ export default async function CredentialImage({ params }: { params: Promise<{ cr
       <div>RaterReady</div>
       <div style={{ fontSize: 76 }}>Generalist Qualification Exam</div>
       <div>{`Verified credential · ${new Date(credential.issuedAt).getUTCFullYear()}`}</div>
-      <div style={{ color: "#a2ebda" }}>{credential.isDemo ? "DEMO - SYNTHETIC" : "Closed Alpha"}</div>
+      <div style={{ color: "#a2ebda" }}>{credential.isDemo ? "Synthetic pilot credential" : "Open Beta"}</div>
     </div>, { ...size, headers: responseHeaders });
 }

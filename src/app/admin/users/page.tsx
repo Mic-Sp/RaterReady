@@ -4,7 +4,7 @@ import { prisma } from "../../../lib/prisma";
 import { reviewTimestamp } from "../../../lib/review-presentation";
 import { accountFilters, listControlPanelAccounts } from "../../../server/admin/accounts";
 import { requirePageRole } from "../../../server/auth/page-access";
-import { DemoBadge, SyntheticText } from "../../components/demo-badge";
+import { DemoBadge, OperatorSyntheticText as SyntheticText } from "../../components/demo-badge";
 import { StatusBadge } from "../../components/status-badge";
 import { AccountControls } from "./account-controls";
 import { ControlPanelPagination } from "../control-panel-pagination";

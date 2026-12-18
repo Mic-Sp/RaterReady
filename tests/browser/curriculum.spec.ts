@@ -6,7 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 import { curriculumLessons } from "../../prisma/curriculum-lessons";
 import { learningLevels } from "../../src/lib/learning-content";
-import { expectNoFixtureSlugs, expectPageDemoBadge, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectNoFixtureSlugs, expectPageSyntheticDisclosure, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { CLOSED_ALPHA_TERMS_VERSION } from "../../src/lib/registration";
 
 /** Sign in via the real form with the disposable database’s synthetic fixture password. */
@@ -65,8 +65,8 @@ test("all 18 lessons have distinct instruction, worked comparisons and bounded p
         await expectNoFixtureSlugs(page);
         await expect(page.getByRole("region", { name: "Learning Objectives" })).toContainText(content.objectives[0]);
         const example = page.getByRole("region", { name: "Worked Comparison" });
-        await expect(example.locator(".synthetic-label-row [data-synthetic-badge]")).toHaveText("DEMO - SYNTHETIC");
-        if (index === 0 && level.code === "FOUNDATIONS") await expectSyntheticLayoutInThemes(page, example.locator(".synthetic-block"));
+        await expect(example).toContainText("A fictional task with simulated responses");
+        if (index === 0 && level.code === "FOUNDATIONS") await expectSyntheticLayoutInThemes(page, example.getByText(/A fictional task with simulated responses/));
         await expect(example).toContainText(content.example.responseA);
         await expect(example).toContainText(content.example.responseB);
         await expect(example.getByRole("heading", { name: "Reason Through the Comparison" })).toBeHidden();
@@ -140,7 +140,7 @@ test("completes each level in sequence, then preserves reading across reloads an
         await expect(start).toBeVisible();
         await expect(next.locator('[aria-current="step"]')).toContainText("Learn");
         await expect(page.locator(".learning-dashboard .primary-button")).toHaveCount(1);
-        await expectPageDemoBadge(page);
+        await expectPageSyntheticDisclosure(page);
         const curriculum = page.getByRole("region", { name: "Learning Curriculum" });
         expect((await curriculum.boundingBox())!.y).toBeLessThan((await page.getByRole("region", { name: "Generalist Practice Progress" }).boundingBox())!.y);
         await start.click();

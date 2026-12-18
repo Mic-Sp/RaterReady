@@ -1,6 +1,6 @@
 "use client";
 
-import { SyntheticText } from "../components/demo-badge";
+import { OperatorSyntheticText as SyntheticText } from "../components/demo-badge";
 
 import { useActionState, useEffect, useRef } from "react";
 import { updateOpportunityAction } from "./opportunity-actions";

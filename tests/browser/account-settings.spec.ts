@@ -52,7 +52,7 @@ test("account settings update the header and rotate other sessions while preserv
     const profile = page.getByRole("region", { name: "Profile and Overview" });
     await expect(profile).toContainText(email);
     await expect(profile).toContainText("Candidate");
-    await expect(profile).toContainText("Closed Alpha");
+    await expect(profile).toContainText("Open Beta");
     await expect(profile).toContainText("Member since");
     await expect(profile).toContainText("Intermediate");
     await expect(page.getByRole("region", { name: "Training and Credentials" })).toContainText("0 of 18 scenarios practiced");
@@ -157,7 +157,7 @@ test("Google-only learners can set a password without losing their current sessi
   const email = `${subject}@example.invalid`;
   try {
     await page.goto("/login");
-    await page.getByRole("checkbox", { name: /I accept the Closed Alpha terms/ }).check();
+    await page.getByRole("checkbox", { name: /I accept the Open Beta terms/ }).check();
     await completeGoogle(page, "Continue with Google", subject);
     await page.goto("/account");
     const security = page.getByRole("region", { name: "Security and Sign-In Methods" });
@@ -194,7 +194,7 @@ test("shared demo and owner settings are read-only", async ({ page }) => {
   const profile = page.getByRole("region", { name: "Profile and Overview" });
   await expect(profile.getByText("Owner", { exact: true })).toBeVisible();
   await expect(profile.getByText("Reviewer", { exact: true })).toBeVisible();
-  await expect(profile.getByText("DEMO - SYNTHETIC", { exact: true })).toBeVisible();
+  await expect(profile.getByText("Open Beta", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Training and Credentials" })).toHaveCount(0);
   await page.getByRole("button", { name: "Sign Out", exact: true }).click();
   await expect(page).toHaveURL("/login");

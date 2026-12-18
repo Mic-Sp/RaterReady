@@ -89,7 +89,7 @@ export function RegistrationForm() {
     <div hidden aria-hidden="true"><label htmlFor="registration-website">Website</label>
       <input id="registration-website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
     <div className="registration-terms auth-inset" role="group" aria-labelledby="registration-terms-heading" aria-describedby="registration-consent-hint">
-      <h2 className="mb-2 text-base font-bold" id="registration-terms-heading">Closed-Alpha Privacy &amp; Non-Endorsement Terms</h2>
+      <h2 className="mb-2 text-base font-bold" id="registration-terms-heading">Open Beta Privacy &amp; Non-Endorsement Terms</h2>
       <ul>
         <li><strong>What we store.</strong> Your email, a protected version of your password, your optional display name, your consent, and your learning and assessment activity.</li>
         <li><strong>What stays private.</strong> You never need to share personal or justice-involvement history. A nickname is welcome.</li>
@@ -107,7 +107,7 @@ export function RegistrationForm() {
         <input ref={consentInput} id="registration-consent" type="checkbox" name="consent" value="accepted" required disabled={pending}
           checked={consent} onChange={(event) => setConsent(event.target.checked)} aria-invalid={Boolean(state.fieldErrors?.consent)}
           aria-describedby={`registration-consent-hint${state.fieldErrors?.consent ? " registration-consent-error" : ""}`} />
-        <span>I accept the Closed-Alpha Privacy &amp; Non-Endorsement Terms.</span>
+        <span>I accept the Open Beta Privacy &amp; Non-Endorsement Terms.</span>
       </label>
       {state.fieldErrors?.consent && <p id="registration-consent-error" className="field-error">{state.fieldErrors.consent}</p>}
     </div>

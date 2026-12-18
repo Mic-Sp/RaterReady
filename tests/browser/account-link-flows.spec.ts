@@ -15,7 +15,7 @@ async function register(page: Page, email: string) {
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create a Free Learner Account", exact: true }).click();
   await expect(page).toHaveURL("/welcome");
-  await expect(page.getByLabel("Closed alpha account access")).toContainText("We sent a verification link to your inbox");
+  await expect(page.getByLabel("Open Beta account access")).toContainText("We sent a verification link to your inbox");
   await page.getByRole("button", { name: "Choose Foundations", exact: true }).click();
   await expect(page).toHaveURL("/dashboard?notice=level-saved");
 }
@@ -96,7 +96,7 @@ test("public reset is generic, owner-authorized preview recovers a signed-out te
       await page.getByLabel("Email address", { exact: true }).fill(target);
       await page.getByRole("button", { name: "Request Password Reset Link", exact: true }).click();
       await expect(page.getByRole("status", { name: "Password reset request" })).toHaveText(RESET_REQUEST_RECEIVED);
-      await expect(page.getByRole("region", { name: "Closed-Alpha Reset Link Preview" })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Open Beta Reset Link Preview" })).toHaveCount(0);
     }
     expect(await db.authToken.count({ where: { userId: user.id, purpose: "PASSWORD_RESET" } })).toBe(1);
     await login(page, "admin-michael", testPasswords["admin-michael"]);
@@ -133,7 +133,7 @@ test("public reset is generic, owner-authorized preview recovers a signed-out te
     await expect(page.getByRole("status")).toContainText("We couldn’t sign you in");
     await login(page, email, "Birch7!y");
     await expect(page).toHaveURL("/dashboard");
-    await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
+    await expect(page.locator(".account-controls")).toContainText("Open Beta");
     expect(await db.auditEvent.count({ where: { targetId: user.id, action: "PASSWORD_RESET_COMPLETED" } })).toBe(1);
   } finally {
     await db.user.updateMany({ where: { email }, data: { accountStatus: "DISABLED" } });

@@ -261,7 +261,7 @@ test("candidate navigation persists across all learning views with a keyboard ru
       await expect(page.getByRole("button", { name: "Sign Out", exact: true })).toHaveCount(1);
       await expect(page.getByRole("banner")).toContainText("Marcus Vance");
       await expect(page.getByRole("banner")).toContainText("Candidate");
-      await expect(page.getByRole("banner")).toContainText("DEMO - SYNTHETIC");
+      await expect(page.getByRole("banner")).toContainText("Open Beta");
       expect((await page.locator(".app-shell").boundingBox())!.width).toBe(1152);
       await noOverflow(page);
     }

@@ -102,7 +102,7 @@ test("the seeded demo sees the nudge immediately after a second failed submissio
     } });
     await db.practiceDraft.deleteMany({ where: { candidateId: candidate.id, scenarioId } });
     await signInCapstone(page, "demo-marcus");
-    await expect(page.getByRole("banner")).toContainText("DEMO - SYNTHETIC");
+    await expect(page.getByRole("banner")).toContainText("Open Beta");
     await page.goto(path);
     for (let revision = 1; revision <= 2; revision++) {
       await page.getByRole("button", { name: "Save Draft", exact: true }).click();

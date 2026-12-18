@@ -75,7 +75,7 @@ describe("Basic Prompting Lab", () => {
 
     expect(weak.checked).toBe(true);
     expect(prompt.getByText(lesson.prompt)).toBeDefined();
-    expect(output.getByText("DEMO - SYNTHETIC")).toBeDefined();
+    expect(output.getByText("Synthetic practice material")).toBeDefined();
     expectOutput(lesson.outputs[0]);
 
     await user.click(structured);

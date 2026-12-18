@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { JudgeHealthState } from "../../lib/judge-health";
-import { SyntheticText } from "../components/demo-badge";
+import { OperatorSyntheticText as SyntheticText } from "../components/demo-badge";
 import { runJudgeHealthCheck } from "./judge-health-action";
 
 const initial: JudgeHealthState = { status: "idle" };

@@ -1,6 +1,6 @@
 import { IconHeading } from "../components/icon-badge";
 import { trackSubtitles } from "../components/track-subtitles";
-import { DemoBadge } from "../components/demo-badge";
+import { SyntheticDisclosure } from "../components/demo-badge";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
@@ -18,7 +18,7 @@ export default async function TechnicalPreviewPage() {
   await requirePageRole("CANDIDATE");
   const scenarios = await listPracticeScenarios(prisma, {}, "TECHNICAL_PREVIEW");
   const catalog = orderTechnicalExercises(scenarios);
-  return <article className="page-card learning-page" aria-labelledby="technical-heading"><p className="eyebrow"><DemoBadge /> · optional · untimed</p><IconHeading id="technical-heading" icon="code">Technical Preview</IconHeading>
+  return <article className="page-card learning-page" aria-labelledby="technical-heading"><p className="eyebrow"><SyntheticDisclosure /> · optional · untimed</p><IconHeading id="technical-heading" icon="code">Technical Preview</IconHeading>
     <p className="track-subtitle">{trackSubtitles.technical}</p>
     <p className="page-intro">Start with any JavaScript exercise. You can save a draft and retry as often as you like.</p>
     <TechnicalPreviewNotice />

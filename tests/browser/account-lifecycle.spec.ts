@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
 
-test("a provisioned live candidate has Closed Alpha account labels and separate synthetic practice fixtures", async ({ page }) => {
+test("a provisioned live candidate has Open Beta account labels and separate synthetic practice fixtures", async ({ page }) => {
   // Test configuration enforces a disposable local database. This fixture is never a real alpha user.
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
   const demo = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" } });
@@ -19,7 +19,7 @@ test("a provisioned live candidate has Closed Alpha account labels and separate 
     await page.getByLabel("Password", { exact: true }).fill(testPasswords["demo-marcus"]);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(page).toHaveURL("/dashboard");
-    await expect(page.locator(".account-controls")).toContainText("Closed Alpha");
+    await expect(page.locator(".account-controls")).toContainText("Open Beta");
     const account = page.getByRole("link", { name: "Your Account" });
     const signOut = page.getByRole("button", { name: "Sign Out" });
     await expect(account).toHaveAttribute("href", "/account");
@@ -42,15 +42,15 @@ test("a provisioned live candidate has Closed Alpha account labels and separate 
       expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
     }
     await expect(page.locator(".account-controls [data-synthetic-badge]")).toHaveCount(0);
-    await expect(page.getByLabel("Closed alpha account access")).toHaveCount(0);
+    await expect(page.getByLabel("Open Beta account access")).toHaveCount(0);
     await expect(page.getByLabel("Synthetic demonstration access")).toHaveCount(0);
     await expect(page.getByRole("banner").locator("[data-synthetic-badge]")).toHaveCount(0);
     await page.getByRole("link", { name: "Exam", exact: true }).click();
     await expect(page).toHaveURL("/capstone");
-    await expect(page.locator("main [data-synthetic-badge]").first()).toBeVisible();
+    await expect(page.locator("main [data-synthetic-disclosure]").first()).toBeVisible();
     await page.getByRole("link", { name: "Practice", exact: true }).click();
-    await expect(page.locator("main [data-synthetic-badge]").first()).toBeVisible();
-    await expect(page.locator("main")).toContainText("DEMO - SYNTHETIC");
+    await expect(page.locator("main [data-synthetic-disclosure]").first()).toBeVisible();
+    await expect(page.locator("main")).toContainText("Synthetic practice material");
     await page.setViewportSize({ width: 320, height: 740 });
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

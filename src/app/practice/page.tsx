@@ -1,6 +1,6 @@
 import { IconHeading } from "../components/icon-badge";
 import { trackSubtitles } from "../components/track-subtitles";
-import { DemoBadge } from "../components/demo-badge";
+import { SyntheticDisclosure } from "../components/demo-badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,7 +35,7 @@ export default async function PracticeBrowserPage({ searchParams }: { searchPara
   return <section className="learner-page learning-page generalist-catalog" aria-labelledby="practice-list-heading">
     <header className="learner-page-header" data-tour="practice-overview">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <DemoBadge />
+        <SyntheticDisclosure />
         {showcase && <Link href={`/practice/${showcase.id}`} className="account-action max-w-full text-center">
           Launch Showcase Demo
         </Link>}

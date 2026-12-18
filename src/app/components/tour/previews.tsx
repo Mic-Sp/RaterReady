@@ -1,4 +1,4 @@
-import { DemoBadge } from "../demo-badge";
+import { SyntheticDisclosure } from "../demo-badge";
 import { IconHeading } from "../icon-badge";
 import { DashboardSectionHeader } from "../../dashboard/section-header";
 
@@ -6,7 +6,7 @@ import { DashboardSectionHeader } from "../../dashboard/section-header";
 export function DashboardPreview() {
   return <section className="learning-page learning-dashboard" aria-labelledby="landing-heading">
     <header className="dashboard-header">
-      <DemoBadge />
+      <SyntheticDisclosure />
       <IconHeading id="landing-heading" icon="dashboard">Your Candidate Dashboard</IconHeading>
       <p className="page-intro">This preview follows a sample learner starting Foundations.</p>
     </header>
@@ -27,7 +27,7 @@ export function DashboardPreview() {
 export function ExamPreview() {
   return <article className="learner-page learning-page qualification-readiness" aria-labelledby="capstone-heading">
     <header className="learner-page-header" data-tour="exam-overview">
-      <DemoBadge />
+      <SyntheticDisclosure>Synthetic exam material</SyntheticDisclosure>
       <IconHeading id="capstone-heading" icon="exam">Generalist Qualification Exam</IconHeading>
       <p className="track-subtitle">Timed · Independent work · Human review</p>
       <p className="exam-overview">Preview only. No timer has started. A finalized score of 85% or higher earns a credential.</p>

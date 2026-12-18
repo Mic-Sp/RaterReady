@@ -8,7 +8,7 @@ import { googleCredentials } from "../../server/auth/google";
 import { getCapstoneReadiness } from "../../server/capstone/service";
 import { listCandidateCredentials } from "../../server/credentials/service";
 import { AccountErasureForm } from "../components/account-erasure-form";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { SyntheticDisclosure, SyntheticText } from "../components/demo-badge";
 import { GoogleControl } from "../login/google-control";
 import { deleteMyAccount } from "./actions";
 import { DisplayNameForm, OtherSessionsForm, PasswordSettingsForm } from "./settings-forms";
@@ -49,7 +49,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <div><dt>Account access</dt><dd className="account-settings-badges">
           {role === "Owner" && <span className="role-badge">Reviewer</span>}
           <span className="role-badge">{role}</span>
-          {user.isSyntheticFixture ? <DemoBadge /> : <span className="role-badge">Closed Alpha</span>}
+          <span className="role-badge">Open Beta</span>
         </dd></div>
         <div><dt>Member since</dt><dd><time dateTime={account.createdAt.toISOString()}>{dateFormat.format(account.createdAt)}</time></dd></div>
         {candidate && <div><dt>Diagnostic placement</dt><dd>{placement ? placementLabels[placement] : "No placement recorded"}</dd></div>}
@@ -73,7 +73,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <p><strong>{readiness.practice.practiced} of {readiness.practice.total} scenarios practiced</strong></p>
       {credentials.length > 0 ? <ul className="account-credentials">
         {credentials.map(credential => <li key={credential.credentialCode}>
-          {credential.isDemo && <DemoBadge />} <Link className="inline-link" href={`/capstone/${credential.attemptId}`}>Generalist Qualification Exam credential</Link>
+          {credential.isDemo && <SyntheticDisclosure>Synthetic credential</SyntheticDisclosure>} <Link className="inline-link" href={`/capstone/${credential.attemptId}`}>Generalist Qualification Exam credential</Link>
           {" · "}{credentialLabels[credential.status]} · Issued <time dateTime={credential.issuedAt}>{dateFormat.format(new Date(credential.issuedAt))}</time>
         </li>)}
       </ul> : <p>Exam status · <strong>{examReadinessLabels[readiness.kind]}</strong></p>}

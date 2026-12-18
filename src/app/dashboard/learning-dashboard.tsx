@@ -6,7 +6,7 @@ import { LevelContinuationAction } from "../components/level-continuation";
 import { nextLearningLevel, type LevelContinuation } from "../../lib/learning-progression";
 import type { Competency } from "@prisma/client";
 import { IconBadge, IconHeading, CompetencyTag } from "../components/icon-badge";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { SyntheticDisclosure, SyntheticText } from "../components/demo-badge";
 import Link from "next/link";
 import type { AuthIdentity } from "../../server/auth/accounts";
 import type { getLearningSnapshot } from "../../server/learning/service";
@@ -182,7 +182,7 @@ export function LearningDashboard({ user, profile, notice, readingSummary, conti
     <header className="dashboard-header relative isolate overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute -top-12 -right-12 -z-10 size-56 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/20" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-45 [background-image:radial-gradient(rgb(99_102_241/0.28)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_right,black_25%,transparent_75%)] dark:opacity-30" />
-      <p className="eyebrow"><DemoBadge /> · Practice and Exam Scenarios</p>
+      <p className="eyebrow"><SyntheticDisclosure /> · Practice and Exam Scenarios</p>
       <IconHeading id="landing-heading" icon="dashboard">Your Candidate Dashboard</IconHeading>
       <p className="page-intro">Welcome back, <SyntheticText disclosedAbove>{user.name}</SyntheticText>. Your next step is <SyntheticText disclosedAbove rebrand>{nextActivity}</SyntheticText>.</p>
     </header>

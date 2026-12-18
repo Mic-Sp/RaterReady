@@ -16,7 +16,7 @@ import { googleCredentials } from "../../server/auth/google";
 const googleMessages = new Map([
   ["GoogleVerification", "Google must verify your email address before you can sign in."],
   ["GoogleLocalVerification", "Sign in with your RaterReady password, open Your account, and connect Google there."],
-  ["GoogleConsent", "To create your account, read and accept the Closed Alpha terms, then continue with Google."],
+  ["GoogleConsent", "To create your account, read and accept the Open Beta terms, then continue with Google."],
   ["GoogleEnrollmentClosed", "New accounts are by invitation. Use your invited Google email or contact the project owner."],
 ]);
 export const metadata: Metadata = { title: "Sign In | RaterReady" };

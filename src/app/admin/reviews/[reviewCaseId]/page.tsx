@@ -1,7 +1,7 @@
 import { writtenSkillPrompt } from "../../../../lib/skill-labels";
 import { examFormLabels } from "../../../../lib/capstone-results";
 import { IconHeading } from "../../../components/icon-badge";
-import { DemoBadge, SyntheticBlock, SyntheticText } from "../../../components/demo-badge";
+import { DemoBadge, SyntheticBlock, OperatorSyntheticText as SyntheticText } from "../../../components/demo-badge";
 import { syntheticBody } from "../../../../lib/synthetic-presentation";
 import type { Metadata } from "next";
 import Link from "next/link";

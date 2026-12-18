@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { clearCapstones, setCoverage, signInCapstone } from "./capstone-fixture";
 import { reviewedBlueprintVersions, capstoneBlueprint } from "../../prisma/capstone-fixtures";
 import { expectClearWorkspaceHeader, expectPinnedRubric, expectSourceFirst } from "./workspace-order";
-import { expectNoFixtureSlugs, expectPageDemoBadge, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
+import { expectNoFixtureSlugs, expectPageSyntheticDisclosure, expectResponseDisclosures, expectSyntheticBadges, expectSyntheticLayoutInThemes, learnerFrame } from "./presentation";
 
 /** All fixtures use config-guarded local test DBs. Prefer approved-alternative cases to exercise real final-scoring paths. */
 async function prepare(db: PrismaClient, alternatives = false) {
@@ -174,7 +174,7 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Submitted — Responses Locked", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Submitted — Responses Locked", exact: true })).toBeFocused();
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("raterready:draft:")))).toEqual([]);
-    await expectPageDemoBadge(page);
+    await expectPageSyntheticDisclosure(page);
     await expect(page.getByText("Automated structured score: 95 / 95", { exact: true })).toBeVisible();
     await expect(page.locator(".automated-checks-passed")).toContainText("Tier 1 submission checks passed");
     await expectNoFixtureSlugs(page);

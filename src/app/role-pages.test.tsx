@@ -67,14 +67,15 @@ describe("protected role-routing shell", () => {
       "Six Generalist Skill Areas", "Timed Qualification Exam", "Human-Reviewed Credentials",
       "Lessons · Untimed", "Practice · Untimed", "Timed Exam · Human Reviewed",
       "Ready to Build Your AI Evaluation Skills?", "Pilot &amp; Transparency",
-      "Early access is open to sign-ups", "third-party endorsement",
+      "Open Beta registration is available", "third-party endorsement",
       "Generalist skill areas are specific to RaterReady", "A pilot credential does not guarantee employment",
     ]) {
       expect(landing).toContain(text);
     }
     expect(landing.match(/href="\/register">Create a Free Learner Account</g)).toHaveLength(2);
     expect(landing).toContain('href="/login">Sign In</a>');
-    expect(landing.match(/data-synthetic-badge="true">DEMO - SYNTHETIC<\/span>/g)).toHaveLength(2);
+    expect(landing).not.toContain("data-synthetic-badge");
+    expect(landing).toContain("Simulated example");
     expect(renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({ error: "private account details" }) })) ).not.toContain("private account details");
     expect(renderToStaticMarkup(await RegistrationPage())).toContain('href="/login"');
     expect(renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({}) }))).toContain('href="/register"');
@@ -116,11 +117,11 @@ describe("protected role-routing shell", () => {
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
-  it.each([candidate, admin])("shows $role identity, demo status and sign-out in shared navigation", (identity) => {
+  it.each([candidate, admin])("shows $role identity, release status and sign-out in shared navigation", (identity) => {
     const html = renderToStaticMarkup(<AuthenticatedNavigation user={identity} />);
     expect(html).toContain(identity.name);
     expect(html).toContain(identity.role === "CANDIDATE" ? "Candidate" : "Admin reviewer");
-    expect(html).toContain("DEMO - SYNTHETIC");
+    expect(html).toContain(identity.role === "CANDIDATE" ? "Open Beta" : "DEMO - SYNTHETIC");
     expect(html).toContain("Sign Out");
     expect(html).not.toContain("passwordHash");
     expect(html).not.toMatch(/<select|type="radio"|href=".*(?:signup|register)/);
@@ -135,7 +136,7 @@ describe("protected role-routing shell", () => {
     expect(html.indexOf('aria-label="Main navigation"')).toBeLessThan(html.indexOf('<main id="main-content"'));
     expect(html.match(/>Sign Out</g)).toHaveLength(1);
     expect(html.match(/<main /g)).toHaveLength(1);
-    expect(html.match(/data-synthetic-badge="true"/g)).toHaveLength(1);
+    expect(html.match(/data-synthetic-badge="true"/g) ?? []).toHaveLength(identity.role === "CANDIDATE" ? 0 : 1);
     expect(html).not.toContain("demo-notice");
     expect(html.includes('aria-label="Tour"')).toBe(identity.role === "CANDIDATE");
     expect(html.includes("Operator Console")).toBe(identity.role === "ADMIN_REVIEWER");
@@ -163,7 +164,7 @@ describe("protected role-routing shell", () => {
     expect(header).toContain('aria-label="Switch to Dark Mode" title="Switch to Dark Mode"');
     expect(header).toContain(">Dark</span>");
     expect(html).toContain('aria-pressed="false"');
-    expect(html).toContain('<span class="role-badge">Closed Alpha</span>');
+    expect(html).toContain('<span class="role-badge">Open Beta</span>');
     expect(html).not.toContain("account-notice");
     expect(header).not.toContain("DEMO - SYNTHETIC");
     expect(html).toContain('<footer class="site-footer"><p>RaterReady · Free, independent AI evaluation training</p></footer>');
@@ -200,7 +201,7 @@ describe("protected role-routing shell", () => {
     mocks.requireSession.mockResolvedValue(live);
     const html = renderToStaticMarkup(await RootLayout({ children: <p>DEMO - SYNTHETIC scenario fixture</p> }));
     const navigation = renderToStaticMarkup(<AuthenticatedNavigation user={live} />);
-    expect(navigation).toContain("Closed Alpha");
+    expect(navigation).toContain("Open Beta");
     expect(navigation).not.toContain("DEMO - SYNTHETIC");
     expect(html).not.toContain("account-notice");
     expect(html).toContain("DEMO - SYNTHETIC scenario fixture");

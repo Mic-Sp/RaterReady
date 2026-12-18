@@ -1,4 +1,4 @@
-import { DemoBadge, SyntheticText } from "../../../components/demo-badge";
+import { DemoBadge, OperatorSyntheticText as SyntheticText } from "../../../components/demo-badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageRole } from "../../../../server/auth/page-access";

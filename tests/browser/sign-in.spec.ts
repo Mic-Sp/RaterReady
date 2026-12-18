@@ -33,7 +33,7 @@ test("public sign-in semantics, keyboard controls, mobile reflow and WCAG checks
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome Back." })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("sign-in.png"), fullPage: true });
-  await expect(page.getByRole("banner")).toContainText("Closed Alpha");
+  await expect(page.getByRole("banner")).toContainText("Open Beta");
   await expect(page.getByRole("link", { name: "New Here? Create a Free Learner Account", exact: true })).toHaveAttribute("href", "/register");
   await expect(page.getByRole("combobox")).toHaveCount(0);
   await page.keyboard.press("Tab");
@@ -100,7 +100,7 @@ for (const [accountCode, destination, name, heading] of [
     await expect(page).toHaveURL(new RegExp(`${destination}(?:\\?.*)?$`));
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     await expect(page.getByText(name, { exact: true })).toBeVisible();
-    await expect(page.getByRole("banner").getByText("DEMO - SYNTHETIC", { exact: true })).toHaveCount(1);
+    await expect(page.getByRole("banner").getByText("Open Beta", { exact: true })).toHaveCount(1);
     await expect(page.locator(".site-header > .demo-notice")).toHaveCount(0);
     await checkAccessibility(page);
     await page.goto("/login");
@@ -150,8 +150,8 @@ test("optional Google sign-in respects configuration, keyboard order, themes and
   }
   const googlePanel = page.locator(".auth-card .google-sign-in");
   await expect(page.getByText("Or", { exact: true })).toBeVisible();
-  await expect(googlePanel.getByRole("checkbox", { name: /I accept the Closed Alpha terms/ })).toBeVisible();
-  await expect(googlePanel.getByText("Read the Closed Alpha Terms", { exact: true })).toBeVisible();
+  await expect(googlePanel.getByRole("checkbox", { name: /I accept the Open Beta terms/ })).toBeVisible();
+  await expect(googlePanel.getByText("Read the Open Beta Terms", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "New Here? Create a Free Learner Account" }).focus();
   await page.keyboard.press("Tab");
   await expect(button).toBeFocused();
@@ -166,7 +166,7 @@ test("optional Google sign-in respects configuration, keyboard order, themes and
     await checkAccessibility(page);
   }
   await page.context().route("https://accounts.google.com/**", route => route.fulfill({ body: "Synthetic provider destination" }));
-  await page.getByRole("checkbox", { name: /I accept the Closed Alpha terms/ }).check();
+  await page.getByRole("checkbox", { name: /I accept the Open Beta terms/ }).check();
   await button.press("Enter");
   await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
   const request = new URL(page.url()).searchParams;

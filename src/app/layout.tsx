@@ -19,7 +19,7 @@ import { TourProvider, TourTrigger } from "./components/tour/provider";
 import { TourOverlay } from "./components/tour/overlay";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "RaterReady", description: "Independent AI evaluation training in early access, with labeled synthetic demonstrations.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "RaterReady", description: "Independent AI evaluation training in Open Beta, with synthetic practice scenarios.", robots: { index: false, follow: false } };
 
 /** Render the shared shell using verified identity; every protected page keeps its own authorization guard. */
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -56,7 +56,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                         <small className="brand-tagline">RLHF Training Simulator</small>
                       </span>
                     </Link>
-                    {!user && <span className="role-badge">Closed Alpha</span>}
+                    {!user && <span className="role-badge">Open Beta</span>}
                   </div>
                   {operator && <span className="operator-mode">Operator Console</span>}
                   <div className="header-tools">

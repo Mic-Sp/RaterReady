@@ -57,7 +57,8 @@ describe("Generalist Qualification Exam Readiness page", () => {
     const { container } = render(await page({ searchParams: Promise.resolve({ tour: "1" }) }));
     expect(mocks.guard).toHaveBeenCalledWith("CANDIDATE");
     expect(mocks.readiness).not.toHaveBeenCalled();
-    expect(screen.getByText("DEMO - SYNTHETIC")).toBeDefined();
+    expect(container.querySelector("[data-synthetic-disclosure]")).not.toBeNull();
+    expect(container.querySelector("[data-synthetic-badge]")).toBeNull();
     expect(container.querySelector("[data-tour]")).toBeTruthy();
     expect(container.querySelector("form,button,a")).toBeNull();
   });

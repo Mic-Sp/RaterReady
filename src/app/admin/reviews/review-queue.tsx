@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DemoBadge, SyntheticText } from "../../components/demo-badge";
+import { DemoBadge, OperatorSyntheticText as SyntheticText } from "../../components/demo-badge";
 import { StatusBadge } from "../../components/status-badge";
 import { examFormLabels } from "../../../lib/capstone-results";
 import { reviewReasonLabels, reviewTimestamp } from "../../../lib/review-presentation";

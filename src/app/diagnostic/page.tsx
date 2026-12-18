@@ -1,4 +1,4 @@
-import { DemoBadge } from "../components/demo-badge";
+import { SyntheticDisclosure } from "../components/demo-badge";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
@@ -20,7 +20,7 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
   if (session?.status === "COMPLETED") {
     const feedback = diagnosticFeedbackSchema.parse(session.feedbackJson);
     return <section className="page-card learning-page" aria-labelledby="diagnostic-heading">
-      <p className="eyebrow"><DemoBadge /> · Generalist learning</p><h1 id="diagnostic-heading">Optional Skills Check Complete</h1>
+      <p className="eyebrow"><SyntheticDisclosure /> · Generalist learning</p><h1 id="diagnostic-heading">Optional Skills Check Complete</h1>
       <Link href="/dashboard" className="primary-button button-link">Return to Dashboard</Link>
       {/* The completed form renders no inputs and cleans up the browser draft. */}
       <DiagnosticForm userId={user.id} version={session.version} initialRevision={session.revision} initialAnswers={{}} completed />
@@ -31,7 +31,7 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
   const hasOlderDraft = !!session && session.version !== diagnosticVersion;
   const answers = diagnosticAnswersSchema.parse(hasOlderDraft ? {} : session?.answersJson ?? {});
   return <section className="page-card learning-page" aria-labelledby="diagnostic-heading">
-    <p className="eyebrow"><DemoBadge /> · Generalist learning</p><h1 id="diagnostic-heading">Optional Skills Check</h1>
+    <p className="eyebrow"><SyntheticDisclosure /> · Generalist learning</p><h1 id="diagnostic-heading">Optional Skills Check</h1>
     <p className="page-intro">Untimed and non-certifying. This is a small learning sample, not a pass/fail test. It never grants a credential or changes the 85% finalized Generalist Qualification Exam standard.</p>
     <p>Use only the fictional task information; no personal disclosures are requested.</p>
     <form action={skipSkillsCheck}><button type="submit" className="secondary-button">Skip the diagnostic</button><p className="field-hint">You can skip before answering anything, without explanation or penalty.</p></form>

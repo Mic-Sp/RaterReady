@@ -11,7 +11,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   const viewer = await optionalPageIdentity();
   const { notice } = await searchParams;
   return <section className="page-card public-auth-page" aria-labelledby="verify-email-heading">
-    <p className="eyebrow">RaterReady · Closed Alpha</p><h1 id="verify-email-heading">Verify Your Email</h1>
+    <p className="eyebrow">RaterReady · Open Beta</p><h1 id="verify-email-heading">Verify Your Email</h1>
     {notice === "verified" ? <p role="status">Email verification complete. Your previous sessions have been revoked. Sign in again to continue with the updated account status.</p> : <>
       <p className="page-intro">Use your single-use verification link within 24 hours. Learning and untimed practice remain open while verification is pending.</p>
       {viewer?.role === "CANDIDATE" && !viewer.isSyntheticFixture && !viewer.emailVerifiedAt && <VerificationRequestForm />}

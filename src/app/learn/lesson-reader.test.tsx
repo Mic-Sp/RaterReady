@@ -14,10 +14,10 @@ describe("accessible curriculum reader boundaries", () => {
     render(<LessonReader lesson={lessons[4]} lessons={lessons} completed={false} completedCount={2}
       relatedScenarios={[{ id: "published-example", title: "DEMO - SYNTHETIC: comparison", difficulty: "INTERMEDIATE" }]} />);
     const example = screen.getByRole("region", { name: "Worked Comparison" });
-    expect(within(example).getByText("DEMO - SYNTHETIC")).toBeDefined();
+    expect(within(example).getByText(/A fictional task with simulated responses/)).toBeDefined();
     expect(within(screen.getByRole("region", { name: "Learning Objectives" })).queryByText("DEMO - SYNTHETIC")).toBeNull();
     const practice = screen.getByRole("region", { name: "Related Generalist Practice" });
-    expect(within(practice).getAllByText("DEMO - SYNTHETIC")).toHaveLength(1);
+    expect(within(practice).getAllByText("Synthetic practice material")).toHaveLength(1);
     expect(within(practice).getByRole("link", { name: `Practice Skill ${lessons[4].relatedPractice[0].slice(1)}` }).getAttribute("href")).toBe(`/practice?competency=${lessons[4].relatedPractice[0]}&level=${lessons[4].level}`);
     expect(screen.getByRole("link", { name: /Open practice: comparison/ }).getAttribute("href")).toBe("/practice/published-example");
     expect(screen.getByRole("progressbar", { name: "Lessons completed at this level" }).getAttribute("value")).toBe("2");

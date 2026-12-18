@@ -1,7 +1,7 @@
 import { skillLabel } from "../../lib/skill-labels";
 import { ReviewQueue } from "./reviews/review-queue";
 import { IconHeading } from "../components/icon-badge";
-import { SyntheticText } from "../components/demo-badge";
+import { OperatorSyntheticText as SyntheticText } from "../components/demo-badge";
 import type { Metadata } from "next";
 import { requirePageRole } from "../../server/auth/page-access";
 import Link from "next/link";

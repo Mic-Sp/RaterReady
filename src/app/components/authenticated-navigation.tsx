@@ -12,7 +12,7 @@ export function AuthenticatedNavigation({ user, workflowLab }: { user: AuthIdent
       <p><span className="account-label">Signed in as </span><strong title={user.role === "ADMIN_REVIEWER" ? user.name : undefined}><SyntheticText>{user.name}</SyntheticText></strong></p>
       <div className="account-controls">
         <span className="role-badge"><SyntheticText>{user.role === "ADMIN_REVIEWER" ? "Admin reviewer" : "Candidate"}</SyntheticText></span>
-        {user.isSyntheticFixture ? <DemoBadge /> : <span className="role-badge">Closed Alpha</span>}
+        {user.role === "ADMIN_REVIEWER" && user.isSyntheticFixture ? <DemoBadge /> : <span className="role-badge">Open Beta</span>}
         {(user.role === "ADMIN_REVIEWER" || !user.isSyntheticFixture) && <Link prefetch={false} href="/account" className="account-action">Your Account</Link>}
         <form action={submitSignOut}><button type="submit" className="account-action">Sign Out</button></form>
       </div>

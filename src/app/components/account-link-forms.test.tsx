@@ -16,7 +16,7 @@ describe("accessible domain-free auth link forms", () => {
       url: "http://localhost/verify-email#token=" + "x".repeat(43), expiresAt: "2026-11-26T00:00:00Z", purpose: "EMAIL_VERIFICATION" } });
     render(<VerificationRequestForm />);
     await userEvent.click(screen.getByRole("button", { name: "Send / Resend Verification Link" }));
-    const preview = await screen.findByRole("region", { name: "Closed-Alpha Verification Link Preview" });
+    const preview = await screen.findByRole("region", { name: "Open Beta Verification Link Preview" });
     expect(preview.textContent).toContain("No email was sent");
     expect(preview.textContent).toContain("does not prove access to an email inbox");
     expect(screen.getByRole("link").getAttribute("rel")).toBe("noreferrer");

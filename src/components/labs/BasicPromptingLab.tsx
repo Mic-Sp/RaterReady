@@ -4,7 +4,7 @@ import Link from "next/link";
 import { TourContext } from "@/app/components/tour/context";
 import { steps } from "@/app/components/tour/playback";
 import { useContext, useRef, useState } from "react";
-import { DemoBadge } from "@/app/components/demo-badge";
+import { SyntheticDisclosure } from "@/app/components/demo-badge";
 import { StatusBadge } from "@/app/components/status-badge";
 import { promptingLabCopy, promptingModules } from "@/data/basicPromptingLab";
 
@@ -42,7 +42,7 @@ function ModulePanel({ index, onAnswer, onNext }: {
     <h3 id="prompting-module-title">{lesson.title}</h3>
     <p>{lesson.objective}</p>
     {lesson.source && <aside className="workflow-source" aria-label="Source Note">
-      <DemoBadge />
+      <SyntheticDisclosure />
       <p><strong>Source Note</strong></p>
       <p>{lesson.source}</p>
     </aside>}
@@ -71,7 +71,7 @@ function ModulePanel({ index, onAnswer, onNext }: {
       </section>
       <section className="workflow-example min-w-0" aria-labelledby="output-preview-title">
         <h4 id="output-preview-title" className="font-bold">AI Output Preview</h4>
-        <DemoBadge />
+        <SyntheticDisclosure />
         {typeof output === "string" ? <p>{output}</p> : <ul className="list-disc pl-5">{output.map(line => <li key={line}>{line}</li>)}</ul>}
       </section>
     </div>

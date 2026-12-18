@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { PASSWORD_GUIDANCE } from "../../lib/registration";
-import { SyntheticBlock } from "./demo-badge";
 import type { AccountLinkState } from "../../lib/account-lifecycle";
 import { requestPasswordReset, resetPasswordLink, sendVerificationLink, verifyEmailLink } from "../account-actions";
 
@@ -12,10 +11,10 @@ const initial: AccountLinkState = { sequence: 0, status: "idle", message: "" };
 function LinkPreview({ preview }: { preview: AccountLinkState["preview"] }) {
   if (!preview) return null;
   const verification = preview.purpose === "EMAIL_VERIFICATION";
-  const label = `Closed-Alpha ${verification ? "Verification" : "Reset"} Link Preview`;
+  const label = `Open Beta ${verification ? "Verification" : "Reset"} Link Preview`;
   return <section className="auth-link-preview" aria-label={label}>
     <h2>{label}</h2>
-    <p><SyntheticBlock>No email was sent. This single-use link is for the selected demonstration account.</SyntheticBlock></p>
+    <p>No email was sent. This single-use link is for the selected demonstration account.</p>
     {verification && <p>Preview verification exercises the alpha workflow; it does not prove access to an email inbox.</p>}
     <p>Expires: <time dateTime={preview.expiresAt}>{new Date(preview.expiresAt).toUTCString()}</time>. Keep this link private.</p>
     <a href={preview.url} rel="noreferrer">{verification ? "Open one-time verification link" : "Open One-Time Reset Link"}</a>

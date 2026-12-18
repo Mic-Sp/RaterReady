@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
 import { getLearningSnapshot } from "../../server/learning/service";
-import { DemoBadge } from "../components/demo-badge";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { WelcomeCheckIn } from "./check-in";
 import { beginSkillsCheck } from "../learning/actions";
@@ -19,7 +18,7 @@ export default async function WelcomePage() {
   const profile = await getLearningSnapshot(prisma, user.id);
   if (profile.onboardingCompletedAt) redirect("/dashboard");
   return <section className="page-card learning-page welcome-page" aria-labelledby="welcome-heading">
-    <p className="eyebrow">{user.isSyntheticFixture ? <DemoBadge /> : <span className="role-badge">Closed Alpha</span>} · Your starting point</p>
+    <p className="eyebrow"><span className="role-badge">Open Beta</span> · Your starting point</p>
     <h1 id="welcome-heading">Welcome to RaterReady!</h1>
     <p className="page-intro">It’s completely okay if some of these terms are new to you. There are no wrong answers here. We’re getting a quick sense of your starting point so we can suggest a comfortable place to begin.</p>
     <p>This friendly check-in asks what feels familiar. You can skip it at any point and choose any level.</p>

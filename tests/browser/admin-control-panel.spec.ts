@@ -33,7 +33,7 @@ test("the operator can manage access and read a redacted audit trail while candi
   const learner = await learnerContext.newPage();
   const loginFixture = await db.user.findUniqueOrThrow({ where: { accountCode: "demo-marcus" }, select: { passwordHash: true } });
   const marker = randomUUID();
-  const name = `Closed Alpha browser learner ${marker.slice(0, 8)}`;
+  const name = `Open Beta browser learner ${marker.slice(0, 8)}`;
   const email = `alpha-${marker}@example.invalid`;
   const candidate = await db.user.create({ data: { accountCode: `candidate-${marker}`, name, email, role: "CANDIDATE", passwordHash: loginFixture.passwordHash,
     closedAlphaConsentAcceptedAt: new Date(), closedAlphaConsentVersion: "closed-alpha-test-v1",
@@ -116,7 +116,7 @@ test("the operator can manage access and read a redacted audit trail while candi
 
     await nav.getByRole("link", { name: "Site Telemetry" }).press("Enter");
     await expect(page).toHaveURL("/admin/telemetry");
-    const live = page.getByRole("region", { name: "Live Closed Alpha Learners" });
+    const live = page.getByRole("region", { name: "Live Open Beta Learners" });
     const demo = page.getByRole("region", { name: "Synthetic Demo Learners" });
     for (const [cohort, synthetic] of [[live, false], [demo, true]] as const) {
       const total = await db.user.count({ where: { role: "CANDIDATE", isSyntheticFixture: synthetic, deletedAt: null } });

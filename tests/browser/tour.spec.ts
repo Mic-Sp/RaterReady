@@ -19,7 +19,7 @@ test("fresh Marcus can launch from onboarding and complete every route without r
     await page.evaluate(() => { document.documentElement.dataset.sameDocument = "yes"; });
     await page.getByRole("button", { name: "Tour", exact: true }).click();
     await tourStep(page, 0);
-    await expect(page.locator("main")).toContainText("DEMO - SYNTHETIC");
+    await expect(page.locator("main")).toContainText("Synthetic practice material");
     await page.getByRole("button", { name: "Pause" }).click();
     await finishTour(page);
     await expect(page.locator("html")).toHaveAttribute("data-same-document", "yes");
@@ -102,7 +102,7 @@ test("Google returns a verified candidate to the shared tour using the synthetic
   test.skip(process.env.BROWSER_TEST_GOOGLE !== "true", "Requires the local Google OAuth fixture");
   await page.route("https://accounts.google.com/**", route => route.fulfill({ body: "Synthetic provider" }));
   await page.goto("/dashboard?tour=1");
-  await page.getByRole("checkbox", { name: /I accept the Closed Alpha terms/ }).check();
+  await page.getByRole("checkbox", { name: /I accept the Open Beta terms/ }).check();
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page).toHaveURL(/^https:\/\/accounts\.google\.com\//);
   const params = new URL(page.url()).searchParams;

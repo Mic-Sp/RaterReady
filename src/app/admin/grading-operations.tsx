@@ -1,6 +1,6 @@
 import type { readGradingTelemetry } from "../../server/ai/grading-telemetry";
 import type { writtenGradingPosture } from "../../server/ai/judges";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { DemoBadge, OperatorSyntheticText as SyntheticText } from "../components/demo-badge";
 import { StatusBadge } from "../components/status-badge";
 import { JudgeHealthControl } from "./judge-health-control";
 

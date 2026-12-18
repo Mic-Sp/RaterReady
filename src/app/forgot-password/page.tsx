@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Request Password Reset | RaterReady"
 /** Public request page: account/sole-owner identity controls preview privileges, never the generic public confirmation. */
 export default async function ForgotPasswordPage() {
   const viewer = await optionalPageIdentity();
-  return <AuthCard headingId="forgot-heading" title="Reset Your Password" eyebrow="RaterReady · Closed Alpha">
+  return <AuthCard headingId="forgot-heading" title="Reset Your Password" eyebrow="RaterReady · Open Beta">
     <p className="page-intro">Request a one-time link for your live candidate account. Reset links expire after one hour.</p>
     <p>If your email does not arrive, contact Michael Sprague for account assistance.</p>
     {viewer?.role === "ADMIN_REVIEWER" && <div className="auth-secondary-links"><Link className="inline-link" href="/admin/users">Manage Learner Recovery</Link></div>}

@@ -10,7 +10,7 @@ import { LevelContinuationAction } from "../components/level-continuation";
 import { CompetencyTag, IconHeading, competencyIcon } from "../components/icon-badge";
 
 import { ResearchDrawer } from "../components/research-drawer";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { SyntheticDisclosure, SyntheticText } from "../components/demo-badge";
 import { EvaluationChecks } from "../components/evaluation-checks";
 import { evaluationControlCaptions } from "../../lib/assessment-presentation";
 import { evaluationJustificationLimit } from "../../lib/evaluation-input";
@@ -171,7 +171,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
   return <article className="page-card learning-page practice-workspace" aria-labelledby="workspace-heading"
     onMouseDown={preserveChoicePointerFocus} onClickCapture={preserveChoicePointerFocus}>
     <header className="workspace-page-header">
-      <div className="workspace-page-meta"><DemoBadge /><p className="eyebrow">Unlimited, untimed practice</p></div>
+      <div className="workspace-page-meta"><SyntheticDisclosure /><p className="eyebrow">Unlimited, untimed practice</p></div>
       <IconHeading id="workspace-heading" icon={competencyIcon(competencyCodes)}><SyntheticText rebrand>{heading}</SyntheticText></IconHeading>
       {technical && <TechnicalPreviewNotice />}
     </header>
@@ -186,7 +186,7 @@ export function PracticeWorkspace({ userId, scenario, draft, result: savedResult
     <WorkspaceSection headingId="task-heading" title="Task Prompt" kind="task"><p className="whitespace-pre-line"><SyntheticText rebrand disclosedAbove>{scenario.prompt}</SyntheticText></p></WorkspaceSection>
     <EvaluationMaterials id="practice-materials" reference={
       <WorkspaceEvidence headingId="evidence-heading" sources={scenario.evidence}>
-        <ResearchDrawer disclosedAbove clevelandShowcase={clevelandShowcase} />
+        <ResearchDrawer clevelandShowcase={clevelandShowcase} />
       </WorkspaceEvidence>
     }>
       <ResponseComparison disclosedAbove responseA={scenario.responseA} responseB={scenario.responseB} technical={technical} />

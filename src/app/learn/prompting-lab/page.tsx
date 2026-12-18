@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DemoBadge } from "@/app/components/demo-badge";
+import { SyntheticDisclosure } from "@/app/components/demo-badge";
 import { BasicPromptingLab } from "@/components/labs/BasicPromptingLab";
 import { promptingLabCopy, promptingLabEntry } from "@/data/basicPromptingLab";
 import { requirePageRole } from "@/server/auth/page-access";
@@ -11,7 +11,7 @@ export default async function PromptingLabPage() {
   await requirePageRole("CANDIDATE");
   return <article className="page-card learning-page workflow-lab" aria-labelledby="prompting-lab-title">
     <header>
-      <DemoBadge />
+      <SyntheticDisclosure />
       <h1 id="prompting-lab-title">{promptingLabEntry.title}</h1>
       <p className="page-intro">{promptingLabCopy.introduction}</p>
       <p>{promptingLabCopy.instruction}</p>

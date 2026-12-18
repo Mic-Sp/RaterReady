@@ -30,7 +30,8 @@ describe("shared authenticated navigation", () => {
     expect(within(nav).getByRole("link", { name: "Practice", current: "location" })).toBeDefined();
     expect(screen.getByText(candidate.name)).toBeDefined();
     expect(screen.getByText("Candidate")).toBeDefined();
-    expect(screen.getByText("DEMO - SYNTHETIC")).toBeDefined();
+    expect(screen.getByText("Open Beta")).toBeDefined();
+    expect(screen.queryByText("DEMO - SYNTHETIC")).toBeNull();
     const user = userEvent.setup();
     const labs = within(nav).getByText("Interactive Labs", { exact: true });
     expect(labs.closest("details")?.open).toBe(false);

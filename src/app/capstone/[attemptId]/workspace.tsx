@@ -6,7 +6,7 @@ import { skillLabel, writtenSkillPrompt } from "../../../lib/skill-labels";
 import { CompetencyTag } from "../../components/icon-badge";
 
 import { ResearchDrawer } from "../../components/research-drawer";
-import { DemoBadge, SyntheticText } from "../../components/demo-badge";
+import { SyntheticDisclosure, SyntheticText } from "../../components/demo-badge";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -112,7 +112,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
   }
 
   if (locked) return <article className="page-card learning-page capstone-result" aria-labelledby="locked-heading">
-    <p className="eyebrow"><DemoBadge /> · Qualification Exam Mode — Coaching Disabled</p>
+    <p className="eyebrow"><SyntheticDisclosure>Synthetic exam material</SyntheticDisclosure> · Qualification Exam Mode — Coaching Disabled</p>
     <h1 id="locked-heading" ref={resultHeading} tabIndex={-1}><SyntheticText>{session.current.status === "FINALIZED" ? "Your Finalized Generalist Qualification Exam Result" : session.current.status === "EXPIRED" ? "Generalist Qualification Exam Expired — Responses Locked" : session.current.submittedAt ? "Generalist Qualification Exam Submitted — Responses Locked" : "Generalist Qualification Exam Closed — Responses Locked"}</SyntheticText></h1>
     <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
     {session.current.status === "EXPIRED" ? <p>The server deadline passed. Responses saved before expiry are preserved; late saves and submissions are rejected.</p> : session.current.submittedAt ? <>
@@ -147,7 +147,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
     onMouseDown={preserveChoicePointerFocus} onClickCapture={preserveChoicePointerFocus}>
     <div className="exam-privacy-overlay">Exam materials are hidden while the privacy shield is active.</div>
     <header className="workspace-page-header">
-      <div className="workspace-page-meta"><DemoBadge /><p className="eyebrow">Qualification Exam Mode — Coaching Disabled</p></div>
+      <div className="workspace-page-meta"><SyntheticDisclosure>Synthetic exam material</SyntheticDisclosure><p className="eyebrow">Qualification Exam Mode — Coaching Disabled</p></div>
       <h1 id="exam-heading">Your Generalist Qualification Exam</h1>
       <p className="page-intro">Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
       <p>Fixed server deadline: <time dateTime={session.current.expiresAt}><SyntheticText>{timestamp(session.current.expiresAt)}</SyntheticText></time>. The countdown is an estimate; the server enforces expiry on every request.</p>
@@ -174,7 +174,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
       <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task Prompt" kind="task"><p><SyntheticText rebrand disclosedAbove>{slot.prompt}</SyntheticText></p></WorkspaceSection>
       <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={
         <WorkspaceEvidence headingId={`slot-${slot.position}-evidence`} sources={slot.evidence}>
-          <ResearchDrawer disclosedAbove attemptId={session.current.id} />
+          <ResearchDrawer attemptId={session.current.id} />
         </WorkspaceEvidence>
       }>
         <ResponseComparison disclosedAbove responseA={slot.responseA} responseB={slot.responseB} idPrefix={`slot-${slot.position}-response`} />

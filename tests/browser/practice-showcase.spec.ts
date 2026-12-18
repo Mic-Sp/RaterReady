@@ -33,7 +33,7 @@ test("launches the pinned Cleveland showcase and awards feedback without advanci
     const header = page.locator(overview);
     const launch = header.getByRole("link", { name: "Launch Showcase Demo", exact: true });
     await expect(header.getByRole("heading", { name: "Generalist Practice Scenarios", exact: true })).toBeVisible();
-    await expect(header.getByText("DEMO - SYNTHETIC", { exact: true })).toBeVisible();
+    await expect(header.getByText("Synthetic practice material", { exact: true })).toBeVisible();
     await expect(launch).toHaveAttribute("href", `/practice/${showcase.id}`);
     await expect(page.locator(`${overview} + .practice-recommendation`)).toBeVisible();
     await expect(page.locator(".practice-catalog").getByRole("article")).toHaveCount(18);

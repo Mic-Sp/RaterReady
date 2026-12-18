@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { roleLandingPath } from "../lib/role-routing";
 import { optionalPageIdentity } from "../server/auth/page-access";
-import { DemoBadge } from "./components/demo-badge";
+import { SyntheticDisclosure } from "./components/demo-badge";
 import { IconBadge } from "./components/icon-badge";
 import { BrandBackdrop } from "./components/brand-backdrop";
 import Link from "next/link";
@@ -65,7 +65,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </div>
       <figure className="landing-preview landing-panel motion-safe:hover:-translate-y-1">
         <figcaption className="flex flex-wrap items-center justify-between gap-2">
-          <strong>Practice Preview</strong><DemoBadge />
+          <strong>Practice Preview</strong><SyntheticDisclosure>Simulated example</SyntheticDisclosure>
         </figcaption>
         <div className="landing-preview-body grid gap-4">
           <div><strong>User Prompt</strong><p>A shift runs from 9 a.m. to 1 p.m. How long is it?</p></div>
@@ -104,9 +104,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 -z-10 size-64 rounded-full bg-violet-300/30 blur-3xl dark:bg-violet-500/15" />
     </section>
     <footer className="landing-disclosure" aria-labelledby="landing-pilot-heading">
-      <div><h2 id="landing-pilot-heading">Pilot &amp; Transparency</h2><DemoBadge /></div>
+      <div><h2 id="landing-pilot-heading">Pilot &amp; Transparency</h2></div>
       <div className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-        <p>{enrollmentOpen ? "Early access is open to sign-ups." : "Public registration is currently closed."} You can start lessons and untimed practice before verifying your email. Scenarios and demonstration accounts are fictional.</p>
+        <p>{enrollmentOpen ? "Open Beta registration is available." : "Public registration is currently closed."} You can start lessons and untimed practice before verifying your email. Scenarios and demonstration accounts are fictional.</p>
         <p>RaterReady is free for learners and for reentry and workforce development partners. {independenceDisclaimer} Its six Generalist skill areas are specific to RaterReady. A pilot credential does not guarantee employment.</p>
       </div>
     </footer>

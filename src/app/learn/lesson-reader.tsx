@@ -9,7 +9,7 @@ import type { getCurriculumLessons } from "../../server/learning/service";
 import { learningLevels } from "../../lib/learning-content";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
 import { catalogHeading } from "../../lib/catalog-presentation";
-import { DemoBadge, SyntheticBlock, SyntheticText } from "../components/demo-badge";
+import { SyntheticDisclosure, SyntheticText } from "../components/demo-badge";
 import { EvaluationReference } from "../components/evaluation-reference";
 import { learningIndependenceNote } from "../components/reading-status";
 import { markLessonComplete } from "../learning/actions";
@@ -50,7 +50,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
 
     <section className="learning-section lesson-example" aria-labelledby="worked-example-heading" data-worked-example data-tour="lesson-comparison">
       <div className="learning-section-title"><h2 id="worked-example-heading">Worked Comparison</h2></div>
-      <p><SyntheticBlock>A fictional task with example responses. Follow how the rubric and evidence support the comparison.</SyntheticBlock></p>
+      <p>A fictional task with simulated responses. Follow how the rubric and evidence support the comparison.</p>
       <h3>Task</h3><p>{example.task}</p><h3>Rubric</h3><p>{example.rubric}</p><h3>Supplied Source Evidence</h3><p>{example.source}</p>
       <div className="lesson-response-grid">
         <section aria-labelledby="example-response-a"><h3 id="example-response-a">Response A · Simulated</h3><p>{example.responseA}</p></section>
@@ -97,7 +97,7 @@ export function LessonReader({ lesson, lessons, completed, completedCount, relat
       {previous && <Link href={`/learn/${previous.competency}?level=${lesson.level}`} className="inline-link">Previous lesson: {previous.title}</Link>}
     </section>
     <section className="learning-section lesson-practice-card" aria-labelledby="related-practice-heading">
-      <div className="learning-section-title"><h2 id="related-practice-heading">Related Generalist Practice</h2><DemoBadge /></div>
+      <div className="learning-section-title"><h2 id="related-practice-heading">Related Generalist Practice</h2><SyntheticDisclosure /></div>
       <p>Try {generalistPracticeCompetencies[primarySkill].toLowerCase()} in an exercise you can repeat at your own pace.</p>
       <Link href={`/practice?competency=${primarySkill}&level=${lesson.level}`} className="secondary-button button-link">Practice {skillLabel(primarySkill)}</Link>
       {otherSkills.length > 0 && <ul>{otherSkills.map((code) => <li key={code}><Link href={`/practice?competency=${code}&level=${lesson.level}`} className="inline-link">Practice {skillLabel(code)} · {generalistPracticeCompetencies[code]}</Link></li>)}</ul>}

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Create a Learner Account | RaterRead
 export default async function RegistrationPage() {
   const user = await optionalPageIdentity();
   if (user) redirect(roleLandingPath(user.role));
-  return <AuthCard headingId="registration-heading" title="Create Your Learner Account" eyebrow="Free Learner Account · Closed Alpha">
+  return <AuthCard headingId="registration-heading" title="Create Your Learner Account" eyebrow="Free Learner Account · Open Beta">
     {publicRegistrationAllowed() ? <>
       <p className="page-intro">Start learning and practicing for free. You can get started before verifying your email.</p>
       <RegistrationForm />

@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { ResearchEntry } from "../../server/research/search";
 import type { ReaderBlock } from "../../server/research/reader";
 import { verifyClaimsLabel } from "../../lib/assessment-presentation";
-import { SyntheticBlock } from "./demo-badge";
 import { IconBadge } from "./icon-badge";
 
 const operators = {
@@ -55,7 +54,7 @@ function Reader({ entry, back }: { entry: ResearchEntry; back: () => void }) {
 const clevelandQuery = "Grover Cleveland's presidential terms";
 
 /** In-tab research with native dialog focus management. An exam attempt enables metering and omits practice coaching. */
-export function ResearchDrawer({ attemptId, disclosedAbove = false, clevelandShowcase = false }: { attemptId?: string; disclosedAbove?: boolean; clevelandShowcase?: boolean }) {
+export function ResearchDrawer({ attemptId, clevelandShowcase = false }: { attemptId?: string; clevelandShowcase?: boolean }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -159,7 +158,7 @@ export function ResearchDrawer({ attemptId, disclosedAbove = false, clevelandSho
         }
       </form>
       <p role="status">{busy ? "Searching…" : error || (result ? result.entries.length ? `${result.entries.length} ${result.entries.length === 1 ? "result" : "results"}` : "No organic results found." : "")}</p>
-      {result?.offline && <p><SyntheticBlock disclosedAbove={disclosedAbove}>Offline search examples. Searching a sample of two publisher records.</SyntheticBlock></p>}
+      {result?.offline && <p>Offline search examples. Searching a sample of two publisher records.</p>}
       {result && <ol className="research-results">{result.entries.map((entry) => <li key={entry.link}>
         <span className="competency-tag">{badge(entry.domain)}</span> <span>{entry.domain}</span>
         <h3>{entry.title}</h3><p>{entry.date ?? "Date unavailable"}</p><p>{entry.snippet}</p>

@@ -43,7 +43,7 @@ test("catalog filters all 18 exercises to one competency and level and reflows a
     await expect(cards.locator(".competency-tag")).toHaveText(["Foundations", "Intermediate", "Advanced"].flatMap((tier) => codes.map((_, index) => `Skill ${index + 1} · ${tier}`)));
     expect(new Set(await cards.locator(".learning-card-summary").allTextContents()).size).toBe(18);
     await expect(cards.locator("[data-synthetic-badge]")).toHaveCount(0);
-    await expect(page.getByRole("main").locator("[data-synthetic-badge]")).toHaveCount(1);
+    await expect(page.getByRole("main").locator("[data-synthetic-badge]")).toHaveCount(0);
     const competency = page.getByLabel("Competency", { exact: true });
     expect(await competency.locator("option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))).toEqual(["", ...codes]);
     await competency.focus();

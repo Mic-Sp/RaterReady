@@ -1,6 +1,6 @@
 import type { listAdminOpportunities } from "../../server/opportunities/service";
 import { externalOpportunityUrl, opportunityIndependenceLimits, opportunityLinkLabels } from "../../lib/opportunity-content";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { DemoBadge, OperatorSyntheticText as SyntheticText } from "../components/demo-badge";
 import { StatusBadge } from "../components/status-badge";
 import { OpportunityControls } from "./opportunity-controls";
 import { syntheticBody } from "../../lib/synthetic-presentation";

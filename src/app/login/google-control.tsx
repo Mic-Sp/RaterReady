@@ -19,10 +19,10 @@ export function GoogleControl({ connect = false, tour = false, redirectTo }: { t
     {!connect && <>
       <label className="google-consent">
         <input type="checkbox" name="consent" value="accepted" />
-        <span>I accept the Closed Alpha terms (required for a new account).</span>
+        <span>I accept the Open Beta terms (required for a new account).</span>
       </label>
       <details>
-        <summary>Read the Closed Alpha Terms</summary>
+        <summary>Read the Open Beta Terms</summary>
         <p>Google sign-in stores your Google account identifier and email address.</p>
         {CLOSED_ALPHA_TERMS.map(term => <p key={term}>{term}</p>)}
       </details>

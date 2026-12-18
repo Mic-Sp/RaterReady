@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { DemoBadge } from "../components/demo-badge";
+import { SyntheticDisclosure } from "../components/demo-badge";
 import { FindShortcut, type OperatingSystem } from "./shortcut-reference";
 
 type Choice = { label: string; feedback: string };
@@ -79,7 +79,7 @@ function ScratchpadCheck({ onComplete }: { onComplete: () => void }) {
   return (
     <>
       <div className="workflow-source">
-        <DemoBadge />
+        <SyntheticDisclosure />
         <p>A library notice says new Saturday hours take effect June 18. The notice does not mention holiday hours.</p>
       </div>
       <p id="workflow-scratchpad-help">Write a short note in each field using the sample. Entries clear when you leave the step.</p>
@@ -96,7 +96,7 @@ function ScratchpadCheck({ onComplete }: { onComplete: () => void }) {
       <p className="workflow-check-feedback" role="status" aria-label="Setup check feedback">{feedback}</p>
       {showModel && (
         <div className="workflow-source">
-          <DemoBadge />
+          <SyntheticDisclosure />
           <p><strong>Worked model</strong></p>
           <dl>{scratchpadFields.map(([label, model]) => <div key={label}><dt>{label}</dt><dd>{model}</dd></div>)}</dl>
         </div>
@@ -128,7 +128,7 @@ export function SetupMicroCheck({ step, os, completed, onComplete }: {
         <>
           <p><strong>Try it now.</strong> Press <FindShortcut os={os} /> and search this page for “effective date”. Go to the match in the library notice, close Find, then choose the date below.</p>
           <div className="workflow-source">
-            <DemoBadge />
+            <SyntheticDisclosure />
             <p><strong>Library notice.</strong> Drafted June 3. Effective date for new Saturday hours: June 18. Staff follow-up: June 30.</p>
           </div>
           <ChoiceCheck prompt="When do the new Saturday hours take effect?" choices={findChoices} onComplete={onComplete} />

@@ -6,7 +6,7 @@ import { getSiteTelemetry } from "../../../server/admin/telemetry";
 import { requirePageRole } from "../../../server/auth/page-access";
 import { DemoBadge } from "../../components/demo-badge";
 
-export const metadata: Metadata = { title: "Closed-Alpha Site Telemetry | RaterReady" };
+export const metadata: Metadata = { title: "Open Beta Site Telemetry | RaterReady" };
 
 type Cohort = Awaited<ReturnType<typeof getSiteTelemetry>>["live"];
 const milestones = [
@@ -19,7 +19,7 @@ const rate = (part: number, total: number) => total ? `${Math.round(part / total
 function CohortTelemetry({ data, demo }: { data: Cohort; demo: boolean }) {
   const id = demo ? "demo-telemetry" : "live-telemetry";
   return <section className="learning-section telemetry-cohort" aria-labelledby={id}>
-    <h2 id={id}>{demo ? "Synthetic Demo Learners" : "Live Closed Alpha Learners"}</h2>
+    <h2 id={id}>{demo ? "Synthetic Demo Learners" : "Live Open Beta Learners"}</h2>
     {demo && <DemoBadge />}
     <h3>Account Funnel</h3>
     <dl className="telemetry-milestones">{milestones.map(([label, field]) => <div key={field}><dt>{label}</dt><dd>{data[field]}</dd></div>)}</dl>
@@ -54,7 +54,7 @@ export default async function TelemetryPage() {
   await requirePageRole("ADMIN_REVIEWER");
   const view = await getSiteTelemetry(prisma);
   return <article className="page-card learning-page reviewer-layout" aria-labelledby="site-telemetry-heading">
-    <h1 id="site-telemetry-heading">Closed-Alpha Site Telemetry</h1>
+    <h1 id="site-telemetry-heading">Open Beta Site Telemetry</h1>
     <p className="page-intro">Each funnel count shows learners who reached that milestone. Learners can practice before verifying email or reading lessons.</p>
     <div className="telemetry-cohorts">
       <CohortTelemetry data={view.live} demo={false} />

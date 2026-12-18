@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { rationaleExamples } from "../../lib/rationale-examples";
-import { DemoBadge } from "../components/demo-badge";
+import { SyntheticDisclosure } from "../components/demo-badge";
 
 /** Show annotated synthetic rationales and link to optional drills without changing lesson completion. */
 export function RationaleAnatomy() {
   return <section className="learning-section lesson-example" aria-labelledby="rationale-anatomy-heading">
     <div className="learning-section-title">
       <h2 id="rationale-anatomy-heading">Anatomy of a Passing Rationale</h2>
-      <DemoBadge />
+      <SyntheticDisclosure />
     </div>
     <p>In rubric-based AI evaluation, a reviewer needs enough evidence to reproduce your judgment. Check both replies, including required details, format rules, and anything the prompt forbids.</p>
     {rationaleExamples.map((example) => <article className="learning-section" key={example.title}>

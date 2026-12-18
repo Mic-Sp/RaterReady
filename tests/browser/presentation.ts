@@ -44,6 +44,10 @@ export async function expectSyntheticBadges(page: Page) {
   });
   expect(missing).toEqual([]);
   const badges = page.locator('[data-synthetic-badge="true"]');
+  if (await page.locator(".operator-shell").count() === 0) {
+    await expect(badges).toHaveCount(0);
+    return;
+  }
   expect(await badges.count()).toBeGreaterThan(0);
   expect(await badges.evaluateAll((elements) => elements.flatMap((element) => {
     const style = getComputedStyle(element);
@@ -92,14 +96,11 @@ export async function expectSyntheticLayoutInThemes(page: Page, blocks: Locator,
   await page.emulateMedia({ colorScheme: oldDark ? "dark" : "light" });
 }
 
-/** Page content has one synthetic badge above its title, independent of shared account navigation. */
-export async function expectPageDemoBadge(page: Page) {
+/** Learner pages disclose synthetic material in plain text. */
+export async function expectPageSyntheticDisclosure(page: Page) {
   const main = page.getByRole("main");
-  const badge = main.locator("[data-synthetic-badge]");
-  await expect(badge).toHaveCount(1);
-  await expect(badge).toHaveText("DEMO - SYNTHETIC");
-  await expect(badge).toBeVisible();
-  expect((await badge.boundingBox())!.y).toBeLessThan((await main.getByRole("heading", { level: 1 }).boundingBox())!.y);
+  await expect(main.locator("[data-synthetic-badge]")).toHaveCount(0);
+  await expect(main.locator("[data-synthetic-disclosure]").first()).toBeVisible();
 }
 
 /** Compare the response headers in learner workspaces and independently disclosed reviewer cards. */

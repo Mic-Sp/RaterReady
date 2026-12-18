@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import AxeBuilder from "@axe-core/playwright";
 import { PrismaClient } from "@prisma/client";
 import { testPasswords } from "../../prisma/test-helpers";
-import { expectPageDemoBadge, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
+import { expectPageSyntheticDisclosure, expectSyntheticBadges, expectSyntheticLayoutInThemes } from "./presentation";
 import { generalistPracticeCompetencies } from "../../src/lib/generalist-competencies";
 import { clearCapstones, setCoverage } from "./capstone-fixture";
 import { diagnosticTasks } from "../../src/lib/learning-content";
@@ -107,7 +107,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.getByRole("button", { name: "Choose Intermediate Practice", exact: true }).click();
     await page.getByRole("button", { name: "Start Optional Skills Check", exact: true }).click();
     await expect(page.getByText("Untimed and non-certifying.", { exact: false })).toBeVisible();
-    await expectPageDemoBadge(page);
+    await expectPageSyntheticDisclosure(page);
     const groups = page.locator(".diagnostic-form").getByRole("group");
     await expect(groups).toHaveCount(6);
     for (const { competency, prompt, options } of diagnosticTasks) {
@@ -140,7 +140,7 @@ test("skip before answering, resume a partial diagnostic and override advisory p
     await page.getByRole("group", { name: /^Question 4/ }).getByRole("radio").first().check();
     await page.getByRole("button", { name: "Get advisory feedback", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your Advisory Learning Snapshot", exact: true })).toBeVisible();
-    await expectPageDemoBadge(page);
+    await expectPageSyntheticDisclosure(page);
     const summary = page.getByRole("region", { name: "Suggested Starting Level", exact: true });
     await expect(summary).toContainText("Foundations");
     await expect(summary).toContainText("switch anytime");
@@ -246,7 +246,7 @@ for (const [correctCount, expectedLevel] of [
         await expect(options.getByRole("button")).toHaveCount(0);
         await page.getByRole("button", { name: `Choose ${expectedLevel}`, exact: true }).click();
         const placement = page.getByRole("region", { name: "Change Your Learning Level" });
-        await expect(placement).toContainText(`Diagnostic suggestion · ${expectedLevel}`);
+        await expect(placement).toContainText(`Diagnostic Suggestion · ${expectedLevel}`);
         await expect(placement.getByRole("link")).toHaveCount(0);
         await expect(page.getByRole("region", { name: "Optional Skills Check" })).toHaveCount(0);
         await expect(page.getByRole("region", { name: "What’s Next" }).getByRole("link")).toHaveAttribute("href", /\/learn/);

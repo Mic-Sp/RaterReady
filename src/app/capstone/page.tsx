@@ -10,7 +10,7 @@ import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
 import { getCapstoneReadiness, type CapstoneReadiness } from "../../server/capstone/service";
 import { generalistPracticeCompetencies } from "../../lib/generalist-competencies";
-import { DemoBadge } from "../components/demo-badge";
+import { SyntheticDisclosure } from "../components/demo-badge";
 import { VerificationRequestForm } from "../components/account-link-forms";
 import { CapstoneStartForm } from "./start-form";
 import { ServerStatusRefresh } from "./server-status-refresh";
@@ -107,7 +107,7 @@ export default async function CapstoneReadinessPage({ searchParams }: { searchPa
   const practiceTarget = view.form === "A" ? view.practice.missing[0] : undefined;
   return <article className="learner-page learning-page qualification-readiness" aria-labelledby="capstone-heading">
     <header className="learner-page-header">
-      <p className="eyebrow"><DemoBadge /></p>
+      <p className="eyebrow"><SyntheticDisclosure>Synthetic exam material</SyntheticDisclosure></p>
       <IconHeading id="capstone-heading" icon="exam">Generalist Qualification Exam</IconHeading>
       <p className="track-subtitle">{trackSubtitles.exam}</p>
       {blueprint && <div className="exam-overview">

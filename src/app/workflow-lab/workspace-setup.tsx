@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { WorkflowLabProgress } from "@prisma/client";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { DemoBadge } from "../components/demo-badge";
+import { SyntheticDisclosure } from "../components/demo-badge";
 import { SetupMicroCheck } from "./setup-micro-check";
 import { recordWorkflowLabProgress } from "./actions";
 import { publishWorkflowLabProgress, useWorkflowLabProgress } from "./learner-progress";
@@ -36,7 +36,7 @@ function SetupGuide({ habit }: { habit: SetupHabit }) {
           {habit.tips.map(([lead, instruction]) => <li key={lead}><strong>{lead}</strong> {instruction}</li>)}
         </ul>
         <div className="workflow-example">
-          <DemoBadge />
+          <SyntheticDisclosure />
           <dl>
             <div><dt>Rushed setup</dt><dd>{habit.rushed}</dd></div>
             <div><dt>Ready workspace</dt><dd>{habit.ready}</dd></div>

@@ -18,10 +18,10 @@ test("public landing explains the mission and gives keyboard access to registrat
   const register = page.getByRole("region", { name: "Learn to Evaluate AI Responses" })
     .getByRole("link", { name: "Create a Free Learner Account", exact: true });
   await expect(register).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("banner").getByText("Closed Alpha", { exact: true })).toBeVisible();
+  await expect(page.getByRole("banner").getByText("Open Beta", { exact: true })).toBeVisible();
   await expect(page.locator(".site-header > aside")).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText("Built for justice-impacted and nontraditional talent.");
-  await expect(page.getByRole("main").getByText("DEMO - SYNTHETIC", { exact: true })).toHaveCount(2);
+  await expect(page.getByRole("main").getByText("DEMO - SYNTHETIC", { exact: true })).toHaveCount(0);
   const header = page.getByRole("banner");
   await expect(header).toHaveAttribute("data-sticky", "true");
   expect((await header.boundingBox())!.x).toBe(0);
@@ -76,7 +76,7 @@ test("public broken links get the branded 404 while credential lookups keep the 
   expect(verification?.headers()["cache-control"]).toContain("no-store");
   await expect(page.getByRole("heading", { name: "Credential Unavailable" })).toBeVisible();
   const learning = page.getByRole("region", { name: "Learn with RaterReady" });
-  await expect(learning).toContainText("Closed Alpha");
+  await expect(learning).toContainText("Open Beta");
   await expect(learning.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   await expect(learning.getByRole("link", { name: "Create a free learner account" })).toHaveAttribute("href", "/register");
   await checkPublicReflow(page);

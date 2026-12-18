@@ -1,7 +1,7 @@
 import { IconHeading } from "../components/icon-badge";
 import { headingTitle } from "../../lib/heading-title";
 import Link from "next/link";
-import { DemoBadge, SyntheticText } from "../components/demo-badge";
+import { SyntheticDisclosure, SyntheticText } from "../components/demo-badge";
 import { syntheticBody } from "../../lib/synthetic-presentation";
 import { requirePageRole } from "../../server/auth/page-access";
 import { prisma } from "../../lib/prisma";
@@ -50,7 +50,7 @@ export default async function OpportunityQueuePage() {
   const journey = view.unlocked ? null : lockedJourney(await getCapstoneReadiness(prisma, candidate.id), view.reason === "ACTIVE_CREDENTIAL_REQUIRED");
   return <article className="learner-page learning-page opportunities-page" aria-labelledby="opportunity-heading">
     <header className="learner-page-header">
-      <p className="eyebrow"><DemoBadge /> · Independent Curation</p>
+      <p className="eyebrow"><SyntheticDisclosure /> · Independent Curation</p>
       <IconHeading id="opportunity-heading" icon="opportunity" tone="emerald">Curated Remote Opportunity Queue</IconHeading>
       <p className="page-intro">Chosen by RaterReady, not by employers</p>
     </header>
