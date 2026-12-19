@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "../../lib/auth";
 import { AuthorizationError } from "../auth/guards";
 import type { AuthIdentity } from "../auth/accounts";
-import { summarizeIntegrity } from "../domain/capstone-integrity";
+import { attemptIntegrity, integritySelect } from "../capstone/integrity";
 import { capstoneDatabaseNow } from "../capstone/clock";
 import { computeFinalizedScore, validateOwnerScores } from "../domain/adjudication";
 import { writtenVoteSchema, writtenVotesAgree } from "../ai/written-contract";
@@ -35,10 +35,8 @@ async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner
     || active.accountStatus !== "ACTIVE" || !active.isSyntheticFixture || active.sessionVersion !== owner.sessionVersion) throw new AuthorizationError(403);
   // Stage 1 deliberately does not SELECT triggerReason, gradingReasons, jobs or receipts.
   const attempt = await tx.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId }, select: {
-    id: true, mode: true, track: true, status: true, isSyntheticFixture: true, submissionKey: true, submittedAt: true,
-    startedAt: true, researchQueryCount: true, integritySessions: { select: {
-      focusLossCount: true, awayMs: true, blockedPasteCount: true, captureShortcutCount: true, tabSwitchCount: true, idleMs: true,
-    } },
+    id: true, mode: true, track: true, status: true, isSyntheticFixture: true, submissionKey: true,
+    ...integritySelect, researchQueryCount: true,
     deterministicScore: true, reviewCase: { select: reviewSelect },
     appeals: { where: { status: "RESOLVED", disposition: "ADJUSTED" }, select: { id: true }, take: 1 },
     scoringPolicy: { select: { evaluationJudgmentPoints: true, rubricApplicationPoints: true,
@@ -71,8 +69,7 @@ function preliminaryScores(state: ReviewState, owner: AuthIdentity) {
 /** Stage 1 DTO contains only independent task materials and owner work, including no agreement/routing hints. */
 function independentView({ attempt, review, responses, slots }: ReviewState) {
   return { stage: "PRELIMINARY" as const, demoLabel: "DEMO - SYNTHETIC", attemptId: attempt.id, reviewId: review.id, form: attempt.capstoneBlueprint!.form,
-    integrity: { ...summarizeIntegrity(attempt.integritySessions, Math.max(0, attempt.submittedAt!.getTime() - attempt.startedAt.getTime())),
-      researchQueryCount: attempt.researchQueryCount },
+    integrity: { ...attemptIntegrity(attempt), researchQueryCount: attempt.researchQueryCount },
     preliminarySavedAt: review.ownerPreliminarySavedAt?.toISOString() ?? null, preliminaryScores: review.ownerPreliminaryJson,
     prompts: responses.map((r) => ({ responseId: r.id, position: r.position,
       writtenPrompt: slots.find((s) => s.position === r.position)!.writtenPrompt!, writtenJustification: r.writtenJustification ?? "",
@@ -219,7 +216,7 @@ export async function getReviewConsole(db: PrismaClient) {
   const pending = { ...eligible, status: { in: ["PENDING" as const, "IN_REVIEW" as const] } };
   const completed = { ...eligible, status: "FINALIZED" as const };
   const select = { id: true, status: true, triggerReason: true, ownerPreliminarySavedAt: true, finalizedAt: true,
-    attempt: { select: { id: true, submittedAt: true, capstoneBlueprint: { select: { form: true } }, candidate: { select: { user: { select: { name: true } } } } } } } as const;
+    attempt: { select: { id: true, ...integritySelect, capstoneBlueprint: { select: { form: true } }, candidate: { select: { user: { select: { name: true } } } } } } } as const;
   const [queue, history, pendingDepth, finalizedCount, syntheticJobs, liveJobs] = await Promise.all([
     db.reviewCase.findMany({ where: pending, select, orderBy: { createdAt: "asc" }, take: 50 }),
     db.reviewCase.findMany({ where: completed, select, orderBy: { finalizedAt: "desc" }, take: 25 }),
@@ -227,6 +224,7 @@ export async function getReviewConsole(db: PrismaClient) {
     db.aiGradingJob.count({ where: { isSyntheticFixture: true } }), db.aiGradingJob.count({ where: { isSyntheticFixture: false } }),
   ]);
   const project = (row: typeof queue[number]) => ({ reviewCaseId: row.id, attemptId: row.attempt.id,
+    sessionVerification: attemptIntegrity(row.attempt).sessionVerification,
     form: row.attempt.capstoneBlueprint?.form ?? "A", candidateName: row.attempt.candidate.user.name, submittedAt: row.attempt.submittedAt!.toISOString(),
     finalizedAt: row.finalizedAt?.toISOString() ?? null, status: row.status,
     reason: row.ownerPreliminarySavedAt ? row.triggerReason : "ALPHA_SIGN_OFF" as const,

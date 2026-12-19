@@ -716,6 +716,7 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 999px; 
 
 .status-badge { display: inline-flex; max-width: 100%; align-items: center; padding: .25rem .6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-muted); color: var(--ink); font-size: .8125rem; font-weight: 700; line-height: 1.5; }
 .status-success { color: var(--success); border-color: var(--success); background: var(--surface-emerald); }
+.status-warning { color: var(--warning); border-color: var(--warning-border); background: var(--surface-warning); }
 .status-pending { color: var(--accent-hover); border-color: var(--accent); background: var(--surface-indigo); }
 .readiness-summary-card { padding: var(--space-card); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-card); }
 .exam-tools-note {

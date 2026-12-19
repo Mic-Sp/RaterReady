@@ -5,7 +5,7 @@ import { consumeJudgeHealthCheckBudget, consumeLoginBudget } from "../src/server
 import * as capstoneClock from "../src/server/capstone/clock";
 import { practiceShowcase } from "./practice-showcase";
 import { practiceBank } from "./practice-bank";
-import { randomBytes, randomUUID } from "node:crypto";
+import crypto, { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { afterAll, afterEach, beforeEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -1521,9 +1521,20 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await prisma.scenarioExposure.createMany({ data: exposed.map((familyId) => ({ candidateId: id, familyId })) });
     await prisma.assessmentAttempt.create({ data: { ...historicalPins(id, new Date(Date.now() - 49 * 3600000)), status: "EXPIRED" } });
     expect((await getCapstoneReadiness(prisma, id)).remainingForms).toBe(3);
-    const started = await startCapstoneAttempt(prisma, id, startInput());
-    const assigned = await prisma.submissionResponse.findMany({ where: { attemptId: started.attempt!.id }, select: { scenario: { select: { familyId: true } } } });
-    expect(assigned.every((r) => !exposed.includes(r.scenario.familyId))).toBe(true);
+    const draw = vi.spyOn(crypto, "randomInt").mockImplementation(() => 2);
+    try {
+      const started = await startCapstoneAttempt(prisma, id, startInput());
+      const duplicate = await startCapstoneAttempt(prisma, id, startInput());
+      expect(duplicate.attempt?.id).toBe(started.attempt!.id);
+      expect(draw.mock.calls).toEqual(Array(6).fill([3]));
+      const assigned = await prisma.submissionResponse.findMany({ where: { attemptId: started.attempt!.id },
+        select: { position: true, scenario: { select: { familyId: true } } } });
+      expect(new Set(assigned.map((row) => row.scenario.familyId)).size).toBe(6);
+      for (const slot of slots) {
+        const eligible = slot.pool.filter(({ scenario }) => !exposed.includes(scenario.familyId));
+        expect(assigned.find((row) => row.position === slot.position)?.scenario.familyId).toBe(eligible[2].scenario.familyId);
+      }
+    } finally { draw.mockRestore(); }
     const exhausted = await capstoneCandidate();
     await prisma.scenarioExposure.createMany({ data: slots.flatMap((slot) => slot.pool.map((p) => ({ candidateId: exhausted, familyId: p.scenario.familyId }))) });
     expect((await getCapstoneReadiness(prisma, exhausted)).kind).toBe("CAPACITY");
@@ -2007,9 +2018,16 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
   it("projects the reviewer queue and history without anchoring on a disagreement before independent scoring", async () => {
     const runtime = testGradingRuntime("disagree");
     const { attempt } = await submittedForGrading(runtime);
+    await prisma.capstoneIntegritySession.create({ data: {
+      ...browserCheckpoint, captureShortcutCount: 0, attemptId: attempt, tabSwitchCount: 3,
+    } });
     await processWrittenGrading(prisma, attempt, runtime);
     const before = await getReviewConsole(prisma);
     const row = before.queue.find((r) => r.attemptId === attempt)!;
+    expect(row.sessionVerification).toBe("REVIEW_FLAGGED");
+    expect((await inspectReviewCase(prisma, row.reviewCaseId)).integrity).toMatchObject({
+      tabSwitchCount: 3, sessionVerification: "REVIEW_FLAGGED",
+    });
     expect(row).toMatchObject({ reason: "ALPHA_SIGN_OFF", independentScoresSaved: false, submittedAt: expect.any(String), candidateName: expect.any(String) });
     for (const secret of ["rawVoteJson", "rationale", "alignment", "answerKeyJson", "modelVersion"]) expect(JSON.stringify(before)).not.toContain(secret);
     expect(before.metrics.syntheticJobs + before.metrics.liveJobs).toBe(await prisma.aiGradingJob.count());
@@ -2023,7 +2041,9 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     await finalizeOwnerReview(prisma, attempt, { scores, rationale: "DEMO - SYNTHETIC: evidence-grounded final review." });
     const after = await getReviewConsole(prisma);
     expect(after.queue.some((r) => r.attemptId === attempt)).toBe(false);
-    expect(after.history.find((r) => r.attemptId === attempt)).toMatchObject({ status: "FINALIZED", finalizedAt: expect.any(String) });
+    expect(after.history.find((r) => r.attemptId === attempt)).toMatchObject({
+      status: "FINALIZED", finalizedAt: expect.any(String), sessionVerification: "REVIEW_FLAGGED",
+    });
   });
 
   it("issues exactly one private UUID credential atomically with finalization and preserves its state on retries", async () => {
@@ -2063,7 +2083,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect((await listAdminCredentials(prisma)).some((c) => c.credentialCode === code)).toBe(true);
     expect(await getPublicCredential(prisma, code)).toBeNull(); expect(await getPublicCredential(prisma, randomUUID())).toBeNull();
     await Promise.all([setCredentialSharing(prisma, code, true), setCredentialSharing(prisma, code, true)]);
-    expect(await getPublicCredential(prisma, code)).toEqual({ isDemo: true, displayName: null, credentialCode: code, status: "ACTIVE", issuedAt: credential.issuedAt.toISOString(),
+    expect(await getPublicCredential(prisma, code)).toEqual({ isDemo: true, proctoringSignalsClear: true, displayName: null, credentialCode: code, status: "ACTIVE", issuedAt: credential.issuedAt.toISOString(),
       track: "GENERALIST", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], blueprintVersion: reviewedBlueprintVersions.A, scoringPolicyVersion: 1 });
     await setCredentialSharing(prisma, code, false); expect(await getPublicCredential(prisma, code)).toBeNull();
     await setCredentialSharing(prisma, code, true);

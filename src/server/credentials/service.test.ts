@@ -8,10 +8,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("../../lib/auth", () => ({ requireCandidate: mocks.candidate, requireAdmin: mocks.admin }));
 beforeEach(() => vi.resetAllMocks());
 describe("credential service privacy and RBAC", () => {
-  it("never selects candidate names, primary keys or review details for public verification", async () => {
+  it.each([[2, true], [3, false]] as const)("exposes only a public signal boolean for %i tab switches", async (tabSwitchCount, clear) => {
     const code = randomUUID();
     const findFirst = vi.fn().mockResolvedValue({ publicSlug: code, publicFields: ["DISPLAY_NAME"], publicDisplayName: "Public Alias", issuedAt: new Date("2026-11-23T12:00:00Z"), track: "GENERALIST", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"],
-      attempt: { capstoneBlueprint: { version: 1 }, scoringPolicy: { version: 2 }, appeals: [], deterministicScore: new Prisma.Decimal(80), writtenScore: new Prisma.Decimal(5), finalScore: new Prisma.Decimal(85) } });
+      attempt: { startedAt: new Date(0), submittedAt: new Date(600_000), researchQueryCount: 4,
+        integritySessions: [{ tabSwitchCount, focusLossCount: 1, awayMs: 100, idleMs: 200, blockedPasteCount: 1, captureShortcutCount: 0 }],
+        capstoneBlueprint: { version: 1 }, scoringPolicy: { version: 2 }, appeals: [], deterministicScore: new Prisma.Decimal(80), writtenScore: new Prisma.Decimal(5), finalScore: new Prisma.Decimal(85) } });
     const receipt = { credentialCode: code, competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], blueprintVersion: 1, scoringPolicyVersion: 2 };
     const findUnique = vi.fn().mockResolvedValue({ action: "CREDENTIAL_ISSUED", metadataJson: receipt });
     const db = { credential: { findFirst }, auditEvent: { findUnique } } as unknown as PrismaClient;
@@ -19,7 +21,11 @@ describe("credential service privacy and RBAC", () => {
     expect(view).toMatchObject({ displayName: "Public Alias", credentialCode: code, status: "ACTIVE", blueprintVersion: 1, scoringPolicyVersion: 2 });
     const select = JSON.stringify(findFirst.mock.calls[0][0].select);
     for (const secret of ["candidate", "name", '"id":true', "rationale", "rawVoteJson"]) expect(select).not.toContain(secret);
-    expect(JSON.stringify(view)).not.toContain("finalScore");
+    expect(view?.proctoringSignalsClear).toBe(clear);
+    for (const field of ["finalScore", "integritySessions", "sessionVerification", "focusLossCount", "tabSwitchCount",
+      "awayMs", "idleMs", "blockedPasteCount", "captureShortcutCount", "researchQueryCount"]) {
+      expect(JSON.stringify(view)).not.toContain(field);
+    }
     expect(findFirst.mock.calls[0][0].where).toMatchObject({ status: "ACTIVE", publicShareEnabled: true,
       attempt: { status: "FINALIZED", mode: "CAPSTONE", track: "GENERALIST" } });
     findUnique.mockResolvedValue(null);

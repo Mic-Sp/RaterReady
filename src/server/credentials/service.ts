@@ -9,6 +9,7 @@ import { capstoneDatabaseNow } from "../capstone/clock";
 import { credentialPrivateSelect as privateSelect, credentialPrivateView as privateView } from "./projection";
 import { appealSelect, appealOrder } from "../appeals/projection";
 import { effectiveResult } from "../domain/effective-result";
+import { attemptIntegrity, integritySelect } from "../capstone/integrity";
 
 const codeSchema = z.uuidv4();
 const publicName = z.string().trim().max(64).regex(/^[\p{L}\p{M} .’'-]*$/u);
@@ -122,7 +123,7 @@ export async function getPublicCredential(db: PrismaClient, credentialCode: stri
       capstoneBlueprintId: { not: null }, scoringPolicyId: { not: null }, reviewCase: { status: "FINALIZED" } } },
     select: {
       attemptId: true, publicDisplayName: true, publicFields: true, isDemo: true, publicSlug: true, issuedAt: true, track: true, competencies: true,
-      attempt: { select: { deterministicScore: true, writtenScore: true, finalScore: true,
+      attempt: { select: { ...integritySelect, deterministicScore: true, writtenScore: true, finalScore: true,
         appeals: { select: { status: appealSelect.status, disposition: appealSelect.disposition, resolvedDeterministicScore: true, resolvedWrittenScore: true, resolvedFinalScore: true }, orderBy: [...appealOrder] },
         capstoneBlueprint: { select: { version: true } }, scoringPolicy: { select: { version: true } } } },
     },
@@ -138,6 +139,7 @@ export async function getPublicCredential(db: PrismaClient, credentialCode: stri
     || !record.competencies.every((code) => evidence.data.competencies.includes(code))) return null;
   const name = publicName.safeParse(record.publicDisplayName);
   return { isDemo: record.isDemo, displayName: record.publicFields.includes("DISPLAY_NAME") && name.success ? name.data || null : null,
+    proctoringSignalsClear: attemptIntegrity(record.attempt).sessionVerification === "VERIFIED",
     credentialCode: record.publicSlug, status: "ACTIVE" as const, issuedAt: record.issuedAt.toISOString(), track: record.track,
     competencies: record.competencies, blueprintVersion: record.attempt.capstoneBlueprint!.version,
     scoringPolicyVersion: record.attempt.scoringPolicy!.version };

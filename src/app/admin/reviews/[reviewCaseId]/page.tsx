@@ -16,6 +16,7 @@ import { reviewReasonLabels, reviewTimestamp } from "../../../../lib/review-pres
 import { EvaluationMaterials } from "../../../components/evaluation-materials";
 import { ResponseComparison } from "../../../components/response-comparison";
 import { ReviewForm } from "../review-form";
+import { StatusBadge } from "../../../components/status-badge";
 
 function duration(ms: number) {
   const seconds = Math.floor(ms / 1000);
@@ -44,8 +45,13 @@ export default async function ReviewCasePage({ params }: { params: Promise<{ rev
     <p className="page-intro">Attempt reference: <SyntheticText>{view.attemptId}</SyntheticText></p>
     <section aria-labelledby="integrity-heading">
       <h2 id="integrity-heading">Session Integrity</h2>
-      <p>Focus, clipboard and shortcut counts combine observations across exam tabs. Research queries count searches accepted by the server. Only the assessment rubric determines the score.</p>
+      {view.integrity.sessionVerification === "VERIFIED"
+        ? <StatusBadge tone="success">Proctoring Signals Clear</StatusBadge>
+        : <StatusBadge tone="warning">Review Flagged</StatusBadge>}
+      <p className="field-hint">Browser-reported signals across exam tabs are advisory. Research queries count searches accepted by the server. Only the assessment rubric determines the score.</p>
       <dl className="timing-grid">
+        <div><dt>Tab switches</dt><dd>{view.integrity.recorded ? view.integrity.tabSwitchCount : "Unavailable"}</dd></div>
+        <div><dt>Foreground idle time</dt><dd>{view.integrity.recorded ? duration(view.integrity.idleMs) : "Unavailable"}</dd></div>
         <div><dt>Focus losses</dt><dd>{view.integrity.recorded ? view.integrity.focusLossCount : "Unavailable"}</dd></div>
         <div><dt>Total away time</dt><dd>{view.integrity.recorded ? duration(view.integrity.awayMs) : "Unavailable"}</dd></div>
         <div><dt>Blocked paste attempts</dt><dd>{view.integrity.recorded ? view.integrity.blockedPasteCount : "Unavailable"}</dd></div>

@@ -3,6 +3,19 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { integrityThresholds, summarizeIntegrity, type IntegrityReportInput } from "../domain/capstone-integrity";
 import { capstoneDatabaseNow, lockCapstoneCandidate } from "./clock";
 
+export const integritySelect = {
+  startedAt: true, submittedAt: true,
+  integritySessions: { select: {
+    focusLossCount: true, awayMs: true, blockedPasteCount: true, captureShortcutCount: true, tabSwitchCount: true, idleMs: true,
+  } },
+} as const satisfies Prisma.AssessmentAttemptSelect;
+
+/** Bound browser observations by the submitted exam's server timestamps before projecting advisory status. */
+export function attemptIntegrity(attempt: Prisma.AssessmentAttemptGetPayload<{ select: typeof integritySelect }>) {
+  const elapsedMs = attempt.submittedAt ? Math.max(0, attempt.submittedAt.getTime() - attempt.startedAt.getTime()) : 0;
+  return summarizeIntegrity(attempt.integritySessions, elapsedMs);
+}
+
 /** Serialize checkpoints with submission/expiry. Reordered and retried reports cannot lower or duplicate a count. */
 export async function recordCapstoneIntegrity(db: PrismaClient, candidateId: string, attemptId: string, report: IntegrityReportInput) {
   if (!attemptId || attemptId.length > 100) return false;

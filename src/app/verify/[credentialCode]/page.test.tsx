@@ -10,6 +10,14 @@ vi.mock("../../../lib/prisma", () => ({ prisma: "TEST_DB" }));
 vi.mock("../../../server/credentials/service", () => ({ getPublicCredential: mocks.publicCredential }));
 beforeEach(() => vi.resetAllMocks());
 describe("public certificate presentation", () => {
+  it.each([true, false])("shows the proctoring badge and disclosure only for clear signals (%s)", async (clear) => {
+    mocks.publicCredential.mockResolvedValue({ credentialCode: "public-code", issuedAt: "2026-11-24T12:00:00Z",
+      competencies: ["G1"], proctoringSignalsClear: clear });
+    const html = renderToStaticMarkup(await VerificationPage({ params: Promise.resolve({ credentialCode: "public-code" }) }));
+    expect(html.includes("Proctoring Signals Clear")).toBe(clear);
+    expect(html.includes("Browser-reported signals only; does not guarantee absence of external aids.")).toBe(clear);
+    expect(html).not.toMatch(/Review Flagged|focusLossCount|tabSwitchCount|awayMs|idleMs|blockedPasteCount|captureShortcutCount|researchQueryCount/);
+  });
   it("renders only the public projection in metadata rows beside unmistakable pilot and independence disclosures", async () => {
     mocks.publicCredential.mockResolvedValue({ isDemo: true, displayName: "Public Alias", credentialCode: "public-code", issuedAt: "2026-11-24T12:00:00.000Z", competencies: ["G1", "G2", "G3", "G4", "G5", "G6"], blueprintVersion: 1, scoringPolicyVersion: 2 });
     const html = renderToStaticMarkup(await VerificationPage({ params: Promise.resolve({ credentialCode: "public-code" }) }));

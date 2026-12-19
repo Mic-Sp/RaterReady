@@ -1,4 +1,5 @@
 import "server-only";
+import crypto from "node:crypto";
 import { enqueueWrittenGrading } from "../ai/written-grading";
 import { Prisma, type PrismaClient, type Competency, type ExamForm } from "@prisma/client";
 import { z } from "zod";
@@ -188,7 +189,10 @@ export async function startCapstoneAttempt(db: PrismaClient, candidateId: string
     if (view.kind !== "READY") return { view, error: view.kind };
     const startedAt = await databaseNow(tx);
     const expiresAt = calculateCapstoneDeadline(startedAt, blueprint.baseDurationSeconds, state.profile.timeMultiplier);
-    const assigned = state.available.map((slot) => ({ position: slot.position, scenario: slot.scenarios[0] }));
+    // READY guarantees nonempty pools after family exclusion. Only a new attempt draws.
+    const assigned = state.available.map(({ position, scenarios }) => ({
+      position, scenario: scenarios[crypto.randomInt(scenarios.length)],
+    }));
     if (new Set(assigned.map((item) => item.scenario.familyId)).size !== 6) return { view, error: "UNAVAILABLE" as const };
     const attempt = await tx.assessmentAttempt.create({ data: { candidateId, mode: "CAPSTONE", track: "GENERALIST", level: state.profile.selectedLevel,
       status: "IN_PROGRESS", capstoneBlueprintId: blueprint.id, scoringPolicyId: blueprint.scoringPolicyId, startedAt, expiresAt,

@@ -12,6 +12,7 @@ import { getPublicCredential } from "../../../server/credentials/service";
 import { RaterReadyMark } from "@/components/raterreadymark";
 import { credentialDisclosure } from "../../../lib/credential-content";
 import { VerificationCode } from "./verification-code";
+import { StatusBadge } from "../../components/status-badge";
 
 const publicOrigin = authAppOrigin();
 export const metadata: Metadata = { metadataBase: publicOrigin ? new URL(publicOrigin) : undefined, title: "Credential Verification | RaterReady", robots: { index: false, follow: false } };
@@ -61,6 +62,10 @@ export default async function CredentialVerificationPage({ params }: { params: P
       <section className="certificate-panel" aria-labelledby="provenance-heading">
         <h2 id="provenance-heading">Verification &amp; Provenance</h2>
         <p>Owner-reviewed and finalized passing result on RaterReady’s Generalist Qualification Exam.</p>
+        {credential.proctoringSignalsClear && <>
+          <StatusBadge tone="success">Proctoring Signals Clear</StatusBadge>
+          <p className="field-hint">Browser-reported signals only; does not guarantee absence of external aids.</p>
+        </>}
         <dl className="certificate-metadata">
           <div><dt>Track</dt><dd>RaterReady Generalist</dd></div>
           <div><dt>Blueprint version</dt><dd>{credential.blueprintVersion}</dd></div>

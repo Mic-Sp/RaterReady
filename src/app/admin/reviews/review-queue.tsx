@@ -16,7 +16,11 @@ export function ReviewQueue({ rows, pending, total }: {
     {pending && <p>Save your independent rubric scores to see more about why a submission needs review.</p>}
     {rows.length === 0 ? <p>{pending ? "No submitted Generalist Qualification Exam attempts are awaiting owner review." : "No reviews have been finalized yet."}</p> :
       <ul className="practice-catalog">{rows.map((row) => <li key={row.reviewCaseId}>
-        <h3><SyntheticText>{row.candidateName}</SyntheticText> · {examFormLabels[row.form]} · <DemoBadge /></h3><p>Attempt reference: <SyntheticText>{row.attemptId}</SyntheticText></p>
+        <h3><SyntheticText>{row.candidateName}</SyntheticText> · {examFormLabels[row.form]} · <DemoBadge /></h3>
+        <p>Proctoring signals: {row.sessionVerification === "VERIFIED"
+          ? <StatusBadge tone="success">Clear</StatusBadge>
+          : <StatusBadge tone="warning">Flagged</StatusBadge>}</p>
+        <p>Attempt reference: <SyntheticText>{row.attemptId}</SyntheticText></p>
         <p>Submitted: <time dateTime={row.submittedAt}><SyntheticText>{reviewTimestamp(row.submittedAt)}</SyntheticText></time></p>
         <p>Review reason: <SyntheticText>{reviewReasonLabels[row.reason]}</SyntheticText></p><p>Status: <StatusBadge tone={row.status === "FINALIZED" || row.independentScoresSaved ? "success" : "pending"}>{row.status === "FINALIZED" ? "Finalized" : row.independentScoresSaved ? "Independent scores saved" : "Independent evaluation needed"}</StatusBadge></p>
         {row.finalizedAt && <p>Finalized: <time dateTime={row.finalizedAt}><SyntheticText>{reviewTimestamp(row.finalizedAt)}</SyntheticText></time></p>}
