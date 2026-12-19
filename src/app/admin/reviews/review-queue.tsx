@@ -20,11 +20,11 @@ export function ReviewQueue({ rows, pending, total }: {
         <p>Proctoring signals: {row.sessionVerification === "VERIFIED"
           ? <StatusBadge tone="success">Clear</StatusBadge>
           : <StatusBadge tone="warning">Flagged</StatusBadge>}</p>
-        <p>Attempt reference: <SyntheticText>{row.attemptId}</SyntheticText></p>
+        <p className="field-hint">Attempt reference: <SyntheticText>{row.attemptId}</SyntheticText></p>
         <p>Submitted: <time dateTime={row.submittedAt}><SyntheticText>{reviewTimestamp(row.submittedAt)}</SyntheticText></time></p>
         <p>Review reason: <SyntheticText>{reviewReasonLabels[row.reason]}</SyntheticText></p><p>Status: <StatusBadge tone={row.status === "FINALIZED" || row.independentScoresSaved ? "success" : "pending"}>{row.status === "FINALIZED" ? "Finalized" : row.independentScoresSaved ? "Independent scores saved" : "Independent evaluation needed"}</StatusBadge></p>
         {row.finalizedAt && <p>Finalized: <time dateTime={row.finalizedAt}><SyntheticText>{reviewTimestamp(row.finalizedAt)}</SyntheticText></time></p>}
-        <Link href={`/admin/reviews/${row.reviewCaseId}`} className="inline-link">{pending ? "Adjudicate" : "View finalized review"} <SyntheticText>{row.attemptId}</SyntheticText></Link>
+        <Link href={`/admin/reviews/${row.reviewCaseId}`} className="inline-link">{pending ? "Review Submission" : "View Review"}</Link>
       </li>)}</ul>}
   </section>;
 }

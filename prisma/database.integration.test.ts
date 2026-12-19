@@ -1413,8 +1413,8 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
 
   const browserCheckpoint = { documentId: randomUUID(), focusLossCount: 1, awayMs: 0, blockedPasteCount: 1, captureShortcutCount: 1 };
 
-  it("stores legacy checkpoint defaults and keeps bounded high-water marks for tab switches and idle time", async () => {
-    const id = await capstoneCandidate();
+  it.each([true, false])("stores legacy defaults and bounded checkpoint high-water marks (synthetic account %s)", async (syntheticAccount) => {
+    const id = await capstoneCandidate(true, 1, syntheticAccount);
     const attempt = (await startCapstoneAttempt(prisma, id, startInput())).attempt!;
     const report = { ...browserCheckpoint, documentId: randomUUID(), captureShortcutCount: 0 };
     const where = { attemptId_documentId: { attemptId: attempt.id, documentId: report.documentId } };

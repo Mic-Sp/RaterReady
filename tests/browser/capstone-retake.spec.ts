@@ -112,7 +112,9 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await reviewer.getByRole("button", { name: "Sign In", exact: true }).press("Enter");
     await expect(reviewer).toHaveURL("/admin");
     await reviewer.goto("/admin/reviews");
-    const review = reviewer.getByRole("link", { name: `Adjudicate ${retake.id}`, exact: true });
+    const reviewCase = await db.reviewCase.findUniqueOrThrow({ where: { attemptId: retake.id } });
+    const review = reviewer.locator(`a[href="/admin/reviews/${reviewCase.id}"]`);
+    await expect(review).toHaveText("Review Submission");
     await expectSyntheticLayoutInThemes(reviewer, review);
     await review.press("Enter");
     await expect(reviewer.getByText(/Owner adjudication · Form B \(Retake\)/)).toBeVisible();

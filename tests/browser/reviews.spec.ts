@@ -69,9 +69,12 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       await expect(page.getByText(/Estimated synthetic fixture spend is \$0\.00/)).toBeHidden();
       await accessible(page);
       await page.goto("/admin/reviews");
-      const pendingCase = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true }) });
+      const caseLink = page.locator(`a[href="${path}"]`);
+      const pendingCase = page.getByRole("listitem").filter({ has: caseLink });
       await expect(pendingCase.getByRole("heading")).toContainText("Form A");
-      await page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true }).click();
+      await expect(pendingCase).toContainText(fixture.attempt.id);
+      await expect(caseLink).toHaveText("Review Submission");
+      await caseLink.click();
       await expect(page.getByRole("heading", { name: "Stage 1: Independent Rubric Evaluation", exact: true })
         .locator("svg.icon-badge[aria-hidden=true]")).toBeVisible();
       await expect(page.locator(".independent-rubric-card")).toHaveCount(3);
@@ -139,8 +142,7 @@ for (const [subtotal, total, passed] of [[95, 100, true], [79, 84, false]] as co
       expect(finalized.status).toBe("FINALIZED"); expect(finalized.finalScore?.toNumber()).toBe(total); expect(finalized.passed).toBe(passed);
       expect(await db.credential.count({ where: { attemptId: fixture.attempt.id } })).toBe(passed ? 1 : 0);
       await accessible(page); await page.getByRole("link", { name: "Return to reviewer console", exact: true }).click();
-      await expect(page.getByRole("link", { name: `View finalized review ${fixture.attempt.id}`, exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: `Adjudicate ${fixture.attempt.id}`, exact: true })).toHaveCount(0);
+      await expect(caseLink).toHaveText("View Review");
       await candidate.goto(`/capstone/${fixture.attempt.id}`);
       await expect(candidate.getByRole("heading", { name: "Your Finalized Generalist Qualification Exam Result", exact: true })).toBeVisible();
       await expectNoFixtureSlugs(candidate);

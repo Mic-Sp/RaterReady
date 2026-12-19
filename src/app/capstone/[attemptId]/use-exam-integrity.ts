@@ -1,10 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { IntegrityCounters } from "../../../server/domain/capstone-integrity";
+import { integrityReport, type IntegrityReportInput } from "../../../server/domain/capstone-integrity";
 
 const idleDelayMs = 60_000;
 const activityEvents = ["pointerdown", "keydown", "scroll", "input"] as const;
+
+/** Resume the current tab's high-water marks on reload. A newly opened page starts its own checkpoint. */
+function restoreCheckpoint(key: string) {
+  const [navigation] = performance.getEntriesByType?.("navigation") ?? [];
+  if ((navigation as PerformanceNavigationTiming | undefined)?.type !== "reload") return;
+  try {
+    const stored = sessionStorage.getItem(key);
+    if (stored !== null) {
+      const parsed = integrityReport.safeParse(JSON.parse(stored));
+      if (parsed.success) return parsed.data;
+    }
+  } catch { /* Browser storage is optional for advisory telemetry. */ }
+}
 
 /** Match delivered capture/print shortcuts, including shifted digit keys on non-US layouts. */
 export function isCaptureShortcut(event: KeyboardEvent) {
@@ -16,15 +29,20 @@ export function isCaptureShortcut(event: KeyboardEvent) {
 /** Protect active materials without moving focus or reading clipboard contents. Counters are advisory only. */
 export function useExamIntegrity(attemptId: string, active: boolean) {
   const exam = useRef<HTMLElement>(null);
-  const latest = useRef<() => (IntegrityCounters & { documentId: string }) | undefined>(() => undefined);
+  const latest = useRef<() => IntegrityReportInput | undefined>(() => undefined);
   const [notice, setNotice] = useState("");
   useEffect(() => {
+    const storageKey = `raterready:exam-integrity:${attemptId}`;
+    if (!active) {
+      try { sessionStorage.removeItem(storageKey); } catch { /* Storage can be disabled. */ }
+      return;
+    }
     const root = exam.current;
-    if (!active || !root) return;
-    const documentId = crypto.randomUUID();
-    const counters = {
+    if (!root) return;
+    const { documentId = crypto.randomUUID(), ...counters } = restoreCheckpoint(storageKey) ?? {
       blockedPasteCount: 0, captureShortcutCount: 0, awayMs: 0, focusLossCount: 0, tabSwitchCount: 0, idleMs: 0,
-    } satisfies IntegrityCounters;
+      documentId: undefined,
+    };
     let awaySince: number | null = null;
     let wasHidden = document.visibilityState === "hidden";
     let idleStartsAt = performance.now() + idleDelayMs;
@@ -34,6 +52,7 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
     let noticeTimer = 0;
     let internalDrag: EventTarget | null = null;
     let lastAcknowledged = "";
+    let lastStored = "";
     const url = `/api/capstone/${encodeURIComponent(attemptId)}/integrity`;
     function activity() {
       if (awaySince !== null) return;
@@ -49,9 +68,22 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
       const idleMs = Math.round(counters.idleMs + (awaySince === null ? Math.max(0, now - idleStartsAt) : 0));
       return { ...counters, documentId, awayMs, idleMs };
     }
-    latest.current = checkpoint;
+    function remember(body: string) {
+      if (body === lastStored) return;
+      try {
+        // Retain counters before sending. A reload can interrupt a keepalive request before acknowledgment.
+        sessionStorage.setItem(storageKey, body);
+        lastStored = body;
+      } catch { /* Keep reporting from memory when storage is unavailable. */ }
+    }
+    latest.current = () => {
+      const snapshot = checkpoint();
+      remember(JSON.stringify(snapshot));
+      return snapshot;
+    };
     async function report() {
       const body = JSON.stringify(checkpoint());
+      remember(body);
       if (body === lastAcknowledged) return;
       try {
         const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },

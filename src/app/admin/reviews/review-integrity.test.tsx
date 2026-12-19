@@ -28,4 +28,8 @@ it.each([
   expect(detail).toContain("Foreground idle time</dt><dd>1m 5s</dd>");
   const queue = renderToStaticMarkup(<ReviewQueue rows={[row]} pending total={1} />);
   expect(queue).toContain(`status-${tone}">${pill}</span>`);
+  expect(queue).toContain('<p class="field-hint">Attempt reference: ');
+  expect(queue).toContain('href="/admin/reviews/review">Review Submission</a>');
+  const history = renderToStaticMarkup(<ReviewQueue rows={[{ ...row, status: "FINALIZED" }]} pending={false} total={1} />);
+  expect(history).toContain('href="/admin/reviews/review">View Review</a>');
 });

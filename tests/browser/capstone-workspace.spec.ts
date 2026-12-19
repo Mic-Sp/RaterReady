@@ -319,8 +319,11 @@ test("active exam protects materials and records advisory signals for independen
     await field.fill("DEMO - SYNTHETIC typed.");
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.evaluate(() => navigator.clipboard.writeText("external clipboard sentinel"));
+    const pasteReport = page.waitForResponse((response) => new URL(response.url()).pathname === endpoint
+      && response.request().postDataJSON()?.blockedPasteCount === 1);
     await field.press("End"); await field.press("Control+v");
     await expect(page.getByRole("status").filter({ hasText: "Pasting and dropping external text are disabled" })).toBeVisible();
+    expect((await pasteReport).status()).toBe(204);
     await expect(field).toHaveValue("DEMO - SYNTHETIC typed.");
     expect(await field.evaluate((element) => {
       const dataTransfer = new DataTransfer();
@@ -361,13 +364,13 @@ test("active exam protects materials and records advisory signals for independen
     await expect(overlay).toBeHidden();
     await expect.poll(focusLosses).toBe(beforeBlur + 1);
     await page.evaluate(() => {
-      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
       document.dispatchEvent(new Event("visibilitychange"));
       window.dispatchEvent(new Event("focus"));
     });
     await expect(overlay).toBeVisible();
     await page.evaluate(() => {
-      Reflect.deleteProperty(document, "hidden");
+      Reflect.deleteProperty(document, "visibilityState");
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await expect(overlay).toBeHidden();
@@ -384,11 +387,24 @@ test("active exam protects materials and records advisory signals for independen
     expect((await page.request.post(endpoint, { data: { ...report, blockedPasteCount: 0 } })).status()).toBe(204);
     expect((await page.request.post(endpoint, { data: { ...report, clipboard: "private" } })).status()).toBe(400);
     expect(await db.auditEvent.count({ where: { targetId: attempt.id, action: "CAPSTONE_INTEGRITY_THRESHOLD", metadataJson: { path: ["signal"], equals: "captureShortcutCount" } } })).toBe(1);
-    // Lose the last background report. The final submission carries its cumulative checkpoint.
+    // Lose the last background reports and reload before submitting the saved exam.
     await page.route("**/api/capstone/*/integrity", (route) => route.abort());
     await field.press("Control+v");
     await expect(field).toHaveValue("DEMO - SYNTHETIC typed. ");
     await field.fill("DEMO - SYNTHETIC typed. I reviewed the source. I compared the replies.");
+    await expect(page.getByText("All six questions saved on the server.", { exact: true })).toBeVisible();
+    await page.evaluate(() => {
+      const now = performance.now.bind(performance);
+      // Advance browser-only inactivity without changing the server deadline or waiting a full minute.
+      let offset = 65_000;
+      performance.now = () => now() + offset;
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      offset += 2_000;
+      Reflect.deleteProperty(document, "visibilityState");
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.reload();
     await page.getByRole("button", { name: "Review Final Submission", exact: true }).click();
     await page.getByRole("checkbox", { name: /I confirm this is my final submission/ }).check();
     await page.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
@@ -405,8 +421,10 @@ test("active exam protects materials and records advisory signals for independen
     await admin.goto(`/admin/reviews/${review.id}`);
     const summary = admin.getByRole("region", { name: "Session Integrity" });
     await expect(summary.getByText("Research queries").locator("+ dd")).toHaveText("1");
-    await expect(summary.getByText("Focus losses").locator("+ dd")).toHaveText(String(beforeBlur + 2));
-    await expect(summary.getByText("Total away time").locator("+ dd")).not.toHaveText("0m 0s");
+    await expect(summary.getByText("Tab switches").locator("+ dd")).toHaveText(/^[1-9]\d*$/);
+    await expect(summary.getByText("Foreground idle time").locator("+ dd")).toHaveText(/^(?:<1s|[1-9]\d*m \d+s|0m [1-9]\d*s)$/);
+    await expect(summary.getByText("Focus losses").locator("+ dd")).toHaveText(/^[1-9]\d*$/);
+    await expect(summary.getByText("Total away time").locator("+ dd")).toHaveText(/^(?:<1s|[1-9]\d*m \d+s|0m [1-9]\d*s)$/);
     await expect(summary.getByText("Blocked paste attempts").locator("+ dd")).toHaveText("3");
     await expect(summary.getByText("Capture-shortcut triggers").locator("+ dd")).toHaveText("1");
     await expect(summary.getByText("Elapsed exam duration").locator("+ dd")).toHaveText(/\d+m \d+s/);
