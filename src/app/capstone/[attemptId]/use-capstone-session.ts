@@ -12,7 +12,7 @@ const examDraft = z.object({ responses: z.array(capstoneDraftResponseSchema).len
   useServerOnReload: z.literal(true).optional(), index: z.number().int().min(0).max(5), revision: z.number().int().nonnegative() });
 
 export const capstoneSaveMessages: Record<CapstoneMutationCode, string> = {
-  SAVED: "All six slots saved on the server.", SUBMITTED: "Final submission confirmed. Responses are locked.",
+  SAVED: "All six questions saved on the server.", SUBMITTED: "Final submission confirmed. Responses are locked.",
   CONFLICT: "The server draft changed in another request. Autosave is paused. Reload the server draft before continuing; reloading replaces unsaved local edits.",
   EXPIRED: "The server deadline has passed. The attempt is locked; earlier server-saved responses are preserved.",
   LOCKED: "Responses are locked and cannot be edited.", INCOMPLETE: "Complete the remaining required fields before final submission.",

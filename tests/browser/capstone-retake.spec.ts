@@ -72,9 +72,9 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     expect(retake.expiresAt!.getTime() - retake.startedAt.getTime()).toBe(3600000);
     await expectSyntheticLayoutInThemes(page, page.locator('[data-workspace-section="task"] .workspace-card-content'));
     // The browser-only edit must also survive reauthentication on a timed retake.
-    await page.getByRole("button", { name: /^Slot 3: Skill/ }).click();
+    await page.getByRole("button", { name: /^Question 3 ·/ }).click();
     await page.context().clearCookies({ name: "authjs.session-token" });
-    const reasoning = page.getByRole("textbox", { name: "Written Justification for Slot 3" });
+    const reasoning = page.getByRole("textbox", { name: "Written Justification for Question 3" });
     const localAnswer = "DEMO - SYNTHETIC: unfinished reasoning from the retake.";
     await reasoning.fill(localAnswer);
     await page.getByRole("link", { name: /Sign back in with the same account/ }).click();
@@ -84,7 +84,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
     await expect(page).toHaveURL(`/capstone/${retake.id}`);
     await expect(reasoning).toHaveValue(localAnswer);
     for (const row of retake.responses) {
-      await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: Skill`) }).press("Enter");
+      await page.getByRole("button", { name: new RegExp(`^Question ${row.position} ·`) }).press("Enter");
       const key = row.scenario.answerKeyJson as { judgment: string; rubricSelections: Record<string, string> };
       await page.locator(`input[name="slot-${row.position}-judgment"][value="${key.judgment}"]`).check();
       for (const [criterion, rating] of Object.entries(key.rubricSelections)) {
@@ -92,7 +92,7 @@ test("post-review practice unlocks Form B and the owner sees its independent rev
       }
       await page.getByRole("checkbox", { name: "Use source: Reference Record 1", exact: true }).check();
       if ([1, 3, 6].includes(row.position)) {
-        await page.getByRole("textbox", { name: `Written Justification for Slot ${row.position}` }).fill(
+        await page.getByRole("textbox", { name: `Written Justification for Question ${row.position}` }).fill(
           "DEMO - SYNTHETIC: I compared both responses. I checked the supplied evidence. I applied the rubric.");
       }
     }

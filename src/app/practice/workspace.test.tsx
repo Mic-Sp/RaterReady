@@ -300,6 +300,26 @@ describe("Cleveland Showcase presentation controls", () => {
 });
 
 describe("written justification sentence guidance", () => {
+  it("shows a capitalization tip below the short counter when lowercase sentences run together", () => {
+    const { container } = render(<PracticeWorkspace userId="learner" {...workspace()} />);
+    const editor = screen.getByLabelText("Written Justification");
+    const counter = container.querySelector(".sentence-count")!;
+    const tipText = "Tip: Start each sentence with a capital letter so the counter detects it.";
+
+    fireEvent.change(editor, { target: { value: "A single sentence." } });
+    expect(screen.queryByText(tipText)).toBeNull();
+
+    fireEvent.change(editor, { target: { value: "the source supports A. both replies cite it." } });
+    expect(counter.textContent).toBe("Sentences: 1 / 2–4 · Too short");
+    const tip = screen.getByText(tipText);
+    expect(counter.nextElementSibling).toBe(tip);
+    expect(editor.getAttribute("aria-describedby")?.split(" ")).toContain(tip.id);
+
+    fireEvent.change(editor, { target: { value: "The source supports A. Both replies cite it." } });
+    expect(counter.textContent).toBe("Sentences: 2 / 2–4 · Within range");
+    expect(screen.queryByText(tipText)).toBeNull();
+  });
+
   it("associates the instruction with the input and tracks both boundaries as the learner edits", () => {
     const data = workspace();
     const { container } = render(<PracticeWorkspace userId="learner" {...data} />);

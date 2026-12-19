@@ -20,7 +20,7 @@ describe("sticky workspace landmark", () => {
     expect(container.querySelector("[aria-live]")).toBeNull();
   });
   it("closes references when keyboard focus leaves and removes its measured offset when unmounted", () => {
-    const { unmount } = render(<><WorkspaceBar title="Exam" metadata="Slot 2 · Skill 2" status="Saved" reference={<button>Reference action</button>} /><button>Next control</button></>);
+    const { unmount } = render(<><WorkspaceBar title="Exam" metadata="Question 2 of 6" status="Saved" reference={<button>Reference action</button>} /><button>Next control</button></>);
     const summary = screen.getByText("Quick Reference");
     fireEvent.click(summary);
     fireEvent.blur(summary, { relatedTarget: screen.getByRole("button", { name: "Next control" }) });

@@ -9,7 +9,7 @@ const reasons: Record<EvaluationInputIssue, string> = {
   "comparison-required": "Comparison required. Select an overall judgment for the two responses.",
   "rubric-required": "Rubric ratings required. Choose a rating for each highlighted criterion.",
   "justification-required": "Written justification required. Add an explanation before submitting this evaluation.",
-  "exam-incomplete": "Required responses are missing. Complete the slots marked Incomplete before submitting your exam.",
+  "exam-incomplete": "Required responses are missing. Complete the questions marked Incomplete before submitting your exam.",
 };
 
 type EvaluationCheck = { issue: EvaluationInputIssue; score?: never; maximum?: never } | { issue?: never; score?: number; maximum?: number };

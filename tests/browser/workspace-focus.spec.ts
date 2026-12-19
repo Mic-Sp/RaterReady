@@ -70,7 +70,7 @@ for (const workspace of ["Practice", "Technical Preview", "Exam"] as const) {
       const form = page.locator(".practice-evaluation-form");
       const judgment = form.getByRole("radio", { name: "Response A is better", exact: true });
       const source = form.getByRole("checkbox").first();
-      const save = form.getByRole("button", { name: exam ? "Save Slot Draft" : "Save Draft", exact: true });
+      const save = form.getByRole("button", { name: "Save Draft", exact: true });
       const status = page.locator(exam ? '.capstone-exam [role="status"][aria-label="Qualification Exam save status"]' : ".practice-status");
       const original = await form.elementHandle();
       await page.setViewportSize({ width: 320, height: 900 });
@@ -101,7 +101,7 @@ for (const workspace of ["Practice", "Technical Preview", "Exam"] as const) {
       await explanation.fill(draft);
       if (exam) {
         const beforeAutosave = await settledScroll(page);
-        await expect(status).toContainText("All six slots saved on the server.");
+        await expect(status).toContainText("All six questions saved on the server.");
         await expect(explanation).toBeFocused();
         expect(await settledScroll(page)).toBeGreaterThanOrEqual(beforeAutosave - 1);
         await explanation.fill(`${draft} I saved this edit manually.`);
@@ -110,7 +110,7 @@ for (const workspace of ["Practice", "Technical Preview", "Exam"] as const) {
       await save.focus();
       const beforeSave = await settledScroll(page);
       await page.keyboard.press("Enter");
-      await expect(status).toContainText(exam ? "All six slots saved on the server." : "Draft saved on the server.");
+      await expect(status).toContainText(exam ? "All six questions saved on the server." : "Draft saved on the server.");
       if (exam) await expect(status).toHaveAttribute("data-save-state", "saved");
       await expect(status).toHaveAttribute("aria-live", "polite");
       await expect(save).toBeFocused();

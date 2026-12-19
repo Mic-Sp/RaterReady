@@ -22,7 +22,11 @@ export function JustificationTextarea({ target, ...props }: JustificationProps) 
   const feedback = { empty: "", ok: "Within range", "too-short": "Too short", "too-long": "Too long" }[state];
   const noticeId = `${props.id}-target`;
   const counterId = `${props.id}-count`;
-  const description = [props["aria-describedby"], noticeId, counterId].filter(Boolean).join(" ");
+  const tipId = `${props.id}-capitalization-tip`;
+  // Compare punctuation groups with the authoritative count for display guidance only.
+  const endings = state === "too-short" ? props.value.match(/[\p{L}\p{N}][.!?]+(?=["'”’)]*(?:\s|$))/gu)?.length ?? 0 : 0;
+  const showTip = endings > 1 && endings > count;
+  const description = [props["aria-describedby"], noticeId, counterId, showTip ? tipId : undefined].filter(Boolean).join(" ");
   const instruction = lengthInstruction?.trim();
 
   return <>
@@ -34,5 +38,6 @@ export function JustificationTextarea({ target, ...props }: JustificationProps) 
     <p id={counterId} className="sentence-count" data-state={state} aria-live="polite" aria-atomic="true">
       Sentences: {count} / {range}{feedback && <span> · {feedback}</span>}
     </p>
+    {showTip && <p id={tipId} className="field-hint">Tip: Start each sentence with a capital letter so the counter detects it.</p>}
   </>;
 }

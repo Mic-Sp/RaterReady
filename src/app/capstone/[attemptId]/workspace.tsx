@@ -2,7 +2,7 @@
 
 import { headingTitle } from "../../../lib/heading-title";
 import { AssessmentDraftStatus } from "../../components/assessment-draft";
-import { skillLabel, writtenSkillPrompt } from "../../../lib/skill-labels";
+import { writtenSkillPrompt } from "../../../lib/skill-labels";
 import { CompetencyTag } from "../../components/icon-badge";
 
 import { ResearchDrawer } from "../../components/research-drawer";
@@ -73,7 +73,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
 
   function showIncompleteSubmission(positions: number[]) {
     session.setInputIssue("exam-incomplete");
-    session.setMessage(`Complete required fields in slots ${positions.join(", ")} before final submission. Partial drafts remain saved.`);
+    session.setMessage(`Complete required fields in questions ${positions.join(", ")} before final submission. Partial drafts remain saved.`);
     setSlotNavigation({ index: positions[0] - 1, reveal: false });
     focusEvaluationFeedback(validationSummary.current);
   }
@@ -156,7 +156,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
       <p className="page-intro">Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
       <p>Fixed server deadline: <time dateTime={session.current.expiresAt}><SyntheticText>{timestamp(session.current.expiresAt)}</SyntheticText></time>. The countdown is an estimate; the server enforces expiry on every request.</p>
     </header>
-    <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><CompetencyTag codes={slot ? [slot.competency] : []}>Slot {active + 1} of 6{slot && ` · ${skillLabel(slot.competency)}`}</CompetencyTag><StatusBadge>Coaching disabled</StatusBadge></>}
+    <WorkspaceBar title="Your Generalist Qualification Exam" metadata={<><CompetencyTag codes={slot ? [slot.competency] : []}>Question {active + 1} of 6</CompetencyTag><StatusBadge>Coaching disabled</StatusBadge></>}
       status={<><span role="timer" aria-live="off" className="workspace-timer" aria-label="Estimated time remaining, synchronized with server"><SyntheticText>{duration(remaining)}</SyntheticText></span><CapstoneSaveStatus session={session} compact /></>}
       reference={<div className="exam-material"><p>Coaching stays disabled in this exam.</p>
         <WorkspaceRubric rubric={slot.rubric} instructions="Apply the priorities stated in the task. Rate each criterion independently."
@@ -169,11 +169,11 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
     <CapstoneSaveStatus session={session} ref={validationSummary} />
     {session.restoredConflict && <p>The server also has newer answers. Review the restored answers before choosing which copy to use. <button type="button" className="secondary-button" onClick={session.useRestoredAnswers}>Save These Restored Answers</button></p>}
     {session.blocked === "CONFLICT" || session.blocked === "INVALID" ? <button className="secondary-button" type="button" onClick={session.reloadServerDraft}>Reload the Server Draft (replaces unsaved local edits)</button> : session.blocked && <button className="secondary-button" type="button" onClick={() => { void session.retrySave(); }}>Retry Saving</button>}
-    <p>Slot {active + 1} of 6 · {completed} complete</p><nav aria-label="Qualification Exam scenario slots"><ol className="exam-slot-nav">{initial.slots.map((item, index) => <li key={item.position}>
-      <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setSlotNavigation({ index, reveal: true })}>Slot {item.position}: {skillLabel(item.competency)} · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
-    </li>)}</ol></nav><progress max={6} value={completed} aria-label="Generalist Qualification Exam slots with all required fields completed" />
+    <p>Question {active + 1} of 6 · {completed} complete</p><nav aria-label="Qualification Exam questions"><ol className="exam-slot-nav">{initial.slots.map((item, index) => <li key={item.position}>
+      <button type="button" disabled={confirming || preparing || submitting} aria-current={active === index ? "step" : undefined} onClick={() => setSlotNavigation({ index, reveal: true })}>Question {item.position} · <SyntheticText>{complete[index] ? "Complete" : "Incomplete"}</SyntheticText></button>
+    </li>)}</ol></nav><progress max={6} value={completed} aria-label="Generalist Qualification Exam questions with all required fields completed" />
     {slot && draft && <section aria-labelledby={`slot-${slot.position}-heading`} className="exam-slot">
-      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Slot {slot.position} · {skillLabel(slot.competency)}</h2><h3><SyntheticText rebrand disclosedAbove>{headingTitle(slot.title)}</SyntheticText></h3>
+      <div className="exam-material"><h2 id={`slot-${slot.position}-heading`} ref={heading} tabIndex={-1}>Question {slot.position}</h2><h3><SyntheticText rebrand disclosedAbove>{headingTitle(slot.title)}</SyntheticText></h3>
       {/* Source-first reading order is the same in the DOM and on mobile; no keys or coaching are introduced. */}
       <WorkspaceSection headingId={`slot-${slot.position}-task`} title="Task Prompt" kind="task"><p><SyntheticText rebrand disclosedAbove>{slot.prompt}</SyntheticText></p></WorkspaceSection>
       <EvaluationMaterials id={`slot-${slot.position}-materials`} reference={
@@ -187,7 +187,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
       <form className="practice-evaluation-form" noValidate onSubmit={(event) => {
         event.preventDefault();
         if (!disabled && !session.saving) void session.retrySave();
-      }} aria-label={`Slot ${slot.position} evaluation`}>
+      }} aria-label={`Question ${slot.position} evaluation`}>
         <div className="evaluation-cards">
           <fieldset disabled={disabled} aria-describedby="exam-comparison-caption"><legend>Comparative Judgment</legend>{practiceJudgments.map((choice) => <label key={choice.id} className="radio-choice"><input type="radio" required name={`slot-${slot.position}-judgment`} value={choice.id} checked={draft.judgment === choice.id}
             onChange={() => session.edit(slot.position, { judgment: choice.id })} /><span><SyntheticText>{choice.label}</SyntheticText></span></label>)}
@@ -208,17 +208,17 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
         </div>
         <fieldset disabled={disabled}><legend>Factual Verification Sources</legend>{slot.evidence.map((source) => <label key={source.id} className="radio-choice"><input type="checkbox" value={source.id} checked={draft.verifiedSourceIds.includes(source.id)}
           onChange={(event) => session.edit(slot.position, { verifiedSourceIds: event.target.checked ? [...draft.verifiedSourceIds, source.id] : draft.verifiedSourceIds.filter((id) => id !== source.id) })} /><span>Use source: {source.title}</span></label>)}</fieldset>
-        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written Justification for Slot {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand disclosedAbove>{writtenSkillPrompt(slot.writtenPrompt)}</SyntheticText></p>
+        {slot.writtenPrompt && <div className="form-field"><label htmlFor={`slot-${slot.position}-written`}>Written Justification for Question {slot.position}</label><p id={`slot-${slot.position}-written-prompt`} className="field-hint exam-material"><SyntheticText rebrand disclosedAbove>{writtenSkillPrompt(slot.writtenPrompt)}</SyntheticText></p>
           <JustificationTextarea target={slot} data-exam-response id={`slot-${slot.position}-written`} required rows={6} maxLength={evaluationJustificationLimit} value={draft.writtenJustification} disabled={disabled} aria-describedby={`slot-${slot.position}-written-prompt`}
             onChange={(event) => session.edit(slot.position, { writtenJustification: event.target.value })} /></div>}
         <p role="status" aria-live="polite" className="exam-paste-notice">{notice}</p>
         <CapstoneSaveStatus session={session} compact />
-        <button className="secondary-button" type="submit" disabled={disabled} aria-disabled={session.saving} aria-describedby="exam-save-caption">Save Slot Draft</button>
+        <button className="secondary-button" type="submit" disabled={disabled} aria-disabled={session.saving} aria-describedby="exam-save-caption">Save Draft</button>
         <p id="exam-save-caption" className="field-hint control-caption">Save your progress and keep the exam open.</p>
       </form>
     </section>}
-    <div className="practice-buttons"><button type="button" className="secondary-button" disabled={active === 0 || confirming || preparing || submitting} onClick={() => setSlotNavigation({ index: active - 1, reveal: true })}>Previous Slot</button>
-      <button type="button" className="secondary-button" disabled={active === 5 || confirming || preparing || submitting} onClick={() => setSlotNavigation({ index: active + 1, reveal: true })}>Next Slot</button></div>
+    <div className="practice-buttons"><button type="button" className="secondary-button" disabled={active === 0 || confirming || preparing || submitting} onClick={() => setSlotNavigation({ index: active - 1, reveal: true })}>Previous Question</button>
+      <button type="button" className="secondary-button" disabled={active === 5 || confirming || preparing || submitting} onClick={() => setSlotNavigation({ index: active + 1, reveal: true })}>Next Question</button></div>
     <details className="reference-panel scratchpad"><summary>Temporary Research Scratchpad · Not Saved</summary><p id="capstone-notes-notice">Ordinary notes are permitted. These notes stay in page memory, are excluded from autosave and final submission, and clear on reload. Use only synthetic task information. Follow the Independent-Work Policy; no external generative AI assistance.</p>
       <label htmlFor="capstone-notes">Research Scratchpad</label><textarea id="capstone-notes" rows={5} maxLength={12000} value={notes} aria-describedby="capstone-notes-notice" onChange={(event) => setNotes(event.target.value)} />
       <button type="button" className="text-button" onClick={() => setNotes("")}>Clear Research Notes</button></details>
@@ -226,7 +226,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
       {!confirming ? <><button type="button" className="primary-button" disabled={disabled || session.blocked !== null} aria-describedby="exam-review-caption" onClick={() => { void prepareSubmission(); }}><SyntheticText>{preparing ? "Saving Before Review…" : "Review Final Submission"}</SyntheticText></button>
         <p id="exam-review-caption" className="field-hint control-caption">Check that all required responses are present before confirming.</p>
       </> : <section className="readiness-card" aria-labelledby="confirmation-heading">
-        <h3 id="confirmation-heading" ref={confirmationHeading} tabIndex={-1}>Confirm Final Submission</h3><p>All six slots are saved. You cannot edit or resubmit different responses after confirming.</p>
+        <h3 id="confirmation-heading" ref={confirmationHeading} tabIndex={-1}>Confirm Final Submission</h3><p>All six questions are saved. You cannot edit or resubmit different responses after confirming.</p>
         <label className="radio-choice"><input type="checkbox" checked={confirmed} disabled={submitting} onChange={(event) => setConfirmed(event.target.checked)} /><span>I confirm this is my final submission and understand that my responses will be locked.</span></label>
         <button className="primary-button" type="button" disabled={!confirmed || submitting || remaining === 0 || session.blocked !== null || session.clockError} aria-describedby="exam-submit-caption" onClick={() => { void finalSubmit(); }}>Submit Qualification Exam</button>
         <p id="exam-submit-caption" className="field-hint control-caption">Lock all six responses for owner review.</p>

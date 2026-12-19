@@ -83,36 +83,36 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
     await page.locator("summary", { hasText: "Temporary Research Scratchpad" }).click();
     await page.getByLabel("Research Scratchpad", { exact: true }).fill("PRIVATE_CAPSTONE_SCRATCHPAD_SENTINEL");
     const firstProse = "DEMO - SYNTHETIC: slot one independently relates the source to the rubric.";
-    await page.getByLabel("Written Justification for Slot 1", { exact: true }).fill(firstProse);
+    await page.getByLabel("Written Justification for Question 1", { exact: true }).fill(firstProse);
     await expect(page.locator(".sentence-target")).toContainText(rows[0].scenario.lengthInstruction!);
     await expect(page.locator(".sentence-count")).toHaveAttribute("data-state", "too-short");
     await expect.poll(async () => (await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } })).writtenJustification).toBe(firstProse);
-    await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
+    await expect(page.getByText("All six questions saved on the server.", { exact: true })).toBeVisible();
     const saveStatus = page.getByRole("status", { name: "Qualification Exam save status" });
     await expect(saveStatus).toHaveAttribute("data-save-state", "saved");
     await expect(saveStatus).toContainText(/Saved to server at \d{2}:\d{2}:\d{2} UTC/);
     await expect(workspaceBar.locator('[data-save-state="saved"]')).toContainText(/Saved to server at \d{2}:\d{2}:\d{2} UTC/);
-    await expect(page.getByRole("form", { name: "Slot 1 evaluation", exact: true }).locator('[data-save-state="saved"]')).toContainText("Saved to server at");
+    await expect(page.getByRole("form", { name: "Question 1 evaluation", exact: true }).locator('[data-save-state="saved"]')).toContainText("Saved to server at");
     const confirmed = await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } });
     await expect(saveStatus.locator("time").first()).toHaveAttribute("dateTime", confirmed.savedAt.toISOString());
-    const slotThree = page.getByRole("button", { name: /^Slot 3: Skill 3/ });
+    const slotThree = page.getByRole("button", { name: /^Question 3 ·/ });
     await slotThree.focus(); await page.keyboard.press("Enter");
     const thirdProse = "DEMO - SYNTHETIC: a separate source-grounded thought for slot three.";
-    await page.getByLabel("Written Justification for Slot 3", { exact: true }).fill(thirdProse);
+    await page.getByLabel("Written Justification for Question 3", { exact: true }).fill(thirdProse);
     await expect.poll(async () => (await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 3 } } })).writtenJustification).toBe(thirdProse);
-    await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
+    await expect(page.getByText("All six questions saved on the server.", { exact: true })).toBeVisible();
     expect(postBodies.join("")).not.toContain("PRIVATE_CAPSTONE_SCRATCHPAD_SENTINEL");
     await page.reload();
-    await expect(page.getByLabel("Written Justification for Slot 3", { exact: true })).toHaveValue(thirdProse);
-    await page.getByRole("button", { name: /^Slot 1: Skill 1/ }).click();
-    await expect(page.getByLabel("Written Justification for Slot 1", { exact: true })).toHaveValue(firstProse);
+    await expect(page.getByLabel("Written Justification for Question 3", { exact: true })).toHaveValue(thirdProse);
+    await page.getByRole("button", { name: /^Question 1 ·/ }).click();
+    await expect(page.getByLabel("Written Justification for Question 1", { exact: true })).toHaveValue(firstProse);
     await page.locator("summary", { hasText: "Temporary Research Scratchpad" }).click();
     await expect(page.getByLabel("Research Scratchpad", { exact: true })).toHaveValue("");
-    await page.getByRole("button", { name: /^Slot 3: Skill 3/ }).click();
-    await expect(page.getByLabel("Written Justification for Slot 3", { exact: true })).toHaveValue(thirdProse);
+    await page.getByRole("button", { name: /^Question 3 ·/ }).click();
+    await expect(page.getByLabel("Written Justification for Question 3", { exact: true })).toHaveValue(thirdProse);
     let alternatives = 0;
     for (const row of rows) {
-      await page.getByRole("button", { name: new RegExp(`^Slot ${row.position}: Skill`) }).click();
+      await page.getByRole("button", { name: new RegExp(`^Question ${row.position} ·`) }).click();
       await expectSourceFirst(page, "Supplied Verification Evidence");
       const approved = row.scenario.allowedAlternativesJson as unknown as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] }[];
       const key = (approved[0] ?? row.scenario.answerKeyJson) as { judgment: string; rubricSelections: Record<string, string>; verifiedSourceIds: string[] };
@@ -135,14 +135,14 @@ test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-po
       await source.check();
       if ([1, 3, 6].includes(row.position)) {
         const prose = ["DEMO - SYNTHETIC: I checked the supplied source.", "I compared the replies.", "I applied the pinned rubric."];
-        await page.getByLabel(`Written Justification for Slot ${row.position}`, { exact: true })
+        await page.getByLabel(`Written Justification for Question ${row.position}`, { exact: true })
           .fill(prose.slice(0, row.scenario.expectedSentenceMin ?? 1).join(" "));
       }
       else await expect(page.getByRole("textbox", { name: /^Written Justification/ })).toHaveCount(0);
     }
     expect(alternatives).toBe(2);
-    await page.getByRole("button", { name: "Save Slot Draft", exact: true }).click();
-    await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save Draft", exact: true }).click();
+    await expect(page.getByText("All six questions saved on the server.", { exact: true })).toBeVisible();
     await expect(saveStatus).toHaveAttribute("data-save-state", "saved");
     await expect(saveStatus).toContainText(/Saved to server at \d{2}:\d{2}:\d{2} UTC/);
     await expect(page.getByRole("progressbar")).toHaveAttribute("value", "6");
@@ -210,14 +210,14 @@ test("stale tabs pause autosave and can explicitly reload the newer server draft
     // Let both initial status checks finish before deliberately creating a stale revision.
     await other.getByRole("button", { name: "Check Server Status", exact: true }).click();
     const first = "DEMO - SYNTHETIC: first tab's saved reasoning.";
-    await page.getByLabel("Written Justification for Slot 1", { exact: true }).fill(first);
-    await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
-    const otherField = other.getByLabel("Written Justification for Slot 1", { exact: true });
+    await page.getByLabel("Written Justification for Question 1", { exact: true }).fill(first);
+    await expect(page.getByText("All six questions saved on the server.", { exact: true })).toBeVisible();
+    const otherField = other.getByLabel("Written Justification for Question 1", { exact: true });
     if (await otherField.isEnabled()) await otherField.fill("DEMO - SYNTHETIC: stale replacement");
     await expect(other.getByText(/The server draft changed in another request/)).toBeVisible();
     expect((await db.submissionResponse.findUniqueOrThrow({ where: { attemptId_position: { attemptId: attempt.id, position: 1 } } })).writtenJustification).toBe(first);
     await other.getByRole("button", { name: "Reload the Server Draft (replaces unsaved local edits)", exact: true }).click();
-    await expect(other.getByLabel("Written Justification for Slot 1", { exact: true })).toHaveValue(first);
+    await expect(other.getByLabel("Written Justification for Question 1", { exact: true })).toHaveValue(first);
     await other.close();
   } finally { if (id) await clearCapstones(db, id); await db.$disconnect(); }
 });
@@ -236,8 +236,8 @@ test("server expiry locks the workspace and rejects a replayed late autosave whi
     page.on("request", (request) => { const data = request.postData(); if (request.method() === "POST" && data?.includes("responses")) captured = { url: request.url(), headers: request.headers(), data }; });
     await page.goto(`/capstone/${attempt.id}`);
     const prose = "DEMO - SYNTHETIC: saved before the server deadline.";
-    await page.getByLabel("Written Justification for Slot 1", { exact: true }).fill(prose);
-    await expect(page.getByText("All six slots saved on the server.", { exact: true })).toBeVisible();
+    await page.getByLabel("Written Justification for Question 1", { exact: true }).fill(prose);
+    await expect(page.getByText("All six questions saved on the server.", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Generalist Qualification Exam Expired — Responses Locked", exact: true })).toBeVisible({ timeout: 25000 });
     expect((await page.request.post("/api/research", { data: { q: "CPI", attemptId: attempt.id } })).status()).toBe(404);
     expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("raterready:draft:")))).toEqual([]);
@@ -280,7 +280,7 @@ test("active exam protects materials and records advisory signals for independen
     const readiness = await page.request.get("/capstone", { headers: { RSC: "1" } });
     expect(await readiness.text()).not.toMatch(/40 points|judgment\\?":40|evaluationJudgmentPoints/);
 
-    const field = page.getByRole("textbox", { name: "Written Justification for Slot 1" });
+    const field = page.getByRole("textbox", { name: "Written Justification for Question 1" });
     await field.fill("DEMO - SYNTHETIC typed.");
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.evaluate(() => navigator.clipboard.writeText("external clipboard sentinel"));
