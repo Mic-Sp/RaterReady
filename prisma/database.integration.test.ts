@@ -34,6 +34,7 @@ import { getCandidateOpportunities, listAdminOpportunities, updateOpportunityLis
 import { testPasswords } from "./test-helpers";
 import { hashPassword, verifyPassword } from "../src/server/auth/passwords";
 import { authenticateCredentials, findActiveSessionUser } from "../src/server/auth/accounts";
+import { changeAccountPassword } from "../src/server/auth/account-settings";
 import { authorizeSession } from "../src/server/auth/guards";
 import { completeLesson, getLearningSnapshot, saveDiagnostic, selectLearningLevel, skipDiagnostic, startDiagnostic } from "../src/server/learning/service";
 import { getFoundationsRecommendation } from "../src/server/learning/foundations-nudge";
@@ -2511,6 +2512,57 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     }
     expect(finalized.demo.skills).toEqual(before.demo.skills);
     expect(JSON.stringify(finalized)).not.toMatch(/answerKeyJson|allowedAlternativesJson|rationale|candidate-/);
+  });
+
+  it.each(["CANDIDATE", "ADMIN_REVIEWER"] as const)("rotates a live %s password only with the current credential", async (role) => {
+    const currentPassword = "Before9!berry";
+    const newPassword = "After8!stone";
+    const originalHash = await hashPassword(currentPassword);
+    const user = await prisma.user.create({ data: {
+      accountCode: `rotation-${randomUUID()}`, email: `rotation-${randomUUID()}@example.invalid`,
+      name: "DEMO - SYNTHETIC password rotation", role, passwordHash: originalHash,
+      closedAlphaConsentAcceptedAt: new Date(), closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION,
+    } });
+    capstoneCandidateIds.push(user.id);
+    const actor = (await findActiveSessionUser(prisma, user))!;
+    const secret = "DEMO - SYNTHETIC rotation test secret";
+    await expect(changeAccountPassword(prisma, actor, newPassword, "Wrong8!birch", secret)).resolves.toEqual({ status: "incorrect" });
+    await expect(changeAccountPassword(prisma, actor, currentPassword, currentPassword, secret)).resolves.toEqual({ status: "same-password" });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+      passwordHash: originalHash, sessionVersion: user.sessionVersion,
+    });
+    await expect(changeAccountPassword(prisma, actor, newPassword, currentPassword, secret)).resolves.toEqual({
+      status: "saved", version: user.sessionVersion + 1,
+    });
+    const saved = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(await verifyPassword(newPassword, saved.passwordHash)).toBe(true);
+    expect(await verifyPassword(currentPassword, saved.passwordHash)).toBe(false);
+    expect(await findActiveSessionUser(prisma, actor)).toBeNull();
+    expect(await findActiveSessionUser(prisma, saved)).toMatchObject({ role });
+  });
+
+  it("rejects rotation on a Google-only account and keeps first-time password setup separate", async () => {
+    const user = await prisma.user.create({ data: {
+      accountCode: `google-rotation-${randomUUID()}`, email: `rotation-${randomUUID()}@example.invalid`,
+      name: "DEMO - SYNTHETIC Google rotation", role: "CANDIDATE", googleSubject: randomUUID(),
+      closedAlphaConsentAcceptedAt: new Date(), closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION,
+    } });
+    capstoneCandidateIds.push(user.id);
+    const actor = (await findActiveSessionUser(prisma, user))!;
+    const secret = "DEMO - SYNTHETIC rotation test secret";
+    const password = "After8!stone";
+    await expect(changeAccountPassword(prisma, actor, password, "Wrong8!birch", secret)).resolves.toEqual({ status: "no-password" });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+      passwordHash: null, googleSubject: user.googleSubject, sessionVersion: user.sessionVersion,
+    });
+    await expect(changeAccountPassword(prisma, actor, password, null, secret)).resolves.toEqual({
+      status: "saved", version: user.sessionVersion + 1,
+    });
+    const saved = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(saved.googleSubject).toBe(user.googleSubject);
+    expect(await verifyPassword(password, saved.passwordHash)).toBe(true);
+    const renewed = (await findActiveSessionUser(prisma, saved))!;
+    await expect(changeAccountPassword(prisma, renewed, "Different6!spruce", null, secret)).resolves.toEqual({ status: "unavailable" });
   });
 
   it("provisions one invited Google learner after verification and explicit consent, including simultaneous returns", async () => {

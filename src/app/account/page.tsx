@@ -34,6 +34,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   ]);
   const hasPassword = account.passwordHash !== null;
   const hasGoogle = account.googleSubject !== null;
+  const canChangePassword = hasPassword && !user.isSyntheticFixture;
+  const canSetPassword = editable && !hasPassword && hasGoogle;
   const role = candidate ? "Candidate" : user.accountCode === "admin-michael" ? "Owner" : "Reviewer";
   const placement = readiness?.practice.placement;
 
@@ -54,18 +56,19 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <div><dt>Member since</dt><dd><time dateTime={account.createdAt.toISOString()}>{dateFormat.format(account.createdAt)}</time></dd></div>
         {candidate && <div><dt>Diagnostic placement</dt><dd>{placement ? placementLabels[placement] : "No placement recorded"}</dd></div>}
       </dl>
-      {editable ? <DisplayNameForm name={user.name} /> : <p>The operator manages this shared demo account.</p>}
+      {editable ? <DisplayNameForm name={user.name} /> : user.isSyntheticFixture && <p>The operator manages this shared demo account.</p>}
     </section>
     <section className="account-settings-card" aria-labelledby="account-security-heading">
       <h2 id="account-security-heading">Security and Sign-In Methods</h2>
-      {editable && notice === "password-saved" && <p role="status" className="success-note">Password saved. Other sessions were signed out.</p>}
+      {canChangePassword && notice === "password-saved" && <p role="status" className="success-note">Password saved. Other sessions were signed out.</p>}
       {editable && notice === "sessions-revoked" && <p role="status" className="success-note">Other sessions were signed out.</p>}
       <dl className="account-settings-details">
         <div><dt>Google</dt><dd>{hasGoogle ? <span className="role-badge">Connected</span> : "Not connected"}</dd></div>
         <div><dt>Password</dt><dd>{hasPassword ? "Password sign-in enabled" : "No password set"}</dd></div>
       </dl>
       {editable && !hasGoogle && (googleCredentials() ? <GoogleControl connect /> : <p>Google linking is currently unavailable.</p>)}
-      {editable && (hasPassword || hasGoogle) && <PasswordSettingsForm hasPassword={hasPassword} />}
+      {hasGoogle && !hasPassword && <p className="field-hint">You currently sign in with Google.</p>}
+      {(canChangePassword || canSetPassword) && <PasswordSettingsForm key={user.sessionVersion} hasPassword={hasPassword} />}
       {editable && <OtherSessionsForm />}
     </section>
     {readiness && <section className="account-settings-card" aria-labelledby="account-training-heading">

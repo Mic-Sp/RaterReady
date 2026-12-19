@@ -3,13 +3,14 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { redirect } from "next/navigation";
-import { renewCurrentSession, requireCandidate, signOut } from "../../lib/auth";
+import { renewCurrentSession, requireCandidate, requireSession, signOut } from "../../lib/auth";
 import { prisma } from "../../lib/prisma";
 import { eraseOwnAccount } from "../../server/auth/account-erasure";
 import { accountDisplayNameSchema, accountPasswordSchema } from "../../lib/registration";
 import { env } from "../../lib/env";
 import { changeAccountPassword, revokeOtherAccountSessions, saveDisplayName } from "../../server/auth/account-settings";
 import { AuthorizationError } from "../../server/auth/guards";
+import type { AuthIdentity } from "../../server/auth/accounts";
 
 /** Erase the signed-in learner, then clear their Auth.js cookie and return to the public homepage. */
 export async function deleteMyAccount(_previous: { message: string }, form: FormData) {
@@ -26,9 +27,9 @@ export async function deleteMyAccount(_previous: { message: string }, form: Form
 }
 
 
-type SettingsState = { message: string; field?: "displayName" | "currentPassword" | "password"; error?: boolean };
+type SettingsState = { message: string; field?: "displayName" | "currentPassword" | "password" | "confirmNewPassword"; error?: boolean };
 const displayNameSchema = accountDisplayNameSchema.refine(value => value.length > 0, "Enter a display name.");
-const currentPasswordSchema = z.string().max(128, "Use 128 characters or fewer.");
+const currentPasswordSchema = z.string().min(1, "Enter your current password.").max(128, "Use 128 characters or fewer.");
 
 /** Update the signed-in learner's name and refresh the shared header from the database. */
 export async function updateDisplayName(_previous: SettingsState, form: FormData): Promise<SettingsState> {
@@ -55,22 +56,40 @@ async function renewAfterSecurityChange(id: string, previousVersion: number, ver
   redirect(`/account?notice=${notice}`);
 }
 
-/** Apply the shared password rules and keep only the browser that submitted this authorized change signed in. */
-export async function updatePassword(_previous: SettingsState, form: FormData): Promise<SettingsState> {
+async function savePassword(actor: AuthIdentity, password: string, currentPassword: string | null): Promise<SettingsState> {
+  const result = await changeAccountPassword(prisma, actor, password, currentPassword, env.AUTH_SECRET).catch(error => {
+    if (error instanceof AuthorizationError) throw error;
+    return { status: "unavailable" } as const;
+  });
+  if (result.status === "incorrect") return { field: "currentPassword", error: true, message: "Your current password is incorrect." };
+  if (result.status === "same-password") return { field: "password", error: true, message: "Choose a different password from your current one." };
+  if (result.status === "no-password") return { error: true, message: "There is no password to change. Use your existing sign-in method." };
+  if (result.status === "limited") return { error: true, message: "Too many password attempts. Try again in 15 minutes." };
+  if (result.status !== "saved") return { error: true, message: "Your password could not be saved. Reload this page and try again." };
+  return renewAfterSecurityChange(actor.id, actor.sessionVersion, result.version, "password-saved");
+}
+
+/** Validate confirmation and require the current password before rotating an existing local credential. */
+export async function changePassword(_previous: SettingsState, form: FormData): Promise<SettingsState> {
+  const actor = await requireSession();
+  if (actor.isSyntheticFixture) throw new AuthorizationError(403);
+  const currentPassword = currentPasswordSchema.safeParse(form.get("currentPassword") ?? "");
+  if (!currentPassword.success) return { field: "currentPassword", error: true, message: currentPassword.error.issues[0].message };
+  const newPassword = accountPasswordSchema.safeParse(form.get("newPassword") ?? "");
+  if (!newPassword.success) return { field: "password", error: true, message: newPassword.error.issues[0].message };
+  if (newPassword.data !== form.get("confirmNewPassword")) {
+    return { field: "confirmNewPassword", error: true, message: "The new passwords don’t match." };
+  }
+  return savePassword(actor, newPassword.data, currentPassword.data);
+}
+
+/** Preserve first-time password setup for Google-linked learners without a local password. */
+export async function setPassword(_previous: SettingsState, form: FormData): Promise<SettingsState> {
   const actor = await requireCandidate();
   if (actor.isSyntheticFixture) throw new AuthorizationError(403);
   const password = accountPasswordSchema.safeParse(form.get("password") ?? "");
   if (!password.success) return { field: "password", error: true, message: password.error.issues[0].message };
-  const currentPassword = currentPasswordSchema.safeParse(form.get("currentPassword") ?? "");
-  if (!currentPassword.success) return { field: "currentPassword", error: true, message: currentPassword.error.issues[0].message };
-  const result = await changeAccountPassword(prisma, actor, password.data, currentPassword.data, env.AUTH_SECRET).catch(error => {
-    if (error instanceof AuthorizationError) throw error;
-    return { status: "unavailable" } as const;
-  });
-  if (result.status === "incorrect") return { field: "currentPassword", error: true, message: "Enter your current password." };
-  if (result.status === "limited") return { error: true, message: "Too many password attempts. Try again in 15 minutes." };
-  if (result.status !== "saved") return { error: true, message: "Your password could not be saved. Reload this page and try again." };
-  return renewAfterSecurityChange(actor.id, actor.sessionVersion, result.version, "password-saved");
+  return savePassword(actor, password.data, null);
 }
 
 /** Sign out other sessions for the current learner without changing their sign-in methods. */

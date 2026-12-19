@@ -69,6 +69,7 @@ test("account settings update the header and rotate other sessions while preserv
     const password = security.getByRole("form", { name: "Change Password", exact: true });
     const current = password.getByLabel("Current password", { exact: true });
     const next = password.getByLabel("New password", { exact: true });
+    const confirmation = password.getByLabel("Confirm new password", { exact: true });
     await expect(current).toHaveAttribute("autocomplete", "current-password");
     await expect(next).toHaveAttribute("autocomplete", "new-password");
     await expect(current).toHaveAttribute("type", "password");
@@ -78,6 +79,7 @@ test("account settings update the header and rotate other sessions while preserv
     await page.evaluate(value => navigator.clipboard.writeText(value), newPassword);
     await next.press("Control+V");
     await expect(next).toHaveValue(newPassword);
+    await confirmation.fill(newPassword);
     await page.setViewportSize({ width: 320, height: 800 });
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     for (const colorScheme of ["light", "dark"] as const) {
@@ -114,14 +116,26 @@ test("account settings update the header and rotate other sessions while preserv
     }
 
     await password.getByRole("button", { name: "Change Password" }).press("Enter");
-    await expect(password.getByRole("alert")).toHaveText("Enter your current password.");
+    await expect(password.getByRole("alert")).toHaveText("Your current password is incorrect.");
     await expect(current).toBeFocused();
     expect((await db.user.findUniqueOrThrow({ where: { id: candidate.id } })).sessionVersion).toBe(candidate.sessionVersion);
 
     await current.fill(initialPassword);
     await next.fill(newPassword);
+    await confirmation.fill("Different6!spruce");
+    await password.getByRole("button", { name: "Change Password" }).press("Enter");
+    await expect(password.getByRole("alert")).toHaveText("The new passwords don’t match.");
+    await expect(confirmation).toBeFocused();
+    expect((await db.user.findUniqueOrThrow({ where: { id: candidate.id } })).sessionVersion).toBe(candidate.sessionVersion);
+
+    await current.fill(initialPassword);
+    await next.fill(newPassword);
+    await confirmation.fill(newPassword);
     await password.getByRole("button", { name: "Change Password" }).press("Enter");
     await expect(security.getByText("Password saved. Other sessions were signed out.", { exact: true })).toBeVisible();
+    await expect(current).toHaveValue("");
+    await expect(next).toHaveValue("");
+    await expect(confirmation).toHaveValue("");
     expect(await (await other.request.get("/api/auth/session")).json()).toBeNull();
     expect((await (await page.request.get("/api/auth/session")).json()).user).toMatchObject({ id: candidate.id, sessionVersion: candidate.sessionVersion + 1 });
 
@@ -163,6 +177,8 @@ test("Google-only learners can set a password without losing their current sessi
     const security = page.getByRole("region", { name: "Security and Sign-In Methods" });
     await expect(security.getByText("Connected", { exact: true })).toBeVisible();
     await expect(security).toContainText("No password set");
+    await expect(security).toContainText("You currently sign in with Google.");
+    await expect(security.getByRole("form", { name: "Change Password", exact: true })).toHaveCount(0);
     const password = security.getByRole("form", { name: "Set Password", exact: true });
     await expect(password.getByLabel("Current password", { exact: true })).toHaveCount(0);
     const next = password.getByLabel("New password", { exact: true });

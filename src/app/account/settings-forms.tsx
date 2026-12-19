@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { PASSWORD_GUIDANCE } from "../../lib/registration";
-import { signOutOtherSessions, updateDisplayName, updatePassword } from "./actions";
+import { changePassword, setPassword, signOutOtherSessions, updateDisplayName } from "./actions";
 
 type ActionState = Awaited<ReturnType<typeof updateDisplayName>>;
 const initial: ActionState = { message: "" };
@@ -44,16 +44,19 @@ function PasswordVisibilityToggle({ inputId, label, visible, disabled, toggle }:
 
 /** Ask for the current password only for password-enabled accounts. No secret is echoed in action state. */
 export function PasswordSettingsForm({ hasPassword }: { hasPassword: boolean }) {
-  const [state, submit, pending] = useActionState(updatePassword, initial, "/account");
+  const [state, submit, pending] = useActionState(hasPassword ? changePassword : setPassword, initial, "/account");
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const current = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
+  const confirmation = useRef<HTMLInputElement>(null);
   const id = useId();
+  const messageId = `${id}-message`;
   const label = hasPassword ? "Change Password" : "Set Password";
   useEffect(() => {
     if (state.field === "currentPassword") current.current?.focus();
     if (state.field === "password") password.current?.focus();
+    if (state.field === "confirmNewPassword") confirmation.current?.focus();
   }, [state]);
   return <form action={submit} aria-label={label} aria-busy={pending} onSubmit={() => {
     setShowCurrent(false);
@@ -65,24 +68,33 @@ export function PasswordSettingsForm({ hasPassword }: { hasPassword: boolean }) 
       <div className="password-control">
         <input id={`${id}-current`} ref={current} name="currentPassword" type={showCurrent ? "text" : "password"} autoComplete="current-password"
           autoCapitalize="none" spellCheck={false} required maxLength={128} readOnly={pending} aria-invalid={state.field === "currentPassword"}
-          aria-describedby={state.field === "currentPassword" ? `${id}-message` : undefined} />
+          aria-describedby={state.field === "currentPassword" ? messageId : undefined} />
         <PasswordVisibilityToggle inputId={`${id}-current`} label="current password" visible={showCurrent} disabled={pending}
           toggle={() => setShowCurrent(visible => !visible)} />
       </div>
+      {state.field === "currentPassword" && <SettingsMessage state={state} id={messageId} />}
     </div>}
     <div className="form-field">
       <label htmlFor={`${id}-new`}>New password</label>
       <p className="field-hint" id={`${id}-hint`}>{PASSWORD_GUIDANCE}</p>
       <div className="password-control">
-        <input id={`${id}-new`} ref={password} name="password" type={showNew ? "text" : "password"} autoComplete="new-password"
+        <input id={`${id}-new`} ref={password} name={hasPassword ? "newPassword" : "password"} type={showNew ? "text" : "password"} autoComplete="new-password"
           autoCapitalize="none" spellCheck={false} required minLength={8} maxLength={128} readOnly={pending} aria-invalid={state.field === "password"}
-          aria-describedby={`${id}-hint${state.field === "password" ? ` ${id}-message` : ""}`} />
+          aria-describedby={`${id}-hint${state.field === "password" ? ` ${messageId}` : ""}`} />
         <PasswordVisibilityToggle inputId={`${id}-new`} label="new password" visible={showNew} disabled={pending}
           toggle={() => setShowNew(visible => !visible)} />
       </div>
+      {state.field === "password" && <SettingsMessage state={state} id={messageId} />}
     </div>
+    {hasPassword && <div className="form-field">
+      <label htmlFor={`${id}-confirm`}>Confirm new password</label>
+      <input ref={confirmation} id={`${id}-confirm`} name="confirmNewPassword" type="password" autoComplete="new-password"
+        autoCapitalize="none" spellCheck={false} required maxLength={128} readOnly={pending}
+        aria-invalid={state.field === "confirmNewPassword"} aria-describedby={state.field === "confirmNewPassword" ? messageId : undefined} />
+      {state.field === "confirmNewPassword" && <SettingsMessage state={state} id={messageId} />}
+    </div>}
     <button className="secondary-button" type="submit" disabled={pending}>{label}</button>
-    <SettingsMessage state={state} id={`${id}-message`} />
+    {!state.field && <SettingsMessage state={state} />}
   </form>;
 }
 
