@@ -13,7 +13,7 @@ type Viewer = AuthIdentity | null;
 type Result = Omit<AccountLinkState, "sequence">;
 const emailSchema = z.string().transform(normalizeEmail).pipe(z.email().max(254));
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-const owner = (viewer: Viewer) => viewer?.role === "ADMIN_REVIEWER" && viewer.accountCode === "admin-michael";
+const reviewer = (viewer: Viewer) => viewer?.role === "ADMIN_REVIEWER";
 
 /** Purpose-bound, database-clock lookup; this closed server projection never exposes account details to a public token form. */
 export async function lookupAuthLink(db: Prisma.TransactionClient, raw: string, purpose: AuthTokenPurpose) {
@@ -54,7 +54,7 @@ export async function deliverAuditedEmail(db: PrismaClient, delivery: AuthDelive
 
 /**
  * Public resets use a generic acknowledgment. Only synthetic targets can receive a preview,
- * and only their current session or the sole owner may see it.
+ * and only their current session or an authenticated reviewer may see it.
  * Provider work runs AFTER the response; delivery failures never fall back to a public preview.
  * Verification requests require a fresh candidate identity and always target that account.
  */
@@ -73,16 +73,16 @@ export async function requestAccountLink(db: PrismaClient, viewer: Viewer, purpo
       : await db.user.findUnique({ where: { id: viewer!.id }, select });
     if (!user || user.role !== "CANDIDATE" || user.accountStatus !== "ACTIVE" || (user.isSyntheticFixture && delivery.mode !== "preview") || !user.email) return received;
     if (!reset && user.emailVerifiedAt) return { status: "received", message: "Your email is already verified." };
-    const canPreview = Boolean(viewer && (viewer.id === user.id || owner(viewer)));
+    const canPreview = Boolean(viewer && (viewer.id === user.id || reviewer(viewer)));
     // Signed-out preview-mode requests cannot reveal a reset bearer secret or even account existence.
     if (delivery.mode === "unavailable") return reset ? received : { status: "unavailable", message: "Verification delivery is unavailable. Contact the project owner." };
     if (delivery.mode === "preview" && (!user.isSyntheticFixture || !canPreview)) {
       return reset ? received : { status: "unavailable", message: "Email delivery is unavailable. Contact the project owner." };
     }
     const issued = await db.$transaction(async (tx) => {
-      if (canPreview && owner(viewer) && viewer!.id !== user.id) {
+      if (canPreview && reviewer(viewer) && viewer!.id !== user.id) {
         const authorized = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "User" WHERE "id" = ${viewer!.id}
-          AND "role" = 'ADMIN_REVIEWER' AND "accountCode" = 'admin-michael' AND "accountStatus" = 'ACTIVE'
+          AND "role" = 'ADMIN_REVIEWER' AND "accountStatus" = 'ACTIVE' AND "deletedAt" IS NULL
           AND "sessionVersion" = ${viewer!.sessionVersion} FOR SHARE`;
         if (!authorized.length) throw new Error("Preview unavailable.");
       }

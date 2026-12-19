@@ -28,7 +28,7 @@ const attemptSelect = { id: true, status: true, startedAt: true, expiresAt: true
   independentWorkAcknowledgedAt: true, independentWorkPolicyVersion: true, capstoneBlueprintId: true, scoringPolicyId: true, finalizedAt: true, passed: true,
   deterministicScore: true, writtenScore: true, finalScore: true,
   appeals: { select: appealSelect, orderBy: [...appealOrder] },
-  reviewCase: { select: { status: true, finalizedAt: true, owner: { select: { accountCode: true } } } },
+  reviewCase: { select: { status: true, finalizedAt: true, owner: { select: { role: true } } } },
   capstoneBlueprint: { select: { form: true, retakeCooldownHours: true } } } as const satisfies Prisma.AssessmentAttemptSelect;
 type Attempt = Prisma.AssessmentAttemptGetPayload<{ select: typeof attemptSelect }>;
 
@@ -105,7 +105,7 @@ async function loadLockedState(tx: Prisma.TransactionClient, candidateId: string
   const lastFormA = attempts.find((a) => a.status === "FINALIZED" && (a.capstoneBlueprint?.form ?? "A") === "A");
   const failedA = lastFormA?.finalScore?.lt(85) ? lastFormA : null;
   // Only the owner's finalized review starts the remediation window. Unreviewed history cannot grant a retake.
-  const reviewedAt = failedA?.reviewCase?.status === "FINALIZED" && failedA.reviewCase.owner?.accountCode === "admin-michael"
+  const reviewedAt = failedA?.reviewCase?.status === "FINALIZED" && failedA.reviewCase.owner?.role === "ADMIN_REVIEWER"
     ? failedA.reviewCase.finalizedAt : null;
   const usedFormB = attempts.some((a) => a.capstoneBlueprint?.form === "B");
   const pinned = active ?? pending ?? passed;

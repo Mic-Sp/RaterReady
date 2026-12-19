@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ guard: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../../lib/auth", () => ({ requireAdmin: mocks.guard }));
 
-const owner = { id: "owner", accountCode: "admin-michael", role: "ADMIN_REVIEWER", sessionVersion: 0 };
+const owner = { id: "owner", accountCode: "another-admin", role: "ADMIN_REVIEWER", sessionVersion: 0 };
 const scores = { responses: [1, 3, 6].map((position) => ({ responseId: `r${position}`, alignment: 2, evidence: 2, clarity: 1 })) };
 
 /** Mock query boundary verifies what is selected, in addition to checking the serialized DTO. */
@@ -16,7 +16,7 @@ function database(preliminary: unknown = null) {
     finalScoresJson: null, rationale: null, finalizedAt: null };
   const tx = {
     $queryRaw: vi.fn(),
-    user: { findUnique: vi.fn().mockResolvedValue({ ...owner, accountStatus: "ACTIVE", isSyntheticFixture: true }) },
+    user: { findUnique: vi.fn().mockResolvedValue({ ...owner, accountStatus: "ACTIVE", deletedAt: null, isSyntheticFixture: false }) },
     assessmentAttempt: { findUniqueOrThrow: vi.fn().mockResolvedValue({
       id: "attempt", mode: "CAPSTONE", track: "GENERALIST", status: "PENDING_REVIEW", isSyntheticFixture: true,
       researchQueryCount: 2, integritySessions: [], startedAt: new Date(0), submissionKey: "submitted", submittedAt: new Date(90000), deterministicScore: new Prisma.Decimal(95), reviewCase: review,
@@ -55,14 +55,12 @@ describe("rubric-first service boundaries", () => {
     await expect(finalizeOwnerReview(db, "attempt", { scores, rationale })).rejects.toThrow();
     expect(db.$transaction).not.toHaveBeenCalled();
   });
-  it("denies candidates, other admins, unauthenticated sessions and revoked owners at every service entry", async () => {
+  it("denies candidates, unauthenticated sessions and revoked reviewers at every service entry", async () => {
     const { db, tx } = database();
     const calls = [() => inspectIndependentReview(db, "attempt"), () => inspectUnlockedReview(db, "attempt"),
       () => savePreliminaryReview(db, "attempt", scores), () => finalizeOwnerReview(db, "attempt", { scores, rationale: "Reason" })];
-    for (const identity of [{ ...owner, role: "CANDIDATE" }, { ...owner, accountCode: "other-admin" }]) {
-      mocks.guard.mockResolvedValue(identity);
-      for (const call of calls) await expect(call()).rejects.toThrow("Forbidden.");
-    }
+    mocks.guard.mockResolvedValue({ ...owner, role: "CANDIDATE", accountCode: "admin-michael" });
+    for (const call of calls) await expect(call()).rejects.toThrow("Forbidden.");
     mocks.guard.mockRejectedValue(new Error("Authentication required."));
     for (const call of calls) await expect(call()).rejects.toThrow("Authentication required.");
     expect(db.$transaction).not.toHaveBeenCalled();

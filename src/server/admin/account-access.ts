@@ -37,7 +37,7 @@ export async function manageLearnerAccess(db: PrismaClient, input: unknown, auth
       accountCode: true, role: true, accountStatus: true, isSyntheticFixture: true, email: true, emailVerifiedAt: true,
       closedAlphaConsentAcceptedAt: true, closedAlphaConsentVersion: true,
     } });
-    if (!user || user.role !== "CANDIDATE" || user.accountCode === "admin-michael" || user.accountStatus === "REVOKED") return unavailable;
+    if (!user || user.role !== "CANDIDATE" || user.accountStatus === "REVOKED") return unavailable;
 
     const receipt = { actorUserId: owner.id, targetType: "User", targetId: target };
     const live = !user.isSyntheticFixture && Boolean(user.email && user.closedAlphaConsentAcceptedAt && user.closedAlphaConsentVersion);

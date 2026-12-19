@@ -30,7 +30,7 @@ const profileSchema = z.object({
 });
 const selection = { id: true, sessionVersion: true } as const;
 
-/** Resolve a verified OIDC identity to a local learner. Preserve all progress and password data. */
+/** Resolve a verified OIDC identity with its stored role. Enrollment and new links remain candidate-only. */
 export async function resolveGoogleCandidate(db: PrismaClient, profile: unknown, intent: GoogleIntent) {
   const parsed = profileSchema.safeParse(profile);
   if (!parsed.success) return { error: "GoogleVerification" } as const;

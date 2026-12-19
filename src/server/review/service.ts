@@ -21,18 +21,18 @@ const reviewSelect = {
 /** Fresh Auth.js authorization is required inside EVERY exported query/mutation, never from caller-provided identity. */
 async function requireOwner() {
   const owner = await requireAdmin();
-  if (owner.role !== "ADMIN_REVIEWER" || owner.accountCode !== "admin-michael") throw new AuthorizationError(403);
+  if (owner.role !== "ADMIN_REVIEWER") throw new AuthorizationError(403);
   return owner;
 }
 
 /** Attempt-first locking matches grading workers and serializes saves/finalization; a fresh DB check rejects revoked owners. */
-async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner: AuthIdentity) {
+async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner: AuthIdentity, allowFinalizedRead = false) {
   await tx.$queryRaw`SELECT "id" FROM "AssessmentAttempt" WHERE "id" = ${attemptId} FOR UPDATE`;
   const active = await tx.user.findUnique({ where: { id: owner.id }, select: {
-    role: true, accountCode: true, accountStatus: true, sessionVersion: true, isSyntheticFixture: true,
+    role: true, accountStatus: true, sessionVersion: true, deletedAt: true,
   } });
-  if (!active || active.role !== "ADMIN_REVIEWER" || active.accountCode !== "admin-michael"
-    || active.accountStatus !== "ACTIVE" || !active.isSyntheticFixture || active.sessionVersion !== owner.sessionVersion) throw new AuthorizationError(403);
+  if (!active || active.role !== "ADMIN_REVIEWER" || active.accountStatus !== "ACTIVE"
+    || active.deletedAt || active.sessionVersion !== owner.sessionVersion) throw new AuthorizationError(403);
   // Stage 1 deliberately does not SELECT triggerReason, gradingReasons, jobs or receipts.
   const attempt = await tx.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId }, select: {
     id: true, mode: true, track: true, status: true, isSyntheticFixture: true, submissionKey: true,
@@ -48,9 +48,10 @@ async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner
         rubric: { select: { id: true, version: true, criteriaJson: true, demoLabel: true } } } } } },
   } });
   const review = attempt.reviewCase;
+  const readableFinalized = allowFinalizedRead && review?.status === "FINALIZED";
   if (attempt.mode !== "CAPSTONE" || attempt.track !== "GENERALIST" || !attempt.isSyntheticFixture
     || !attempt.submissionKey || !attempt.submittedAt || !["SUBMITTED", "GRADING", "PENDING_REVIEW", "FINALIZED"].includes(attempt.status)
-    || !review || (review.ownerId !== null && review.ownerId !== owner.id)) throw new Error("A submitted owner-review capstone is required.");
+    || !review || (!readableFinalized && review.ownerId !== null && review.ownerId !== owner.id)) throw new Error("A submitted owner-review capstone is required.");
   const slots = attempt.capstoneBlueprint?.slots ?? [];
   const responses = attempt.responses.filter((r) => slots.some((s) => s.position === r.position));
   if (slots.length !== 3 || responses.length !== 3) throw new Error("Three frozen written prompts are required.");
@@ -60,8 +61,8 @@ async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner
 type ReviewState = Awaited<ReturnType<typeof loadReview>>;
 
 /** A timestamp alone or malformed JSON never unlocks votes; every designated response must have persisted criterion scores. */
-function preliminaryScores(state: ReviewState, owner: AuthIdentity) {
-  if (!state.review.ownerPreliminarySavedAt || !state.review.ownerPreliminaryJson || state.review.ownerId !== owner.id)
+function preliminaryScores(state: ReviewState) {
+  if (!state.review.ownerPreliminarySavedAt || !state.review.ownerPreliminaryJson || !state.review.ownerId)
     throw new Error("Persist independent preliminary scores before inspecting AI votes or finalizing.");
   return validateOwnerScores(state.review.ownerPreliminaryJson, state.responses.map((r) => r.id));
 }
@@ -80,7 +81,7 @@ function independentView({ attempt, review, responses, slots }: ReviewState) {
 export async function inspectIndependentReview(db: PrismaClient, attemptId: string) {
   const owner = await requireOwner();
   const id = idSchema.parse(attemptId);
-  return db.$transaction(async (tx) => independentView(await loadReview(tx, id, owner)));
+  return db.$transaction(async (tx) => independentView(await loadReview(tx, id, owner, true)));
 }
 
 /** Stage 2 admin query: read immutable vote receipts ONLY after validating server-persisted preliminary scores. */
@@ -88,8 +89,8 @@ export async function inspectUnlockedReview(db: PrismaClient, attemptId: string)
   const owner = await requireOwner();
   const id = idSchema.parse(attemptId);
   return db.$transaction(async (tx) => {
-    const state = await loadReview(tx, id, owner);
-    const preliminary = preliminaryScores(state, owner);
+    const state = await loadReview(tx, id, owner, true);
+    const preliminary = preliminaryScores(state);
     const receipts = await tx.aiGradingReceipt.findMany({ where: { attemptId: id }, orderBy: [{ responseId: "asc" }, { judgeSlot: "asc" }],
       select: { id: true, responseId: true, judgeSlot: true, rubricId: true, modelVersion: true, promptVersion: true,
         demoLabel: true, status: true, rawVoteJson: true, errorCode: true } });
@@ -124,7 +125,7 @@ export async function savePreliminaryReview(db: PrismaClient, attemptId: string,
     const state = await loadReview(tx, id, owner);
     const scores = validateOwnerScores(input, state.responses.map((r) => r.id));
     if (state.review.ownerPreliminaryJson !== null) {
-      if (JSON.stringify(preliminaryScores(state, owner)) !== JSON.stringify(scores)) throw new Error("Independent preliminary scores are immutable.");
+      if (JSON.stringify(preliminaryScores(state)) !== JSON.stringify(scores)) throw new Error("Independent preliminary scores are immutable.");
       return { savedAt: state.review.ownerPreliminarySavedAt!.toISOString() };
     }
     if (!["PENDING", "IN_REVIEW"].includes(state.review.status) || state.attempt.status === "FINALIZED") throw new Error("Review is closed.");
@@ -140,7 +141,7 @@ export async function savePreliminaryReview(db: PrismaClient, attemptId: string,
 }
 
 /**
- * Sole-owner final sign-off is atomic with the immutable final audit snapshot and 100-point result.
+ * The assigned reviewer's final sign-off is atomic with the immutable audit snapshot and 100-point result.
  * The schema permits one aggregate ReviewCase per attempt: resolving it requires all three owner
  * scores and all six settled receipts. Missing/pending judges never imply zero written points.
  * No model/job/receipt is updated and no client-supplied total is accepted. A finalized
@@ -152,7 +153,7 @@ export async function finalizeOwnerReview(db: PrismaClient, attemptId: string, i
   const parsed = finalInputSchema.parse(input);
   return db.$transaction(async (tx) => {
     const state = await loadReview(tx, id, owner);
-    preliminaryScores(state, owner);
+    preliminaryScores(state);
     const scores = validateOwnerScores(parsed.scores, state.responses.map((r) => r.id));
     const policy = state.attempt.scoringPolicy;
     if (!policy || policy.evaluationJudgmentPoints !== 40 || policy.rubricApplicationPoints !== 30
@@ -190,7 +191,7 @@ export async function finalizeOwnerReview(db: PrismaClient, attemptId: string, i
   }, { timeout: 15000 });
 }
 
-/** Resolve a review URL on the server after fresh sole-owner authorization; no posted attempt identity is trusted. */
+/** Resolve a review URL after fresh reviewer authorization; no posted attempt identity is trusted. */
 export async function resolveReviewAttempt(db: PrismaClient, reviewCaseId: string): Promise<string> {
   await requireOwner();
   const review = await db.reviewCase.findUniqueOrThrow({ where: { id: idSchema.parse(reviewCaseId) }, select: { attemptId: true } });

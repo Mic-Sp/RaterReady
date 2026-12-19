@@ -11,7 +11,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.requireAdmin.mockResolvedValue({ role: "ADMIN_REVIEWER", accountCode: "admin-michael" });
+  mocks.requireAdmin.mockResolvedValue({ role: "ADMIN_REVIEWER", accountCode: "another-admin" });
   mocks.reserve.mockResolvedValue(true);
 });
 
@@ -19,7 +19,7 @@ describe("admin judge health action", () => {
   it("rejects unauthorized calls before consuming quota or invoking a provider", async () => {
     mocks.requireAdmin.mockRejectedValueOnce(new Error("forged or stale session"));
     expect(await runJudgeHealthCheck()).toEqual({ status: "unavailable" });
-    mocks.requireAdmin.mockResolvedValueOnce({ role: "ADMIN_REVIEWER", accountCode: "other-admin" });
+    mocks.requireAdmin.mockResolvedValueOnce({ role: "CANDIDATE", accountCode: "admin-michael" });
     expect(await runJudgeHealthCheck()).toEqual({ status: "unavailable" });
     expect(mocks.reserve).not.toHaveBeenCalled();
     expect(mocks.probe).not.toHaveBeenCalled();

@@ -43,8 +43,8 @@ export async function listControlPanelAccounts(db: PrismaClient, query: Record<s
       : latest.status === "FINALIZED" ? "Not yet passed" : latest.status === "IN_PROGRESS" && latest.expiresAt && latest.expiresAt > now ? "In progress" : "Attempt ended";
     return { ...account, createdAt: account.createdAt.toISOString(), emailVerifiedAt: account.emailVerifiedAt?.toISOString() ?? null,
       practiced: learning.practiced.size, examStatus,
-      manageable: account.role === "CANDIDATE" && account.accountCode !== "admin-michael" && account.accountStatus !== "REVOKED",
-      erasable: account.role === "CANDIDATE" && account.accountCode !== "admin-michael",
+      manageable: account.role === "CANDIDATE" && account.accountStatus !== "REVOKED",
+      erasable: account.role === "CANDIDATE",
       recoveryAvailable: account.role === "CANDIDATE" && !account.isSyntheticFixture && account.accountStatus === "ACTIVE"
         && Boolean(account.email && closedAlphaConsentAcceptedAt && closedAlphaConsentVersion),
     };

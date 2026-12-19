@@ -15,7 +15,7 @@ const listingSelect = { code: true, title: true, organization: true, url: true, 
 /** Owner RBAC is enforced in the DAL as well as every admin page/action. */
 async function requireOpportunityAdmin() {
   const owner = await requireAdmin();
-  if (owner.role !== "ADMIN_REVIEWER" || owner.accountCode !== "admin-michael") throw new AuthorizationError(403);
+  if (owner.role !== "ADMIN_REVIEWER") throw new AuthorizationError(403);
   return owner;
 }
 

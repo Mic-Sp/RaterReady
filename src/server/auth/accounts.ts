@@ -38,7 +38,7 @@ const approvedAccounts: Readonly<Record<string, Role>> = {
 /**
  * Seed accounts retain exact code/role checks. Active live candidates with recorded consent
  * may learn while verification is pending. The timed-exam service independently gates new
- * live attempts on verification; sign-in never grants exam eligibility by itself.
+ * live attempts on verification. Live reviewers are authorized by their stored role.
  * Sign-in fields cannot provision an account, select its role or establish verification/consent.
  */
 function activeIdentity(user: {
@@ -48,9 +48,10 @@ function activeIdentity(user: {
 }): AuthIdentity | null {
   if (user.deletedAt || user.accountStatus !== "ACTIVE") return null;
   const reserved = Object.hasOwn(approvedAccounts, user.accountCode);
+  const liveRoleAllowed = user.role === "CANDIDATE" || user.role === "ADMIN_REVIEWER";
   if (user.isSyntheticFixture) {
     if (!reserved || approvedAccounts[user.accountCode] !== user.role) return null;
-  } else if (reserved || user.role !== "CANDIDATE" || !user.email
+  } else if (reserved || !liveRoleAllowed || !user.email
     || !user.closedAlphaConsentAcceptedAt || !user.closedAlphaConsentVersion?.trim()) return null;
   // Derived account labels never reuse a stale database demoLabel on a live identity.
   return { id: user.id, name: user.name, accountCode: user.accountCode, role: user.role, sessionVersion: user.sessionVersion,

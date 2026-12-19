@@ -18,7 +18,7 @@ export async function startGoogleSignIn(version: string, connect: boolean, formD
   try {
     await beginGoogleIntent(env.AUTH_SECRET, { consent: formData.get("consent") === "accepted", local });
     const redirectTo = connect ? "/account?notice=google-linked"
-      : tourFormRequested(formData) ? tourDestination : assessmentReturnPath(formData.get("redirectTo")) ?? "/dashboard";
+      : tourFormRequested(formData) ? tourDestination : assessmentReturnPath(formData.get("redirectTo")) ?? "/";
     target = await signIn("google", { redirect: false, redirectTo });
   } catch { redirect("/login?error=GoogleSignIn"); }
   redirect(target);

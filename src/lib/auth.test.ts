@@ -191,12 +191,26 @@ describe("Credentials and database-authoritative RBAC", () => {
     }
   });
 
-  it.each(["no-consent", "live-admin", "unapproved-synthetic"])("fails closed for %s provisioning", async (kind) => {
+  it.each(["no-consent", "unapproved-synthetic"])("fails closed for %s provisioning", async (kind) => {
     records.push({ ...initial[0], id: "alpha", accountCode: "alpha", isSyntheticFixture: kind === "unapproved-synthetic",
       email: "alpha@example.invalid", emailVerifiedAt: null,
       closedAlphaConsentAcceptedAt: kind === "no-consent" ? null : new Date(), closedAlphaConsentVersion: "alpha-v1",
-      role: kind === "live-admin" ? "ADMIN_REVIEWER" : "CANDIDATE" });
+      role: "CANDIDATE" });
     expect(await session((await login("alpha", testPasswords["demo-marcus"])).cookie)).toBeNull();
+  });
+
+  it("allows a provisioned live reviewer through the admin console and review route guards", async () => {
+    records.push({ ...initial[0], id: "live-reviewer", accountCode: "live-reviewer", role: "ADMIN_REVIEWER",
+      isSyntheticFixture: false, email: "reviewer@example.invalid", closedAlphaConsentAcceptedAt: new Date(),
+      closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION });
+    const result = await login("reviewer@example.invalid", testPasswords["demo-marcus"]);
+    expect((await session(result.cookie)).user).toMatchObject({ accountCode: "live-reviewer", role: "ADMIN_REVIEWER" });
+    state.cookie = result.cookie;
+    await expect(requireAdmin()).resolves.toMatchObject({ id: "live-reviewer" });
+    for (const path of ["/admin", "/admin/reviews", "/admin/reviews/case-1"]) {
+      expect((await protectedRequest(path, result.cookie))?.headers.get("x-middleware-next")).toBe("1");
+    }
+    await expect(requireCandidate()).rejects.toMatchObject({ status: 403 });
   });
 
   it.each(["/admin", "/admin/review/attempt-1", "/api/admin/review", "/%61dmin/review", "/admin%2Freview", "/%2fadmin/review"])("blocks a learner from %s in middleware", async (path) => {

@@ -21,7 +21,7 @@ function parseScores(form: FormData) {
 /** Each mutation reauthorizes independently of the page, then delegates scoring and immutable audit writes to Step 8A. */
 async function mutateReview(form: FormData, final: boolean): Promise<ReviewFormState> {
   const owner = await requireAdmin();
-  if (owner.role !== "ADMIN_REVIEWER" || owner.accountCode !== "admin-michael") throw new Error("Forbidden.");
+  if (owner.role !== "ADMIN_REVIEWER") throw new Error("Forbidden.");
   let caseId: string;
   let attemptId: string;
   try {

@@ -20,10 +20,10 @@ const attemptSelect = { id: true, candidateId: true, mode: true, track: true, st
   responses: { select: { id: true, position: true } },
 } as const satisfies Prisma.AssessmentAttemptSelect;
 
-/** The active pilot owner alone may inspect/resolve appeals; authorization is repeated in each public service. */
+/** Require a fresh reviewer session for each appeal inspection or resolution. */
 async function requireAppealAdmin() {
   const owner = await requireAdmin();
-  if (owner.role !== "ADMIN_REVIEWER" || owner.accountCode !== "admin-michael") throw new AuthorizationError(403);
+  if (owner.role !== "ADMIN_REVIEWER") throw new AuthorizationError(403);
   return owner;
 }
 

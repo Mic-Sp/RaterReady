@@ -16,8 +16,9 @@ beforeEach(() => {
 
 it.each([
   [false, ["1"], null, "/dashboard?tour=1"],
-  [false, ["1", "1"], null, "/dashboard"],
-  [false, ["https://external.invalid"], null, "/dashboard"],
+  [false, [], null, "/"],
+  [false, ["1", "1"], null, "/"],
+  [false, ["https://external.invalid"], null, "/"],
   [false, ["1"], "/practice/demo?resume=yes", "/practice/demo?resume=yes"],
   [true, ["1"], null, "/account?notice=google-linked"],
 ] as const)("keeps Google linking and recovery distinct from the fixed tour (%s, %j, %s)", async (connect, flags, recovery, expected) => {

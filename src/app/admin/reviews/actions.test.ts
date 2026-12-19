@@ -18,7 +18,7 @@ function form(rationale?: string) {
   return data;
 }
 beforeEach(() => {
-  vi.resetAllMocks(); mocks.guard.mockResolvedValue({ accountCode: "admin-michael", role: "ADMIN_REVIEWER" }); mocks.resolve.mockResolvedValue("attempt");
+  vi.resetAllMocks(); mocks.guard.mockResolvedValue({ accountCode: "another-admin", role: "ADMIN_REVIEWER" }); mocks.resolve.mockResolvedValue("attempt");
   mocks.redirect.mockImplementation((path) => { throw new Error(`REDIRECT:${path}`); });
 });
 describe("review action security and validation", () => {

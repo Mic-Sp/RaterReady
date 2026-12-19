@@ -8,11 +8,11 @@ import type { JudgeHealthState } from "../../lib/judge-health";
 import { consumeJudgeHealthCheckBudget } from "../../server/auth/registration-rate-limit";
 import { probeWrittenJudges } from "../../server/ai/judge-health";
 
-/** Three checks per 15 minutes across the deployment. A fresh sole-owner session is required before spending quota. */
+/** Three checks per 15 minutes across the deployment. Require a fresh reviewer session before spending quota. */
 export async function runJudgeHealthCheck(): Promise<JudgeHealthState> {
   try {
     const owner = await requireAdmin();
-    if (owner.accountCode !== "admin-michael" || owner.role !== "ADMIN_REVIEWER") return { status: "unavailable" };
+    if (owner.role !== "ADMIN_REVIEWER") return { status: "unavailable" };
     if (!await consumeJudgeHealthCheckBudget(prisma, env.AUTH_SECRET)) return { status: "limited" };
     const result = await probeWrittenJudges();
     revalidatePath("/admin");

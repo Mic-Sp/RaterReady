@@ -18,10 +18,10 @@ const receiptSchema = z.object({
   blueprintVersion: z.number().int().positive(), scoringPolicyVersion: z.number().int().positive(),
 });
 const lifecycleSchema = z.object({ status: z.enum(["ACTIVE", "SUSPENDED", "REVOKED"]), reason: z.string().trim().min(1).max(4000) }).strict();
-/** Fresh sole-owner RBAC on every administrative service, independent of page/action guards. */
+/** Fresh reviewer RBAC on every administrative service, independent of page/action guards. */
 async function requireCredentialAdmin() {
   const owner = await requireAdmin();
-  if (owner.role !== "ADMIN_REVIEWER" || owner.accountCode !== "admin-michael") throw new AuthorizationError(403);
+  if (owner.role !== "ADMIN_REVIEWER") throw new AuthorizationError(403);
   return owner;
 }
 

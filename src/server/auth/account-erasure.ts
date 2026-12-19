@@ -37,7 +37,7 @@ async function eraseAccount(tx: Prisma.TransactionClient, target: string, actor:
   const user = await tx.user.findUnique({ where: { id: target }, select: {
     role: true, accountCode: true, accountStatus: true, sessionVersion: true, isSyntheticFixture: true, deletedAt: true,
   } });
-  if (!user || user.role !== "CANDIDATE" || user.accountCode === "admin-michael") return false;
+  if (!user || user.role !== "CANDIDATE") return false;
   if (reason === "LEARNER_REQUEST" && (user.isSyntheticFixture || user.accountStatus !== "ACTIVE" || user.sessionVersion !== actor.sessionVersion)) return false;
   if (user.deletedAt) return true;
 

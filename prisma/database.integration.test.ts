@@ -2015,6 +2015,50 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await prisma.reviewCase.findUnique({ where: { attemptId: attempt } })).toMatchObject({ ownerId: null, ownerPreliminaryJson: null, status: "PENDING" });
   });
 
+  it("allows a live reviewer to open the console, inspect a case and complete rubric-first adjudication", async () => {
+    const reviewer = await prisma.user.create({ data: {
+      name: "DEMO - SYNTHETIC test reviewer", accountCode: `reviewer-${randomUUID()}`,
+      email: `reviewer-${randomUUID()}@example.invalid`, role: "ADMIN_REVIEWER", isSyntheticFixture: false,
+      closedAlphaConsentAcceptedAt: new Date(), closedAlphaConsentVersion: CLOSED_ALPHA_TERMS_VERSION,
+    } });
+    capstoneCandidateIds.push(reviewer.id);
+    const { id, attempt } = await submittedForGrading();
+    const reviewCase = await prisma.reviewCase.findUniqueOrThrow({ where: { attemptId: attempt } });
+    await processWrittenGrading(prisma, attempt);
+    const guard = reviewAuth.requireAdmin.getMockImplementation()!;
+    const liveGuard = () => authorizeSession(prisma, {
+      user: { id: reviewer.id, sessionVersion: reviewer.sessionVersion }, expires: new Date(Date.now() + 60_000).toISOString(),
+    }, "ADMIN_REVIEWER");
+    reviewAuth.requireAdmin.mockImplementation(liveGuard);
+    try {
+      expect((await getReviewConsole(prisma)).queue).toContainEqual(expect.objectContaining({ reviewCaseId: reviewCase.id }));
+      await expect(listAdminCredentials(prisma)).resolves.toEqual(expect.any(Array));
+      await expect(listAdminOpportunities(prisma)).resolves.toEqual(expect.any(Array));
+      await expect(listAdminAppeals(prisma)).resolves.toHaveProperty("pending");
+      expect(await inspectReviewCase(prisma, reviewCase.id)).toMatchObject({ stage: "PRELIMINARY" });
+      await expect(inspectUnlockedReview(prisma, attempt)).rejects.toThrow(/preliminary/i);
+      const scores = await ownerScores(attempt);
+      await savePreliminaryReview(prisma, attempt, scores);
+      reviewAuth.requireAdmin.mockImplementation(guard);
+      await expect(finalizeOwnerReview(prisma, attempt, { scores, rationale: "DEMO - SYNTHETIC: assigned reviewer required." })).rejects.toThrow();
+      reviewAuth.requireAdmin.mockImplementation(liveGuard);
+      expect(await inspectReviewCase(prisma, reviewCase.id)).toMatchObject({ stage: "ADJUDICATION" });
+      await expect(finalizeOwnerReview(prisma, attempt, { scores, rationale: "DEMO - SYNTHETIC: reviewed the supplied evidence." }))
+        .resolves.toMatchObject({ passed: true });
+      expect(await prisma.reviewCase.findUniqueOrThrow({ where: { id: reviewCase.id } })).toMatchObject({
+        ownerId: reviewer.id, status: "FINALIZED",
+      });
+      expect(await prisma.credential.count({ where: { attemptId: attempt } })).toBe(1);
+      reviewAuth.requireCandidate.mockResolvedValueOnce({ id, role: "CANDIDATE" });
+      const appeal = await submitGradingAppeal(prisma, attempt, {
+        reason: "RUBRIC_APPLICATION", evidenceNote: "DEMO - SYNTHETIC: please review the written alignment score.",
+      });
+      await expect(resolveGradingAppeal(prisma, appeal.reference, { disposition: "UPHELD", rationale: "DEMO - SYNTHETIC: score upheld." }))
+        .resolves.toMatchObject({ disposition: "UPHELD" });
+    } finally { reviewAuth.requireAdmin.mockImplementation(guard); }
+    expect(await inspectReviewCase(prisma, reviewCase.id)).toMatchObject({ stage: "ADJUDICATION", status: "FINALIZED" });
+  });
+
   it("projects the reviewer queue and history without anchoring on a disagreement before independent scoring", async () => {
     const runtime = testGradingRuntime("disagree");
     const { attempt } = await submittedForGrading(runtime);
@@ -2472,7 +2516,7 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
   it("provisions one invited Google learner after verification and explicit consent, including simultaneous returns", async () => {
     vi.stubEnv("ALLOW_PUBLIC_REGISTRATION", "false");
     const email = `google-${randomUUID()}@example.invalid`;
-    const profile = { sub: randomUUID(), email: email.toUpperCase(), email_verified: true, hd: "example.invalid" };
+    const profile = { sub: randomUUID(), email: email.toUpperCase(), email_verified: true, hd: "example.invalid", role: "ADMIN_REVIEWER" };
     const accepted = { consent: true };
     expect(await resolveGoogleCandidate(prisma, profile, accepted)).toEqual({ error: "GoogleEnrollmentClosed" });
     vi.stubEnv("GOOGLE_ALPHA_INVITED_EMAILS", email);
@@ -2487,6 +2531,28 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     expect(await resolveGoogleCandidate(prisma, { ...profile, email: `renamed-${email}` }, accepted)).toMatchObject({ identity: { id: user.id } });
     await prisma.user.update({ where: { id: user.id }, data: { accountStatus: "DISABLED" } });
     expect(await resolveGoogleCandidate(prisma, profile, accepted)).toEqual({ error: "AccessDenied" });
+  });
+
+  it("keeps a prelinked Google identity through promotion and grants only the stored role to the fresh session", async () => {
+    const email = `reviewer-${randomUUID()}@example.invalid`;
+    const profile = { sub: randomUUID(), email, email_verified: true, hd: "example.invalid" };
+    const result = await resolveGoogleCandidate(prisma, profile, { consent: true });
+    expect(result).toHaveProperty("identity");
+    const candidate = await prisma.user.findUniqueOrThrow({ where: { email } });
+    capstoneCandidateIds.push(candidate.id);
+    const promoted = await prisma.user.update({ where: { id: candidate.id }, data: { role: "ADMIN_REVIEWER" } });
+    expect(promoted).toMatchObject({
+      googleSubject: profile.sub, role: "ADMIN_REVIEWER", isSyntheticFixture: false, sessionVersion: candidate.sessionVersion + 1,
+    });
+    expect(await findActiveSessionUser(prisma, candidate)).toBeNull();
+    const linkedSignIn = await resolveGoogleCandidate(prisma, profile, { consent: false });
+    if (!("identity" in linkedSignIn) || !linkedSignIn.identity) throw new Error("Prelinked Google identity failed to resolve");
+    const session = { user: linkedSignIn.identity, expires: new Date(Date.now() + 60_000).toISOString() };
+    await expect(authorizeSession(prisma, session, "ADMIN_REVIEWER")).resolves.toMatchObject({ id: candidate.id, role: "ADMIN_REVIEWER" });
+    await expect(authorizeSession(prisma, session, "CANDIDATE")).rejects.toMatchObject({ status: 403 });
+    expect(await resolveGoogleCandidate(prisma, { ...profile, sub: randomUUID() }, { consent: true })).toEqual({ error: "AccessDenied" });
+    await expect(prisma.user.update({ where: { id: candidate.id }, data: { isSyntheticFixture: true } }))
+      .rejects.toThrow(/google_identity_live_candidate/);
   });
 
   it("links a matching verified local learner in place with their existing password, modules and attempts", async () => {
