@@ -99,7 +99,11 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
     try {
       session.flushLocal();
       if (!await session.refresh()) return;
-      const result = await submitCapstoneExamAction({ attemptId: session.current.id, revision: session.knownRevision(), confirmed: true, integrity: integrityCheckpoint() });
+      // Sample after the refresh so the final checkpoint includes time accrued while waiting.
+      const integrity = integrityCheckpoint();
+      const result = await submitCapstoneExamAction({
+        attemptId: session.current.id, revision: session.knownRevision(), confirmed: true, integrity,
+      });
       if (result.snapshot) session.applySnapshot(result.snapshot);
       if (result.code === "SUBMITTED") setSubmittedHere(true);
       if (result.code === "INCOMPLETE" && result.incompletePositions?.length) {

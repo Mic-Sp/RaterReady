@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { IntegrityCounters } from "../../../server/domain/capstone-integrity";
 
+const idleDelayMs = 60_000;
+const activityEvents = ["pointerdown", "keydown", "scroll", "input"] as const;
+
 /** Match delivered capture/print shortcuts, including shifted digit keys on non-US layouts. */
 export function isCaptureShortcut(event: KeyboardEvent) {
   return event.key === "PrintScreen" || event.code === "PrintScreen"
@@ -19,8 +22,12 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
     const root = exam.current;
     if (!active || !root) return;
     const documentId = crypto.randomUUID();
-    const counters: IntegrityCounters = { blockedPasteCount: 0, captureShortcutCount: 0, awayMs: 0, focusLossCount: 0 };
+    const counters = {
+      blockedPasteCount: 0, captureShortcutCount: 0, awayMs: 0, focusLossCount: 0, tabSwitchCount: 0, idleMs: 0,
+    } satisfies IntegrityCounters;
     let awaySince: number | null = null;
+    let wasHidden = document.visibilityState === "hidden";
+    let idleStartsAt = performance.now() + idleDelayMs;
     let captureShield = false;
     let printDown = false;
     let captureTimer = 0;
@@ -28,9 +35,19 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
     let internalDrag: EventTarget | null = null;
     let lastAcknowledged = "";
     const url = `/api/capstone/${encodeURIComponent(attemptId)}/integrity`;
+    function activity() {
+      if (awaySince !== null) return;
+      const now = performance.now();
+      // Keep the last interaction precise, coalescing typing and scroll reports into the heartbeat.
+      if (now > idleStartsAt) counters.idleMs += now - idleStartsAt;
+      idleStartsAt = now + idleDelayMs;
+    }
     function checkpoint() {
-      const awayMs = Math.round(counters.awayMs + (awaySince === null ? 0 : performance.now() - awaySince));
-      return { ...counters, documentId, awayMs };
+      // Sample the open interval without restarting the inactivity clock on each heartbeat.
+      const now = performance.now();
+      const awayMs = Math.round(counters.awayMs + (awaySince === null ? 0 : now - awaySince));
+      const idleMs = Math.round(counters.idleMs + (awaySince === null ? Math.max(0, now - idleStartsAt) : 0));
+      return { ...counters, documentId, awayMs, idleMs };
     }
     latest.current = checkpoint;
     async function report() {
@@ -46,6 +63,7 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
     function leave() {
       if (awaySince !== null) return;
       awaySince = performance.now();
+      counters.idleMs += Math.max(0, awaySince - idleStartsAt);
       counters.focusLossCount++;
       shield();
       void report();
@@ -55,16 +73,27 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
       else void report();
     }
     function enter() {
-      if (document.hidden) return;
-      if (awaySince !== null) counters.awayMs += performance.now() - awaySince;
+      if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+      if (awaySince !== null) {
+        const now = performance.now();
+        counters.awayMs += now - awaySince;
+        idleStartsAt = now + idleDelayMs;
+      }
       awaySince = null;
       captureShield = false;
       printDown = false;
       shield();
       void report();
     }
-    function visibility() {
-      if (document.hidden || !document.hasFocus()) leave();
+    function visibility(event?: Event) {
+      const hidden = document.visibilityState === "hidden";
+      const switched = event?.type === "visibilitychange" && hidden && !wasHidden;
+      wasHidden = hidden;
+      if (switched) {
+        counters.tabSwitchCount++;
+        // Blur may already have opened the away interval. Still send the new switch count.
+        pageHide();
+      } else if (hidden || !document.hasFocus()) leave();
       else enter();
     }
     function capture(event: KeyboardEvent) {
@@ -114,6 +143,9 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", pageHide);
     window.addEventListener("pageshow", visibility);
+    for (const event of activityEvents) {
+      window.addEventListener(event, activity, { capture: true, passive: true });
+    }
     window.addEventListener("keydown", capture, true);
     window.addEventListener("keyup", capture, true);
     visibility();
@@ -133,6 +165,9 @@ export function useExamIntegrity(attemptId: string, active: boolean) {
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", pageHide);
       window.removeEventListener("pageshow", visibility);
+      for (const event of activityEvents) {
+        window.removeEventListener(event, activity, true);
+      }
       window.removeEventListener("keydown", capture, true);
       window.removeEventListener("keyup", capture, true);
       root.removeAttribute("data-shielded");
