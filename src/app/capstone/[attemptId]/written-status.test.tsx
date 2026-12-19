@@ -5,6 +5,7 @@ import type { CapstoneWorkspace } from "../../../server/capstone/workspace";
 import { CapstoneExam } from "./workspace";
 
 vi.mock("../workspace-actions", () => ({ autosaveCapstoneAction: vi.fn(), submitCapstoneExamAction: vi.fn(), syncCapstoneClockAction: vi.fn().mockResolvedValue(null) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("../../credentials/actions", () => ({ updateCredentialSharingAction: vi.fn() }));
 vi.mock("../../appeals/actions", () => ({ submitAppealAction: vi.fn() }));
 afterEach(cleanup);

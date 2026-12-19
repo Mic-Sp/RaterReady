@@ -36,6 +36,41 @@ async function accessible(page: Page) {
   await expectSyntheticBadges(page);
 }
 
+test("demo-marcus can submit a saved exam when the browser session endpoint is unavailable", async ({ page }) => {
+  const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  let candidateId: string | undefined;
+  try {
+    candidateId = (await prepare(db)).id;
+    const attempt = await start(page, db, candidateId);
+    const responses = await db.submissionResponse.findMany({ where: { attemptId: attempt.id },
+      include: { scenario: true } });
+    const sentences = ["DEMO - SYNTHETIC: I checked the source.", "I compared both responses.", "I applied the rubric."];
+    for (const response of responses) {
+      await db.submissionResponse.update({ where: { id: response.id }, data: {
+        selectionsJson: response.scenario.answerKeyJson!,
+        writtenJustification: [1, 3, 6].includes(response.position)
+          ? sentences.slice(0, response.scenario.expectedSentenceMin ?? 1).join(" ") : null,
+      } });
+    }
+    await page.reload();
+    await page.getByRole("button", { name: "Review Final Submission", exact: true }).click();
+    const card = page.getByRole("region", { name: "Confirm Final Submission" });
+    await card.getByRole("checkbox").check();
+    // Keep the authorized cookie. Fail just the browser's extra Auth.js session request.
+    await page.route("**/api/auth/session", (route) => route.abort());
+    await card.getByRole("button", { name: "Submit Qualification Exam", exact: true }).click();
+
+    await expect(page).toHaveURL(`/capstone/${attempt.id}?notice=submitted`);
+    await expect(page.getByRole("heading", { name: /Submitted — Responses Locked/ })).toBeVisible();
+    expect(await db.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({
+      status: "PENDING_REVIEW", submissionKey: `capstone:${attempt.id}`,
+    });
+  } finally {
+    if (candidateId) await clearCapstones(db, candidateId);
+    await db.$disconnect();
+  }
+});
+
 test("six-slot autosave reloads, suppresses coaching and locks a confirmed 95-point alternative submission", async ({ page }) => {
   test.setTimeout(120000);
   const db = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL }); let id: string | undefined;

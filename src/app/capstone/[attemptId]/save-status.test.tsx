@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CapstoneExam } from "./workspace";
 import { CapstoneSaveStatus } from "./save-status";
 import type { CapstoneMutationResult, CapstoneWorkspace } from "../../../server/capstone/workspace";
 
-const mocks = vi.hoisted(() => ({ autosave: vi.fn(), sync: vi.fn() }));
-vi.mock("../workspace-actions", () => ({ autosaveCapstoneAction: mocks.autosave, syncCapstoneClockAction: mocks.sync, submitCapstoneExamAction: vi.fn() }));
+const mocks = vi.hoisted(() => ({ autosave: vi.fn(), sync: vi.fn(), submit: vi.fn(), session: vi.fn(), replace: vi.fn() }));
+vi.mock("../workspace-actions", () => ({ autosaveCapstoneAction: mocks.autosave, syncCapstoneClockAction: mocks.sync, submitCapstoneExamAction: mocks.submit }));
+vi.mock("next-auth/react", () => ({ getSession: mocks.session }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock("../../credentials/actions", () => ({ updateCredentialSharingAction: vi.fn() }));
 vi.mock("../../appeals/actions", () => ({ submitAppealAction: vi.fn() }));
 const initial: CapstoneWorkspace = { snapshot: { id: "attempt", status: "IN_PROGRESS", revision: 0,
@@ -82,5 +84,72 @@ describe("source-first Generalist Qualification Exam and truthful live save conf
     expect(status.getAttribute("data-save-state")).not.toBe("saved");
     expect(status.textContent).not.toContain("Saved to server at");
     expect(status.textContent).toContain("Last server-confirmed save:");
+  });
+});
+
+/** Open the confirmation card with a complete, server-saved attempt. */
+async function confirmSavedExam() {
+  const saved: CapstoneWorkspace = {
+    snapshot: { ...initial.snapshot, revision: 1, savedAt: initial.snapshot.serverNow },
+    slots: initial.slots.map((slot) => ({ ...slot, draft: { ...slot.draft, judgment: "TIE",
+      verifiedSourceIds: ["demo-private-record"], writtenJustification: "DEMO - SYNTHETIC: I checked the source." } })),
+  };
+  mocks.sync.mockResolvedValue(saved.snapshot);
+  render(<CapstoneExam userId="demo-marcus" initial={saved} />);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Review Final Submission" })); });
+  const card = within(screen.getByRole("region", { name: "Confirm Final Submission" }));
+  fireEvent.click(card.getByRole("checkbox"));
+  return { card, saved };
+}
+
+describe("confirmed exam submission", () => {
+  beforeEach(() => { mocks.session.mockResolvedValue({ user: { id: "demo-marcus" } }); });
+
+  it("submits and opens the locked result even when a second client session refresh would fail", async () => {
+    mocks.session.mockResolvedValueOnce({ user: { id: "demo-marcus" } }).mockRejectedValue(new Error("Session endpoint unavailable"));
+    const { card, saved } = await confirmSavedExam();
+    const snapshot = { ...saved.snapshot, revision: 2, status: "PENDING_REVIEW", submittedAt: saved.snapshot.serverNow };
+    mocks.submit.mockResolvedValue({ ok: true, code: "SUBMITTED", snapshot });
+    mocks.sync.mockResolvedValue(null);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Check Server Status" })); });
+    expect((card.getByRole("button", { name: "Submit Qualification Exam" }) as HTMLButtonElement).disabled).toBe(false);
+
+    await act(async () => { fireEvent.click(card.getByRole("button", { name: "Submit Qualification Exam" })); });
+
+    expect(mocks.submit).toHaveBeenCalledWith({
+      attemptId: "attempt", revision: 1, confirmed: true,
+      integrity: expect.objectContaining({ tabSwitchCount: 0, idleMs: 0 }),
+    });
+    expect(mocks.session).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { name: /Submitted — Responses Locked/ })).toBe(document.activeElement);
+    expect(mocks.replace).toHaveBeenCalledWith("/capstone/attempt?notice=submitted", { scroll: false });
+  });
+
+  it("shows a server validation failure beside the confirmation controls", async () => {
+    const { card } = await confirmSavedExam();
+    mocks.submit.mockResolvedValue({ ok: false, code: "CONFIRMATION", snapshot: null });
+    await act(async () => { fireEvent.click(card.getByRole("button", { name: "Submit Qualification Exam" })); });
+    expect(card.getByRole("alert").textContent).toContain("Explicit final-submission confirmation is required.");
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("keeps the incomplete-response error visible beside the submission controls", async () => {
+    const { card, saved } = await confirmSavedExam();
+    mocks.submit.mockResolvedValue({ ok: false, code: "INCOMPLETE", snapshot: saved.snapshot, incompletePositions: [2] });
+    await act(async () => { fireEvent.click(card.getByRole("button", { name: "Submit Qualification Exam" })); });
+    const submission = within(screen.getByRole("region", { name: "Final Submission" }));
+    expect(submission.getByRole("alert").textContent).toContain("Complete the remaining required fields");
+    expect(screen.getByRole("heading", { name: "Question 2" })).toBeTruthy();
+  });
+
+  it("shows a safe error near confirmation even if recovery cannot complete", async () => {
+    const { card } = await confirmSavedExam();
+    mocks.submit.mockRejectedValue(new Error("PRIVATE_DATABASE_ERROR"));
+    mocks.session.mockImplementation(() => new Promise(() => {}));
+    await act(async () => { fireEvent.click(card.getByRole("button", { name: "Submit Qualification Exam" })); });
+    expect(card.getByRole("alert").textContent).toContain("Submission confirmation is unavailable.");
+    expect(card.queryByText(/PRIVATE_DATABASE_ERROR/)).toBeNull();
+    expect((card.getByRole("button", { name: "Submit Qualification Exam" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 });

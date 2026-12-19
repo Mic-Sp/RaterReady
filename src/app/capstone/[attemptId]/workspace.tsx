@@ -9,6 +9,7 @@ import { ResearchDrawer } from "../../components/research-drawer";
 import { SyntheticDisclosure, SyntheticText } from "../../components/demo-badge";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { CapstoneWorkspace } from "../../../server/capstone/workspace";
 import { capstoneResponseComplete } from "../../../lib/capstone-responses";
@@ -37,6 +38,7 @@ function duration(seconds: number) { return `${Math.floor(seconds / 3600).toStri
 
 /** Multi-slot exam shares A/B regions but deliberately includes no practice coaching, reference guide, hints or correctness feedback. */
 export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; userId: string }) {
+  const router = useRouter();
   const session = useCapstoneSession(initial, userId);
   const remaining = useCapstoneCountdown(session.current, session.sync);
   const { slotNavigation, setSlotNavigation } = session;
@@ -46,6 +48,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
   const [confirming, setConfirming] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState("");
   const [submittedHere, setSubmittedHere] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
@@ -80,6 +83,7 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
 
   async function prepareSubmission() {
     setPreparing(true);
+    setSubmissionError("");
     try {
       session.flushLocal();
       if (!await session.refresh() || !await session.flush()) return;
@@ -94,30 +98,44 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
   }
 
   async function finalSubmit() {
-    if (!confirmed) { session.setMessage(capstoneSaveMessages.CONFIRMATION); return; }
+    if (!confirmed) { setSubmissionError(capstoneSaveMessages.CONFIRMATION); return; }
     setSubmitting(true);
+    setSubmissionError("");
     try {
       session.flushLocal();
-      if (!await session.refresh()) return;
-      // Sample after the refresh so the final checkpoint includes time accrued while waiting.
+      // The action rechecks the session, ownership and deadline. Requiring a second
+      // browser session fetch here can discard a confirmed click before that check.
       const integrity = integrityCheckpoint();
       const result = await submitCapstoneExamAction({
         attemptId: session.current.id, revision: session.knownRevision(), confirmed: true, integrity,
       });
       if (result.snapshot) session.applySnapshot(result.snapshot);
-      if (result.code === "SUBMITTED") setSubmittedHere(true);
+      if (result.ok && result.code === "SUBMITTED" && result.snapshot) {
+        setSubmittedHere(true);
+        router.replace(`/capstone/${encodeURIComponent(result.snapshot.id)}?notice=submitted`, { scroll: false });
+        return;
+      }
+      setSubmissionError(capstoneSaveMessages[result.code]);
       if (result.code === "INCOMPLETE" && result.incompletePositions?.length) {
         setConfirming(false);
         showIncompleteSubmission(result.incompletePositions);
       } else { session.setInputIssue(undefined); session.setMessage(capstoneSaveMessages[result.code]); }
       if (result.code === "CONFLICT") { session.pauseAutosave("CONFLICT"); setConfirming(false); }
-    } catch (error) { await session.recover(error); session.setMessage("Submission confirmation is unavailable. Check server status before trying again; a received submission stays locked."); }
+    } catch (error) {
+      setSubmissionError("Submission confirmation is unavailable. Check server status before trying again.");
+      void session.recover(error);
+    }
     finally { setSubmitting(false); }
   }
+
+  const submissionAlert = submissionError && <p className="form-error" role="alert">
+    {submissionError}{session.loginHref && <> <Link className="inline-link" href={session.loginHref}>Sign in again to continue.</Link></>}
+  </p>;
 
   if (locked) return <article className="page-card learning-page capstone-result" aria-labelledby="locked-heading">
     <p className="eyebrow"><SyntheticDisclosure>Synthetic exam material</SyntheticDisclosure> · Qualification Exam Mode — Coaching Disabled</p>
     <h1 id="locked-heading" ref={resultHeading} tabIndex={-1}><SyntheticText>{session.current.status === "FINALIZED" ? "Your Finalized Generalist Qualification Exam Result" : session.current.status === "EXPIRED" ? "Generalist Qualification Exam Expired — Responses Locked" : session.current.submittedAt ? "Generalist Qualification Exam Submitted — Responses Locked" : "Generalist Qualification Exam Closed — Responses Locked"}</SyntheticText></h1>
+    {submissionAlert}
     <p>Attempt reference: <span data-testid="capstone-attempt-id"><SyntheticText>{session.current.id}</SyntheticText></span></p>
     {session.current.status === "EXPIRED" ? <p>The server deadline passed. Responses saved before expiry are preserved; late saves and submissions are rejected.</p> : session.current.submittedAt ? <>
       <p role="status"><SyntheticText>{session.current.status === "FINALIZED" ? "Final submission is locked. Owner review has been finalized." : "Final submission is locked. Written grading and owner review are pending."}</SyntheticText></p>
@@ -223,12 +241,13 @@ export function CapstoneExam({ initial, userId }: { initial: CapstoneWorkspace; 
       <label htmlFor="capstone-notes">Research Scratchpad</label><textarea id="capstone-notes" rows={5} maxLength={12000} value={notes} aria-describedby="capstone-notes-notice" onChange={(event) => setNotes(event.target.value)} />
       <button type="button" className="text-button" onClick={() => setNotes("")}>Clear Research Notes</button></details>
     <section className="learning-section" aria-labelledby="submission-heading"><h2 id="submission-heading">Final Submission</h2><p>All six structured evaluations and the three designated justifications are required. Final submission freezes the saved responses permanently.</p>
-      {!confirming ? <><button type="button" className="primary-button" disabled={disabled || session.blocked !== null} aria-describedby="exam-review-caption" onClick={() => { void prepareSubmission(); }}><SyntheticText>{preparing ? "Saving Before Review…" : "Review Final Submission"}</SyntheticText></button>
+      {!confirming ? <>{submissionAlert}<button type="button" className="primary-button" disabled={disabled || session.blocked !== null} aria-describedby="exam-review-caption" onClick={() => { void prepareSubmission(); }}><SyntheticText>{preparing ? "Saving Before Review…" : "Review Final Submission"}</SyntheticText></button>
         <p id="exam-review-caption" className="field-hint control-caption">Check that all required responses are present before confirming.</p>
       </> : <section className="readiness-card" aria-labelledby="confirmation-heading">
         <h3 id="confirmation-heading" ref={confirmationHeading} tabIndex={-1}>Confirm Final Submission</h3><p>All six questions are saved. You cannot edit or resubmit different responses after confirming.</p>
         <label className="radio-choice"><input type="checkbox" checked={confirmed} disabled={submitting} onChange={(event) => setConfirmed(event.target.checked)} /><span>I confirm this is my final submission and understand that my responses will be locked.</span></label>
-        <button className="primary-button" type="button" disabled={!confirmed || submitting || remaining === 0 || session.blocked !== null || session.clockError} aria-describedby="exam-submit-caption" onClick={() => { void finalSubmit(); }}>Submit Qualification Exam</button>
+        {submissionAlert}
+        <button className="primary-button" type="button" disabled={!confirmed || submitting || remaining === 0 || session.blocked !== null} aria-describedby="exam-submit-caption" onClick={() => { void finalSubmit(); }}>{submitting ? "Submitting Exam…" : "Submit Qualification Exam"}</button>
         <p id="exam-submit-caption" className="field-hint control-caption">Lock all six responses for owner review.</p>
         <button className="secondary-button" type="button" disabled={submitting} onClick={() => { setConfirmed(false); setConfirming(false); }}>Return to Editing</button>
       </section>}
