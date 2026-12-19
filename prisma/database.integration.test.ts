@@ -1413,6 +1413,34 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
 
   const browserCheckpoint = { documentId: randomUUID(), focusLossCount: 1, awayMs: 0, blockedPasteCount: 1, captureShortcutCount: 1 };
 
+  it("stores legacy checkpoint defaults and keeps bounded high-water marks for tab switches and idle time", async () => {
+    const id = await capstoneCandidate();
+    const attempt = (await startCapstoneAttempt(prisma, id, startInput())).attempt!;
+    const report = { ...browserCheckpoint, documentId: randomUUID(), captureShortcutCount: 0 };
+    const where = { attemptId_documentId: { attemptId: attempt.id, documentId: report.documentId } };
+    const clock = vi.spyOn(capstoneClock, "capstoneDatabaseNow")
+      .mockResolvedValue(new Date(Date.parse(attempt.startedAt) + 310_000));
+    try {
+      expect(await recordCapstoneIntegrity(prisma, id, attempt.id, report)).toBe(true);
+      expect(await prisma.capstoneIntegritySession.findUniqueOrThrow({ where })).toMatchObject({ tabSwitchCount: 0, idleMs: 0 });
+      expect(await recordCapstoneIntegrity(prisma, id, attempt.id, { ...report, tabSwitchCount: 3, idleMs: 400_000 })).toBe(true);
+      expect(await recordCapstoneIntegrity(prisma, id, attempt.id, { ...report, tabSwitchCount: 1, idleMs: 100 })).toBe(true);
+      expect(await recordCapstoneIntegrity(prisma, id, attempt.id, report)).toBe(true);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(await prisma.capstoneIntegritySession.findUniqueOrThrow({ where })).toMatchObject({ tabSwitchCount: 3, idleMs: 310_000 });
+    const events = await prisma.auditEvent.findMany({
+      where: { action: "CAPSTONE_INTEGRITY_THRESHOLD", targetId: attempt.id }, orderBy: { eventKey: "asc" },
+    });
+    expect(events.map(({ metadataJson }) => metadataJson)).toEqual([
+      { signal: "idleMs", threshold: 300_000, observed: 310_000 },
+      { signal: "tabSwitchCount", threshold: 3, observed: 3 },
+    ]);
+    await expect(prisma.capstoneIntegritySession.update({ where, data: { tabSwitchCount: -1 } })).rejects.toThrow(/check constraint/);
+    await expect(prisma.capstoneIntegritySession.update({ where, data: { idleMs: -1 } })).rejects.toThrow(/check constraint/);
+  });
+
   it("serializes concurrent starts, preserves an accommodated deadline across resumes and isolates all keys", async () => {
     const id = await capstoneCandidate(true, 1.5);
     const [first, duplicate] = await Promise.all([startCapstoneAttempt(prisma, id, startInput()), startCapstoneAttempt(prisma, id, startInput())]);
@@ -1590,12 +1618,17 @@ databaseTests("PostgreSQL schema and repeatable seed", () => {
     for (const row of raw) expect(JSON.stringify(before)).not.toContain(row.scenario.expertExplanation);
     expect(await saveCapstoneDraft(prisma, id, { attemptId: attempt, revision: 0, responses })).toMatchObject({ ok: true });
     expect(await submitCapstoneAttempt(prisma, id, { attemptId: attempt, revision: 1, confirmed: false })).toMatchObject({ code: "CONFIRMATION", ok: false });
-    const [first, retry] = await Promise.all([submitCapstoneAttempt(prisma, id, { attemptId: attempt, revision: 1, confirmed: true }), submitCapstoneAttempt(prisma, id, { attemptId: attempt, revision: 1, confirmed: true })]);
+    const integrity = { ...browserCheckpoint, tabSwitchCount: 3, idleMs: 300_000 };
+    const submission = { attemptId: attempt, revision: 1, confirmed: true, integrity };
+    const [first, retry] = await Promise.all([submitCapstoneAttempt(prisma, id, submission), submitCapstoneAttempt(prisma, id, submission)]);
     expect(first).toMatchObject({ ok: true, code: "SUBMITTED", snapshot: { status: "PENDING_REVIEW", deterministicScore: 95, revision: 2 } });
     expect(retry).toMatchObject({ ok: true, code: "SUBMITTED", snapshot: { id: first.snapshot!.id, submittedAt: first.snapshot!.submittedAt,
       deterministicScore: first.snapshot!.deterministicScore, revision: first.snapshot!.revision, expiresAt: first.snapshot!.expiresAt } });
     const saved = await prisma.assessmentAttempt.findUniqueOrThrow({ where: { id: attempt }, include: { responses: true, credential: true, reviewCase: true } });
     expect(saved).toMatchObject({ status: "PENDING_REVIEW", writtenScore: null, finalScore: null, passed: null, credential: null, reviewCase: { status: "PENDING", triggerReason: "ALPHA_SIGN_OFF" }, submissionKey: `capstone:${attempt}`, revision: 2 });
+    expect(await prisma.capstoneIntegritySession.findMany({ where: { attemptId: attempt } })).toMatchObject([
+      { documentId: integrity.documentId, tabSwitchCount: 3, idleMs: saved.submittedAt!.getTime() - saved.startedAt.getTime() },
+    ]);
     expect(await prisma.aiGradingJob.count({ where: { response: { attemptId: attempt } } })).toBe(6);
     expect(await saveCapstoneDraft(prisma, id, { attemptId: attempt, revision: 2, responses })).toMatchObject({ ok: false, code: "LOCKED" });
     await expect(prisma.submissionResponse.update({ where: { id: saved.responses[0].id }, data: { writtenJustification: "changed after submission" } })).rejects.toThrow(/locked/);

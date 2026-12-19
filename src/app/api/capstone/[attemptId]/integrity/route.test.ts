@@ -23,10 +23,14 @@ it("accepts only bounded counter reports and binds writes to the authenticated c
   expect((await send("x".repeat(1025))).status).toBe(413);
   expect((await send("{}", "text/plain")).status).toBe(415);
   expect((await send(JSON.stringify({ ...report, candidateId: "other" }))).status).toBe(400);
+  expect((await send(JSON.stringify({ ...report, idleMs: -1 }))).status).toBe(400);
   expect(mocks.record).not.toHaveBeenCalled();
   mocks.record.mockResolvedValue(true);
   expect((await send()).status).toBe(204);
-  expect(mocks.record).toHaveBeenCalledWith("test-db", "session-user", "owned", report);
+  expect(mocks.record).toHaveBeenLastCalledWith("test-db", "session-user", "owned", { ...report, tabSwitchCount: 0, idleMs: 0 });
+  const extended = { ...report, tabSwitchCount: 3, idleMs: 300_000 };
+  expect((await send(JSON.stringify(extended))).status).toBe(204);
+  expect(mocks.record).toHaveBeenLastCalledWith("test-db", "session-user", "owned", extended);
   mocks.record.mockResolvedValue(false);
   const unavailable = await send();
   expect(unavailable.status).toBe(404);

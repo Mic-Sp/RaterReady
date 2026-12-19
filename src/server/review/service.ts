@@ -36,7 +36,9 @@ async function loadReview(tx: Prisma.TransactionClient, attemptId: string, owner
   // Stage 1 deliberately does not SELECT triggerReason, gradingReasons, jobs or receipts.
   const attempt = await tx.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId }, select: {
     id: true, mode: true, track: true, status: true, isSyntheticFixture: true, submissionKey: true, submittedAt: true,
-    startedAt: true, researchQueryCount: true, integritySessions: { select: { focusLossCount: true, awayMs: true, blockedPasteCount: true, captureShortcutCount: true } },
+    startedAt: true, researchQueryCount: true, integritySessions: { select: {
+      focusLossCount: true, awayMs: true, blockedPasteCount: true, captureShortcutCount: true, tabSwitchCount: true, idleMs: true,
+    } },
     deterministicScore: true, reviewCase: { select: reviewSelect },
     appeals: { where: { status: "RESOLVED", disposition: "ADJUSTED" }, select: { id: true }, take: 1 },
     scoringPolicy: { select: { evaluationJudgmentPoints: true, rubricApplicationPoints: true,

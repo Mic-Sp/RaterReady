@@ -1,11 +1,10 @@
 import "server-only";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import type { z } from "zod";
-import { integrityReport, integrityThresholds, summarizeIntegrity } from "../domain/capstone-integrity";
+import { integrityThresholds, summarizeIntegrity, type IntegrityReportInput } from "../domain/capstone-integrity";
 import { capstoneDatabaseNow, lockCapstoneCandidate } from "./clock";
 
 /** Serialize checkpoints with submission/expiry. Reordered and retried reports cannot lower or duplicate a count. */
-export async function recordCapstoneIntegrity(db: PrismaClient, candidateId: string, attemptId: string, report: z.infer<typeof integrityReport>) {
+export async function recordCapstoneIntegrity(db: PrismaClient, candidateId: string, attemptId: string, report: IntegrityReportInput) {
   if (!attemptId || attemptId.length > 100) return false;
   return db.$transaction(async (tx) => {
     await lockCapstoneCandidate(tx, candidateId);
@@ -24,7 +23,7 @@ export async function recordCapstoneIntegrity(db: PrismaClient, candidateId: str
 
 /** Caller holds the candidate and attempt locks. A final checkpoint can accompany the on-time submission atomically. */
 export async function saveIntegrityCheckpoint(tx: Prisma.TransactionClient, candidateId: string, attemptId: string,
-  report: z.infer<typeof integrityReport>, elapsed: number) {
+  report: IntegrityReportInput, elapsed: number) {
   const { documentId } = report;
   const rows = await tx.capstoneIntegritySession.findMany({ where: { attemptId } });
   const previous = rows.find((row) => row.documentId === documentId);
@@ -33,6 +32,8 @@ export async function saveIntegrityCheckpoint(tx: Prisma.TransactionClient, cand
     blockedPasteCount: Math.max(previous?.blockedPasteCount ?? 0, report.blockedPasteCount),
     captureShortcutCount: Math.max(previous?.captureShortcutCount ?? 0, report.captureShortcutCount),
     awayMs: Math.max(previous?.awayMs ?? 0, Math.min(elapsed, report.awayMs)),
+    tabSwitchCount: Math.max(previous?.tabSwitchCount ?? 0, report.tabSwitchCount ?? 0),
+    idleMs: Math.max(previous?.idleMs ?? 0, Math.min(elapsed, report.idleMs ?? 0)),
   };
   // Limit storage per attempt even if a client invents document IDs.
   if (!previous && rows.length >= 128) return false;

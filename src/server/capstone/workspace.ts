@@ -135,6 +135,7 @@ export async function getCapstoneSnapshot(db: PrismaClient, candidateId: string,
 }
 
 const saveSchema = z.object({ attemptId: idSchema, revision: z.number().int().nonnegative(), responses: z.array(capstoneDraftResponseSchema).length(6) }).strict();
+// Use the same counter defaults as the checkpoint endpoint. Invalid telemetry cannot block a submission.
 const submitSchema = z.object({ attemptId: idSchema, revision: z.number().int().nonnegative(), confirmed: z.literal(true), integrity: integrityReport.optional().catch(undefined) }).strict();
 
 /** Validate membership using only public controls; partial saves may omit judgments/ratings, but cannot inject criteria, sources or extra prose. */

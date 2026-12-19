@@ -5,7 +5,7 @@ import { AuthorizationError } from "../../../../../server/auth/guards";
 import { integrityReport } from "../../../../../server/domain/capstone-integrity";
 import { recordCapstoneIntegrity } from "../../../../../server/capstone/integrity";
 
-/** Accept a small same-origin checkpoint for an owned active exam. Return no exam data. */
+/** Accept a bounded checkpoint for an owned active exam, default omitted advisory counters, and return no exam data. */
 export async function POST(request: Request, { params }: { params: Promise<{ attemptId: string }> }) {
   try {
     const candidate = await requireCandidate();

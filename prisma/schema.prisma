@@ -458,6 +458,8 @@ model CapstoneIntegritySession {
   awayMs               Int
   blockedPasteCount    Int
   captureShortcutCount Int
+  tabSwitchCount       Int                @default(0)
+  idleMs               Int                @default(0)
 
   @@id([attemptId, documentId])
 }
